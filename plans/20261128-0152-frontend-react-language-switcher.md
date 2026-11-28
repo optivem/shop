@@ -16,7 +16,7 @@
 
 ## ▶ Next executable step (resume here)
 
-Steps 1–8 are done but not committed. The full gate is green: `tsc -b`, `eslint .`, the unit tests, and `npm run build`. What's left is Step 9's manual part: check every page in each language at phone width, then run the multitier sample system tests (the user must OK them first). After that, commit via `/commit`.
+Steps 1–8 are done but not committed. The full gate is green: `tsc -b`, `eslint .`, the unit tests, and `npm run build`. What's left is Step 9's sample system test run: the multitier sample system tests (the user must OK them first). The phone-width check per language is done (see the phone responsiveness plan). After that, commit via `/commit`.
 
 **Handover notes (2026-11-28):**
 - Added `i18next` 27.2.2 and `react-i18next` 18.0.1 (exact pins). `npm install` reported audit warnings that haven't been reviewed.
@@ -28,7 +28,7 @@ Steps 1–8 are done but not committed. The full gate is green: `tsc -b`, `eslin
 
 ## Steps
 
-- [ ] Step 9: Verify. Automated gate done. Remaining: a quick manual check of every page in each language at phone width (German strings run longest and are the most likely to break buttons, tabs and table headers); multitier sample system tests per CLAUDE.md (ask before running locally).
+- [ ] Step 9: Verify. Automated gate and phone-width check done. Remaining: multitier sample system tests per CLAUDE.md (ask before running locally).
 
 ## Conventions (for every string-extraction unit)
 

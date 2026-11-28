@@ -20,12 +20,11 @@
 
 ## ▶ Next executable step (resume here)
 
-Step 4. (Also re-check the admin coupon table rows at 360 px — Step 1 converted them to cards but that screen wasn't captured.)
+Step 5: dispatch `quick-deploy-multitier-typescript.yml` and confirm it succeeds. Steps 1-4 and the verification (tsc, vitest, 360/768/1280 px re-capture in en and de) are done.
 
 ## Steps
 
-- [ ] Step 4: **Review the screens not yet inspected.** Checkout, new order (quick order), account, admin coupons and order details were captured but not reviewed. Re-capture them at 360 px in en and de, and add any issues found as new steps here.
-- [ ] Step 5: **Verify and ship.** `npx tsc --noEmit` and `npx vitest run` in `system/multitier/frontend-react`, re-capture every screen at 360 / 768 / 1280 px in en and de to confirm no regressions, commit via `/commit`, then dispatch `quick-deploy-multitier-typescript.yml`.
+- [ ] Step 5: **Ship.** Dispatch `quick-deploy-multitier-typescript.yml` and confirm it succeeds.
 
 ## How the audit was done
 
@@ -33,4 +32,4 @@ A throwaway Playwright script (using `system-test/typescript/node_modules`) agai
 
 ## Related
 
-- `plans/20261128-0152-frontend-react-language-switcher.md` Step 9 (manual phone-width check per language) overlaps Step 4 here; tick both when done.
+- `plans/20261128-0152-frontend-react-language-switcher.md` Step 9 (manual phone-width check per language) overlaps Step 4 here; Step 9 was covered by Step 4 here and removed.
