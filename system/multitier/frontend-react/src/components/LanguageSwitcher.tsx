@@ -57,7 +57,8 @@ export function LanguageSwitcher() {
   const listRef = useRef<HTMLUListElement>(null);
 
   const currentIndex = Math.max(0, LANGUAGES.findIndex((l) => l.code === i18n.language));
-  const current = LANGUAGES[currentIndex];
+  const current = LANGUAGES[currentIndex] ?? LANGUAGES[0];
+  const activeCode = (LANGUAGES[active] ?? current).code;
 
   useEffect(() => {
     if (!open) return;
@@ -119,7 +120,7 @@ export function LanguageSwitcher() {
       case 'Enter':
       case ' ':
         e.preventDefault();
-        choose(LANGUAGES[active].code);
+        choose(activeCode);
         break;
       case 'Escape':
         e.preventDefault();
@@ -157,7 +158,7 @@ export function LanguageSwitcher() {
           role="listbox"
           tabIndex={-1}
           aria-label={t('header.language')}
-          aria-activedescendant={`language-option-${LANGUAGES[active].code}`}
+          aria-activedescendant={`language-option-${activeCode}`}
           onKeyDown={onListKeyDown}
         >
           {LANGUAGES.map((language, index) => (
