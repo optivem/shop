@@ -29,7 +29,7 @@ Coverage is enforced, not assumed: before compiling anything, the script enumera
 If you only touched a single project, you can run that project's compile command directly instead of the full sweep:
 
 - **Java** (monolith/multitier): `./gradlew build` in the project directory
-- **TypeScript** (monolith / multitier backend / frontend-react): `npx tsc --noEmit` in the project directory
+- **TypeScript** (monolith / multitier backend / frontend-react): `npm run typecheck` in the project directory — this is what CI runs. Never substitute `npx tsc --noEmit`: in frontend-react the script is `tsc -b` (project references, stricter test config), and `tsc --noEmit` passes code that CI rejects.
 - **.NET** (monolith/multitier): `dotnet build` in the project directory
 
 Note that `./gradlew build` and `dotnet build` run the unit tests, not just the compile — that test run is the gate, so never substitute a compile-only task for it (a rename can compile cleanly and still leave a stale test assertion behind).
