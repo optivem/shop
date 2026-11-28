@@ -46,7 +46,8 @@ function Flag({ code }: { code: Language }) {
 
 /**
  * The language picker in the header's utility strip: a small custom dropdown (button + listbox) so each code can carry a flag.
- * Options show flag + short code (EN, DE…) so the strip stays narrow on phones; the native name is the accessible label.
+ * Options show flag + short code (EN, DE…) so the strip stays narrow on phones; a visually hidden native name follows the code,
+ * so the accessible name ("EN English") contains the visible text (axe label-content-name-mismatch).
  */
 export function LanguageSwitcher() {
   const { t, i18n } = useTranslation();
@@ -142,14 +143,14 @@ export function LanguageSwitcher() {
         data-testid="language-switcher"
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-label={current.nativeName}
         title={t('header.language')}
         data-language={current.code}
         onClick={() => (open ? close(false) : openList())}
         onKeyDown={onTriggerKeyDown}
       >
         <Flag code={current.code} />
-        <span aria-hidden="true">{current.label}</span>
+        <span>{current.label}</span>
+        <span className="visually-hidden"> {current.nativeName}</span>
       </button>
       {open && (
         <ul
@@ -168,13 +169,13 @@ export function LanguageSwitcher() {
               role="option"
               lang={language.code}
               aria-selected={language.code === current.code}
-              aria-label={language.nativeName}
               className={`store-language-option${index === active ? ' is-active' : ''}`}
               onMouseEnter={() => setActive(index)}
               onClick={() => choose(language.code)}
             >
               <Flag code={language.code} />
-              <span aria-hidden="true">{language.label}</span>
+              <span>{language.label}</span>
+              <span className="visually-hidden"> {language.nativeName}</span>
             </li>
           ))}
         </ul>

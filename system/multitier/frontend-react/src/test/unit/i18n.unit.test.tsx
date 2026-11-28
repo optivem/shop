@@ -44,15 +44,15 @@ describe('LanguageSwitcher', () => {
   it('starts in English', () => {
     render(<><LanguageSwitcher /><Probe /></>);
     expect(screen.getByTestId('probe')).toHaveTextContent('Cart');
-    expect(screen.getByTestId('language-switcher')).toHaveAccessibleName('English');
+    expect(screen.getByTestId('language-switcher')).toHaveAccessibleName('EN English');
     expect(screen.getByTestId('language-switcher')).toHaveTextContent('EN');
     expect(document.documentElement.lang).toBe('en');
   });
 
-  it('shows Serbian as the Latin code SR, with the native name as its accessible name', async () => {
+  it('shows Serbian as the Latin code SR, with the code then the native name as its accessible name (visible text inside the name)', async () => {
     render(<LanguageSwitcher />);
     await userEvent.click(screen.getByTestId('language-switcher'));
-    expect(screen.getByRole('option', { name: 'Српски' })).toHaveTextContent('SR');
+    expect(screen.getByRole('option', { name: 'SR Српски' })).toHaveTextContent('SR');
   });
 
   it('opens with the keyboard, moves with arrows, picks with Enter and closes with Escape', async () => {
@@ -83,13 +83,13 @@ describe('LanguageSwitcher', () => {
   it('switches the UI, remembers the choice and sets the page language', async () => {
     render(<><LanguageSwitcher /><Probe /></>);
     await userEvent.click(screen.getByTestId('language-switcher'));
-    await userEvent.click(screen.getByRole('option', { name: 'Српски' }));
+    await userEvent.click(screen.getByRole('option', { name: 'SR Српски' }));
     expect(screen.getByTestId('probe')).toHaveTextContent('Корпа');
     expect(localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe('sr');
     expect(document.documentElement.lang).toBe('sr');
 
     await userEvent.click(screen.getByTestId('language-switcher'));
-    await userEvent.click(screen.getByRole('option', { name: 'Deutsch' }));
+    await userEvent.click(screen.getByRole('option', { name: 'DE Deutsch' }));
     expect(screen.getByTestId('probe')).toHaveTextContent('Warenkorb');
   });
 });

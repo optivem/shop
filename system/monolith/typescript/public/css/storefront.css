@@ -491,11 +491,14 @@ body {
 }
 
 /* Defensive fallback only (no imageUrl, or the photo failed to load). */
+/* The inline brand colour (brandColour) is dark enough for white text at >= 4.5:1, as in the Java storefront. */
 .product-image-placeholder {
     display: flex;
     align-items: center;
     justify-content: center;
-    color: var(--market-text-muted);
+    color: #ffffff;
+    font-weight: var(--market-font-weight-bold);
+    letter-spacing: 0.05em;
     background: var(--market-surface-muted);
 }
 
