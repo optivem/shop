@@ -245,3 +245,61 @@
     font-size: var(--market-font-size-xl);
     color: inherit;
 }
+
+/* ---- Phones: coupon rows become stacked cards (same DOM; td[data-label] supplies the captions) ---- */
+@media (max-width: 575.98px) {
+    .coupon-table {
+        min-width: 0;
+    }
+
+    .coupon-table,
+    .coupon-table > tbody,
+    .coupon-table > tbody > tr {
+        display: block;
+        width: 100%;
+    }
+
+    .coupon-table > thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+
+    .coupon-table > tbody > tr {
+        padding: var(--market-space-3) var(--market-space-4);
+        border-bottom: 1px solid var(--market-divider);
+    }
+
+    .coupon-table > tbody > tr:last-child {
+        border-bottom: 0;
+    }
+
+    .coupon-table > tbody > tr > td {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: var(--market-space-3);
+        padding: 4px 0;
+        border-bottom: 0;
+        text-align: right;
+    }
+
+    .coupon-table > tbody > tr > td[data-label]::before {
+        content: attr(data-label);
+        flex: none;
+        text-align: left;
+        font-family: var(--bs-body-font-family);
+        font-size: var(--market-font-size-xs);
+        font-weight: var(--market-font-weight-bold);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--market-text-muted);
+    }
+
+    .coupon-table > tbody > tr > td[colspan] {
+        display: block;
+        text-align: center;
+    }
+}

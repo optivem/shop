@@ -20,13 +20,11 @@
 
 ## ▶ Next executable step (resume here)
 
-Step 1.
+Step 2.
 
 ## Steps
 
-- [ ] Step 1: **Order history table on phones.** At 360 px the table (`OrderHistoryTable.tsx`) overflows to the right; the SKU column header is cut ("SK") and later columns are only reachable by sideways scrolling. Recommended: below 576 px render each order as a stacked card (order number, date, status, total) and keep the table for wider screens, because a 5+ column table can't be read at phone width. Check `CouponTable.tsx` (admin coupons) for the same pattern and apply the same fix.
 - [ ] Step 2: **Shorter phone header.** At 360 px the header is ~330 px tall before any content: the utility strip wraps into two rows (free shipping, 30-day returns, language picker), and the signed-in name + Sign out button take their own row under the logo. Recommended: on phones show only one utility message (or none) beside the language picker, and move the user name / Sign out into the hamburger menu or an icon button next to the cart, so logo, account and cart share one row.
-- [ ] Step 3: **Product card buttons in de/fr.** In the two-column phone grid, "Ajouter au panier" and the German equivalent wrap onto two lines, making the buttons tall and uneven. Recommended: on phones use a shorter label or an icon-plus-short-text button (keep the English text and `aria-label` byte-identical for the e2e tests), or drop to slightly smaller button padding/font so it fits on one line.
 - [ ] Step 4: **Review the screens not yet inspected.** Checkout, new order (quick order), account, admin coupons and order details were captured but not reviewed. Re-capture them at 360 px in en and de, and add any issues found as new steps here.
 - [ ] Step 5: **Verify and ship.** `npx tsc --noEmit` and `npx vitest run` in `system/multitier/frontend-react`, re-capture every screen at 360 / 768 / 1280 px in en and de to confirm no regressions, commit via `/commit`, then dispatch `quick-deploy-multitier-typescript.yml`.
 

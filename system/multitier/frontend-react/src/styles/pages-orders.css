@@ -588,3 +588,62 @@
 .quick-order-promo-link:focus-visible {
     outline-color: var(--market-on-deal);
 }
+
+/* ---- Phones: order rows become stacked cards (same DOM; td[data-label] supplies the captions) ---- */
+@media (max-width: 575.98px) {
+    .orders-table,
+    .orders-table > tbody,
+    .orders-table > tbody > tr,
+    .orders-table > tbody > tr > td {
+        display: block;
+        width: 100%;
+    }
+
+    .orders-table {
+        white-space: normal;
+    }
+
+    .orders-table > thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+
+    .orders-table > tbody > tr {
+        padding: var(--market-space-3) var(--market-space-4);
+        border-bottom: 1px solid var(--market-divider);
+    }
+
+    .orders-table > tbody > tr:last-child {
+        border-bottom: 0;
+    }
+
+    .orders-table > tbody > tr > td {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: var(--market-space-3);
+        padding: 4px 0;
+        border-bottom: 0;
+        text-align: right;
+    }
+
+    .orders-table > tbody > tr > td[data-label]::before {
+        content: attr(data-label);
+        flex: none;
+        text-align: left;
+        font-size: var(--market-font-size-xs);
+        font-weight: var(--market-font-weight-bold);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--market-text-muted);
+    }
+
+    .orders-table > tbody > tr > td.orders-empty {
+        display: block;
+        padding: var(--market-space-8) var(--market-space-4);
+        text-align: center;
+    }
+}

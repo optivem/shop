@@ -196,7 +196,7 @@ export function OrderHistoryTable({
       {!isLoading && error && <ErrorMessage message={error} onRetry={onRefresh} />}
       {!isLoading && !error && (
         <div className="market-panel orders-panel">
-          {/* The table keeps all its columns: on small screens the panel scrolls sideways, the page never does. */}
+          {/* The table keeps all its columns: below 576 px CSS restyles each row as a stacked card (data-label supplies the captions). */}
           <div className="table-responsive">
             <table className="table table-hover align-middle mb-0 orders-table">
               <thead>
@@ -219,7 +219,11 @@ export function OrderHistoryTable({
                   table.getRowModel().rows.map((row) => (
                     <tr key={row.id}>
                       {row.getVisibleCells().map((cell) => (
-                        <td key={cell.id} className={`orders-cell-${cell.column.id}`}>
+                        <td
+                          key={cell.id}
+                          className={`orders-cell-${cell.column.id}`}
+                          data-label={typeof cell.column.columnDef.header === 'string' ? cell.column.columnDef.header : undefined}
+                        >
                           {flexRender(cell.column.columnDef.cell, cell.getContext())}
                         </td>
                       ))}

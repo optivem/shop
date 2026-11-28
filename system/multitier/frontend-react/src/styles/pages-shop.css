@@ -550,6 +550,14 @@
     .product-card-price {
         font-size: 1.125rem;
     }
+
+    /* Keep long translations ("Ajouter au panier") on one line in the two-column grid. */
+    .product-card .btn-cta {
+        padding-left: 4px;
+        padding-right: 4px;
+        font-size: 0.8125rem;
+        white-space: nowrap;
+    }
 }
 
 /* ---- Product detail: photo left, buy box right; stacked on phones ---- */
