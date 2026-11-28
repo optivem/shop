@@ -20,11 +20,10 @@
 
 ## ▶ Next executable step (resume here)
 
-Step 2.
+Step 4. (Also re-check the admin coupon table rows at 360 px — Step 1 converted them to cards but that screen wasn't captured.)
 
 ## Steps
 
-- [ ] Step 2: **Shorter phone header.** At 360 px the header is ~330 px tall before any content: the utility strip wraps into two rows (free shipping, 30-day returns, language picker), and the signed-in name + Sign out button take their own row under the logo. Recommended: on phones show only one utility message (or none) beside the language picker, and move the user name / Sign out into the hamburger menu or an icon button next to the cart, so logo, account and cart share one row.
 - [ ] Step 4: **Review the screens not yet inspected.** Checkout, new order (quick order), account, admin coupons and order details were captured but not reviewed. Re-capture them at 360 px in en and de, and add any issues found as new steps here.
 - [ ] Step 5: **Verify and ship.** `npx tsc --noEmit` and `npx vitest run` in `system/multitier/frontend-react`, re-capture every screen at 360 / 768 / 1280 px in en and de to confirm no regressions, commit via `/commit`, then dispatch `quick-deploy-multitier-typescript.yml`.
 

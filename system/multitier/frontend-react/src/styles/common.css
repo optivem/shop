@@ -603,3 +603,105 @@ body {
         min-height: 44px;
     }
 }
+
+/* Account menu: desktop shows the name + Logout inline; phones show an account icon button that opens them as a small card. */
+.store-user-menu {
+    position: relative;
+}
+
+.store-account-button {
+    display: none;
+}
+
+.store-user-panel {
+    display: flex;
+    align-items: center;
+    gap: var(--market-space-2);
+}
+
+@media (max-width: 575.98px) {
+    .store-account-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: var(--market-tap-target);
+        min-height: var(--market-tap-target);
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: var(--market-ink);
+    }
+
+    .store-account-button:focus-visible {
+        outline: var(--market-focus-ring-width) solid var(--market-primary);
+    }
+
+    .store-user-panel {
+        display: none;
+        position: absolute;
+        top: 100%;
+        right: 0;
+        z-index: 40;
+        flex-direction: column;
+        align-items: stretch;
+        min-width: 12rem;
+        padding: var(--market-space-3);
+        background: var(--market-surface);
+        border-radius: var(--market-radius-md);
+        box-shadow: var(--market-shadow-lg);
+    }
+
+    .store-user-panel.is-open {
+        display: flex;
+    }
+
+    .store-user-panel .store-header-hint {
+        display: inline;
+    }
+
+    .store-user-panel .store-user a {
+        display: inline-flex;
+        align-items: center;
+        min-height: var(--market-tap-target);
+        font-weight: var(--market-font-weight-bold);
+    }
+
+    .store-user-panel .store-logout {
+        min-height: var(--market-tap-target);
+        justify-content: center;
+    }
+
+    /* One utility message beside the language picker keeps the strip a single row. */
+    .store-utility-row {
+        flex-wrap: nowrap;
+    }
+
+    .store-utility-item:nth-of-type(n + 2) {
+        display: none;
+    }
+
+    .store-utility-item {
+        min-width: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    /* Logo, account (or Sign in / Sign up) and cart share one row. */
+    .store-header-row {
+        column-gap: var(--market-space-1);
+    }
+
+    .store-logo {
+        font-size: 1.375rem;
+    }
+
+    .store-sign-in,
+    .store-sign-up {
+        font-size: var(--market-font-size-xs);
+    }
+
+    .store-header-actions {
+        gap: var(--market-space-1) !important;
+    }
+}
