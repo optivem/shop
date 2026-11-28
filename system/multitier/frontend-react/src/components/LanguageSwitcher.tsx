@@ -3,7 +3,10 @@ import { useTranslation } from 'react-i18next';
 import { setLanguage } from '../i18n';
 import { LANGUAGES, isLanguage } from '../i18n/languages';
 
-/** The language picker in the header's utility strip. A native select: keyboard and screen-reader friendly as is. */
+/**
+ * The language picker in the header's utility strip. A native select: keyboard and screen-reader friendly as is.
+ * Options show the short code only (EN, DE…) so the strip stays narrow on phones; the native name is the accessible label.
+ */
 export function LanguageSwitcher() {
   const { t, i18n } = useTranslation();
   return (
@@ -20,8 +23,8 @@ export function LanguageSwitcher() {
         }}
       >
         {LANGUAGES.map((language) => (
-          <option key={language.code} value={language.code} lang={language.code}>
-            {language.label} · {language.nativeName}
+          <option key={language.code} value={language.code} lang={language.code} title={language.nativeName} aria-label={language.nativeName}>
+            {language.label}
           </option>
         ))}
       </select>

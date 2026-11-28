@@ -315,7 +315,7 @@
     /* On a phone the external systems drop below; the label says the backend calls them. */
     .wake-up-arch {
         grid-template-columns: minmax(0, 1fr) 20px minmax(0, 1fr);
-        grid-template-rows: 64px 28px 64px auto;
+        grid-template-rows: auto 28px auto auto;
         grid-template-areas:
             "browser to-backend backend"
             "to-auth .          to-db"
@@ -326,6 +326,15 @@
     .wake-up-link-to-ext { display: none; }
     .wake-up-ext { margin-top: var(--market-space-4); }
     .wake-up-node { padding: 0 10px; gap: var(--market-space-2); }
+    /* Columns are too narrow for icon + full name: drop the big icons and let names wrap instead of cutting them off. */
+    .wake-up-node:not(.wake-up-node-compact) { height: auto; min-height: 64px; padding: var(--market-space-2) 10px; }
+    .wake-up-node:not(.wake-up-node-compact) > svg { display: none; }
+    .wake-up-node:not(.wake-up-node-compact) .wake-up-node-name {
+        white-space: normal;
+        overflow-wrap: anywhere;
+        hyphens: auto;
+        line-height: 1.2;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
