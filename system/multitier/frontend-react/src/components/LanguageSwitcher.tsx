@@ -8,9 +8,11 @@ import { LANGUAGES, isLanguage, type Language } from '../i18n/languages';
 const FLAGS: Record<Language, ReactNode> = {
   en: (
     <>
-      <rect width="24" height="16" fill="#fff" />
-      <path d="M0 1.5h24M0 4.5h24M0 7.5h24M0 10.5h24M0 13.5h24" stroke="#b22234" strokeWidth="1.5" />
-      <rect width="10" height="8.5" fill="#3c3b6e" />
+      <rect width="24" height="16" fill="#012169" />
+      <path d="M0 0L24 16M24 0L0 16" stroke="#fff" strokeWidth="3.2" />
+      <path d="M0 0L24 16M24 0L0 16" stroke="#c8102e" strokeWidth="1.1" />
+      <path d="M12 0v16M0 8h24" stroke="#fff" strokeWidth="5.3" />
+      <path d="M12 0v16M0 8h24" stroke="#c8102e" strokeWidth="3.2" />
     </>
   ),
   sr: (
