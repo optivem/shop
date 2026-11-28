@@ -2,7 +2,7 @@
 
 export const LANGUAGES = [
   { code: 'en', locale: 'en-US', label: 'EN', nativeName: 'English' },
-  { code: 'sr', locale: 'sr-Cyrl-RS', label: 'СР', nativeName: 'Српски' },
+  { code: 'sr', locale: 'sr-Cyrl-RS', label: 'SR', nativeName: 'Српски' },
   { code: 'de', locale: 'de-DE', label: 'DE', nativeName: 'Deutsch' },
   { code: 'fr', locale: 'fr-FR', label: 'FR', nativeName: 'Français' },
 ] as const;

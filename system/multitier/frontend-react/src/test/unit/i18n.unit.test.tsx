@@ -44,18 +44,52 @@ describe('LanguageSwitcher', () => {
   it('starts in English', () => {
     render(<><LanguageSwitcher /><Probe /></>);
     expect(screen.getByTestId('probe')).toHaveTextContent('Cart');
-    expect(screen.getByTestId('language-switcher')).toHaveValue('en');
+    expect(screen.getByTestId('language-switcher')).toHaveAccessibleName('English');
+    expect(screen.getByTestId('language-switcher')).toHaveTextContent('EN');
     expect(document.documentElement.lang).toBe('en');
+  });
+
+  it('shows Serbian as the Latin code SR, with the native name as its accessible name', async () => {
+    render(<LanguageSwitcher />);
+    await userEvent.click(screen.getByTestId('language-switcher'));
+    expect(screen.getByRole('option', { name: 'Српски' })).toHaveTextContent('SR');
+  });
+
+  it('opens with the keyboard, moves with arrows, picks with Enter and closes with Escape', async () => {
+    render(<><LanguageSwitcher /><Probe /></>);
+    const trigger = screen.getByTestId('language-switcher');
+    expect(trigger).toHaveAttribute('aria-haspopup', 'listbox');
+    trigger.focus();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
+    await userEvent.keyboard('{ArrowDown}{Enter}');
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(screen.getByTestId('probe')).toHaveTextContent('Корпа');
+
+    await userEvent.keyboard('{ArrowDown}');
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+  });
+
+  it('closes on outside click', async () => {
+    render(<LanguageSwitcher />);
+    await userEvent.click(screen.getByTestId('language-switcher'));
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
+    await userEvent.click(document.body);
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
   });
 
   it('switches the UI, remembers the choice and sets the page language', async () => {
     render(<><LanguageSwitcher /><Probe /></>);
-    await userEvent.selectOptions(screen.getByTestId('language-switcher'), 'sr');
+    await userEvent.click(screen.getByTestId('language-switcher'));
+    await userEvent.click(screen.getByRole('option', { name: 'Српски' }));
     expect(screen.getByTestId('probe')).toHaveTextContent('Корпа');
     expect(localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe('sr');
     expect(document.documentElement.lang).toBe('sr');
 
-    await userEvent.selectOptions(screen.getByTestId('language-switcher'), 'de');
+    await userEvent.click(screen.getByTestId('language-switcher'));
+    await userEvent.click(screen.getByRole('option', { name: 'Deutsch' }));
     expect(screen.getByTestId('probe')).toHaveTextContent('Warenkorb');
   });
 });

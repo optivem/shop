@@ -1,33 +1,183 @@
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Globe } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { setLanguage } from '../i18n';
-import { LANGUAGES, isLanguage } from '../i18n/languages';
+import { LANGUAGES, isLanguage, type Language } from '../i18n/languages';
+
+// Inline SVG flags (local, no CDN; emoji flags do not render on Windows). Decorative only.
+const FLAGS: Record<Language, ReactNode> = {
+  en: (
+    <>
+      <rect width="24" height="16" fill="#fff" />
+      <path d="M0 1.5h24M0 4.5h24M0 7.5h24M0 10.5h24M0 13.5h24" stroke="#b22234" strokeWidth="1.5" />
+      <rect width="10" height="8.5" fill="#3c3b6e" />
+    </>
+  ),
+  sr: (
+    <>
+      <rect width="24" height="5.34" fill="#c6363c" />
+      <rect y="5.33" width="24" height="5.34" fill="#0c4076" />
+      <rect y="10.66" width="24" height="5.34" fill="#fff" />
+    </>
+  ),
+  de: (
+    <>
+      <rect width="24" height="5.34" fill="#000" />
+      <rect y="5.33" width="24" height="5.34" fill="#dd0000" />
+      <rect y="10.66" width="24" height="5.34" fill="#ffce00" />
+    </>
+  ),
+  fr: (
+    <>
+      <rect width="8" height="16" fill="#0055a4" />
+      <rect x="8" width="8" height="16" fill="#fff" />
+      <rect x="16" width="8" height="16" fill="#ef4135" />
+    </>
+  ),
+};
+
+function Flag({ code }: { code: Language }) {
+  return (
+    <svg className="store-language-flag" viewBox="0 0 24 16" width="20" height="14" aria-hidden="true" focusable="false">
+      {FLAGS[code]}
+    </svg>
+  );
+}
 
 /**
- * The language picker in the header's utility strip. A native select: keyboard and screen-reader friendly as is.
- * Options show the short code only (EN, DE…) so the strip stays narrow on phones; the native name is the accessible label.
+ * The language picker in the header's utility strip: a small custom dropdown (button + listbox) so each code can carry a flag.
+ * Options show flag + short code (EN, DE…) so the strip stays narrow on phones; the native name is the accessible label.
  */
 export function LanguageSwitcher() {
   const { t, i18n } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+
+  const currentIndex = Math.max(0, LANGUAGES.findIndex((l) => l.code === i18n.language));
+  const current = LANGUAGES[currentIndex];
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (e: MouseEvent | TouchEvent) => {
+      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('touchstart', onPointerDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('touchstart', onPointerDown);
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (open) listRef.current?.focus();
+  }, [open]);
+
+  const openList = () => {
+    setActive(currentIndex);
+    setOpen(true);
+  };
+
+  const close = (refocus: boolean) => {
+    setOpen(false);
+    if (refocus) triggerRef.current?.focus();
+  };
+
+  const choose = (code: string) => {
+    if (isLanguage(code)) setLanguage(code);
+    close(true);
+  };
+
+  const onTriggerKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      openList();
+    }
+  };
+
+  const onListKeyDown = (e: KeyboardEvent<HTMLUListElement>) => {
+    switch (e.key) {
+      case 'ArrowDown':
+        e.preventDefault();
+        setActive((i) => (i + 1) % LANGUAGES.length);
+        break;
+      case 'ArrowUp':
+        e.preventDefault();
+        setActive((i) => (i - 1 + LANGUAGES.length) % LANGUAGES.length);
+        break;
+      case 'Home':
+        e.preventDefault();
+        setActive(0);
+        break;
+      case 'End':
+        e.preventDefault();
+        setActive(LANGUAGES.length - 1);
+        break;
+      case 'Enter':
+      case ' ':
+        e.preventDefault();
+        choose(LANGUAGES[active].code);
+        break;
+      case 'Escape':
+        e.preventDefault();
+        close(true);
+        break;
+      case 'Tab':
+        setOpen(false);
+        break;
+    }
+  };
+
   return (
-    <label className="store-language">
+    <div className="store-language" ref={rootRef}>
       <Globe size={14} aria-hidden="true" />
-      <span className="visually-hidden">{t('header.language')}</span>
-      <select
-        name="language"
+      <button
+        ref={triggerRef}
+        type="button"
         className="store-language-select"
         data-testid="language-switcher"
-        value={i18n.language}
-        onChange={(e) => {
-          if (isLanguage(e.target.value)) setLanguage(e.target.value);
-        }}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={current.nativeName}
+        title={t('header.language')}
+        data-language={current.code}
+        onClick={() => (open ? close(false) : openList())}
+        onKeyDown={onTriggerKeyDown}
       >
-        {LANGUAGES.map((language) => (
-          <option key={language.code} value={language.code} lang={language.code} title={language.nativeName} aria-label={language.nativeName}>
-            {language.label}
-          </option>
-        ))}
-      </select>
-    </label>
+        <Flag code={current.code} />
+        <span aria-hidden="true">{current.label}</span>
+      </button>
+      {open && (
+        <ul
+          ref={listRef}
+          className="store-language-list"
+          role="listbox"
+          tabIndex={-1}
+          aria-label={t('header.language')}
+          aria-activedescendant={`language-option-${LANGUAGES[active].code}`}
+          onKeyDown={onListKeyDown}
+        >
+          {LANGUAGES.map((language, index) => (
+            <li
+              key={language.code}
+              id={`language-option-${language.code}`}
+              role="option"
+              lang={language.code}
+              aria-selected={language.code === current.code}
+              aria-label={language.nativeName}
+              className={`store-language-option${index === active ? ' is-active' : ''}`}
+              onMouseEnter={() => setActive(index)}
+              onClick={() => choose(language.code)}
+            >
+              <Flag code={language.code} />
+              <span aria-hidden="true">{language.label}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
