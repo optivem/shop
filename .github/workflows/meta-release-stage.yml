@@ -164,7 +164,7 @@ jobs:
       - uses: optivem/actions/trigger-and-wait-for-workflow@v1
         with:
           workflow: monolith-java-prod-stage.yml
-          timeout-seconds: '3600'
+          timeout-seconds: '7200'
           workflow-inputs: '{"version": "${{ needs.check.outputs.monolith-java-rc }}"}'
 
   promote-monolith-dotnet:
@@ -177,7 +177,7 @@ jobs:
       - uses: optivem/actions/trigger-and-wait-for-workflow@v1
         with:
           workflow: monolith-dotnet-prod-stage.yml
-          timeout-seconds: '3600'
+          timeout-seconds: '7200'
           workflow-inputs: '{"version": "${{ needs.check.outputs.monolith-dotnet-rc }}"}'
 
   promote-monolith-typescript:
@@ -190,7 +190,7 @@ jobs:
       - uses: optivem/actions/trigger-and-wait-for-workflow@v1
         with:
           workflow: monolith-typescript-prod-stage.yml
-          timeout-seconds: '3600'
+          timeout-seconds: '7200'
           workflow-inputs: '{"version": "${{ needs.check.outputs.monolith-typescript-rc }}"}'
 
   promote-multitier-java:
@@ -203,7 +203,7 @@ jobs:
       - uses: optivem/actions/trigger-and-wait-for-workflow@v1
         with:
           workflow: multitier-java-prod-stage.yml
-          timeout-seconds: '3600'
+          timeout-seconds: '7200'
           workflow-inputs: '{"version": "${{ needs.check.outputs.multitier-java-rc }}"}'
 
   promote-multitier-dotnet:
@@ -216,7 +216,7 @@ jobs:
       - uses: optivem/actions/trigger-and-wait-for-workflow@v1
         with:
           workflow: multitier-dotnet-prod-stage.yml
-          timeout-seconds: '3600'
+          timeout-seconds: '7200'
           workflow-inputs: '{"version": "${{ needs.check.outputs.multitier-dotnet-rc }}"}'
 
   promote-multitier-typescript:
@@ -229,7 +229,7 @@ jobs:
       - uses: optivem/actions/trigger-and-wait-for-workflow@v1
         with:
           workflow: multitier-typescript-prod-stage.yml
-          timeout-seconds: '3600'
+          timeout-seconds: '7200'
           workflow-inputs: '{"version": "${{ needs.check.outputs.multitier-typescript-rc }}"}'
 
   tag-meta-release:
