@@ -11,16 +11,18 @@ const EXTERNAL_SYSTEM_MODE = () => envOrDefault('EXTERNAL_SYSTEM_MODE', 'real');
 const timeSchema = z.object({ time: z.iso.datetime({ offset: true }) });
 
 // ERP product JSON: {id, title, description, price, category, brand, imageUrl}. Order placement needs only the price;
-// the catalog endpoints pass the descriptive fields through.
+// the catalog endpoints pass the descriptive fields through. They may be absent or null (an ERP, or a test stub
+// serializing with Jackson defaults, sends "imageUrl": null for a product without a photo), as the Java, .NET and
+// multitier backends already accept.
 const productDetailsSchema = z.object({
-  id: z.string().optional(),
-  title: z.string().optional(),
-  description: z.string().optional(),
+  id: z.string().nullish(),
+  title: z.string().nullish(),
+  description: z.string().nullish(),
   price: z.number(),
-  category: z.string().optional(),
-  brand: z.string().optional(),
+  category: z.string().nullish(),
+  brand: z.string().nullish(),
   // Where the ERP serves the product photo: a path on the ERP (e.g. /erp/images/HP-15.jpg) or an absolute URL.
-  imageUrl: z.string().optional(),
+  imageUrl: z.string().nullish(),
 });
 
 const productListSchema = z.array(productDetailsSchema);

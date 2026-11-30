@@ -16,6 +16,12 @@ describe('getProductDetails', () => {
     await expect(getProductDetails('HP-15')).resolves.toEqual({ id: 'HP-15', title: 'HP Laptop 15', price: 699.99 });
   });
 
+  it('accepts null descriptive fields, such as a product without a photo', async () => {
+    const product = { id: 'HP-15', title: 'HP Laptop 15', description: null, price: 699.99, category: null, brand: null, imageUrl: null };
+    mockFetch(200, product);
+    await expect(getProductDetails('HP-15')).resolves.toEqual(product);
+  });
+
   it('returns null when the product does not exist', async () => {
     mockFetch(404, {});
     await expect(getProductDetails('UNKNOWN')).resolves.toBeNull();
@@ -40,6 +46,12 @@ describe('getProductDetails', () => {
 describe('getProducts', () => {
   it('returns the parsed product list', async () => {
     const product = { id: 'BOOK-123', title: 'Clean Code', description: 'Craftsmanship', price: 12, category: 'Books', brand: 'Prentice Hall' };
+    mockFetch(200, [product]);
+    await expect(getProducts()).resolves.toEqual([product]);
+  });
+
+  it('accepts a product without a photo sent as "imageUrl": null', async () => {
+    const product = { id: 'BOOK-123', title: 'Clean Code', price: 12, imageUrl: null };
     mockFetch(200, [product]);
     await expect(getProducts()).resolves.toEqual([product]);
   });
