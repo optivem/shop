@@ -107,7 +107,7 @@ dependencies {
 	// Bridges Logback to the OTel SDK so logs reach the collector too; attached only when export is on
 	// (OtlpLogExportConfig). Not managed by the Spring Boot BOM, so the instrumentation BOM pins it at
 	// the release built against Boot's OpenTelemetry SDK (1.49.0).
-	implementation platform('io.opentelemetry.instrumentation:opentelemetry-instrumentation-bom-alpha:2.33.1-alpha')
+	implementation platform('io.opentelemetry.instrumentation:opentelemetry-instrumentation-bom-alpha:2.34.0-alpha')
 	implementation 'io.opentelemetry.instrumentation:opentelemetry-logback-appender-1.0'
 
 	runtimeOnly 'org.postgresql:postgresql'

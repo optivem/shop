@@ -3,7 +3,7 @@ plugins {
 	id 'checkstyle'
 	id 'jacoco'
 	id 'info.solidsoft.pitest' version '1.19.0'
-	id 'org.sonarqube' version '7.5.0.8588'
+	id 'org.sonarqube' version '7.6.0.18749'
 	id 'org.springframework.boot' version '4.2.0'
 	id 'io.spring.dependency-management' version '1.1.7'
 }
@@ -90,7 +90,7 @@ dependencies {
 	// Bridges Logback to the OTel SDK so logs reach the collector too; attached only when export is on
 	// (OtlpLogExportConfig). Not managed by the Spring Boot BOM, so the instrumentation BOM pins it at
 	// the release built against Boot's OpenTelemetry SDK (1.49.0).
-	implementation platform('io.opentelemetry.instrumentation:opentelemetry-instrumentation-bom-alpha:2.33.1-alpha')
+	implementation platform('io.opentelemetry.instrumentation:opentelemetry-instrumentation-bom-alpha:2.34.0-alpha')
 	implementation 'io.opentelemetry.instrumentation:opentelemetry-logback-appender-1.0'
 
 	runtimeOnly 'org.postgresql:postgresql'
