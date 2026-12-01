@@ -1,6 +1,5 @@
 # Pipeline fix follow-ups (2026-12-01)
 
-> 🤖 **Picked up by agent** — `ValentinaLaptop` at `2026-12-01T10:03:55Z`
 
 ## TL;DR
 
@@ -11,7 +10,7 @@ Hand-off plan: finish verifying two fixes started on another computer. Remove ea
 
 ## ▶ Next executable step (resume here)
 
-Item 1: once meta-prerelease run `46620634934` completes, confirm `cross-lang / java tests vs monolith typescript` is green. The `multitier-backend-java` commit-stage failure in it was a transient Maven Central outage (inner run `46620794645`, failed jobs rerun).
+Item 1: check meta-prerelease run `46625015303` (dispatched 2026-12-01 on `5b09a904`, after `b43db783`). `cross-lang / java tests vs monolith typescript` must be green.
 
 ## Context
 
@@ -20,7 +19,7 @@ Item 1: once meta-prerelease run `46620634934` completes, confirm `cross-lang / 
 
 ## Items
 
-1. **Check the verification run.** `gh run view 46620634934` (meta-prerelease, dispatched on `b43db783`). Expect `cross-lang / java tests vs monolith typescript` to be green. If it's still red, confirm the inner run tested `b43db783` or later (`HEAD is now at` line) before concluding the fix failed; then look at what the stub returns for the failing products.
-   - Also check the latest `meta-release-stage` run (last failure 2026-11-25 was the 60-minute timeout, fixed in `7aa44f16`).
+1. **Check the verification run.** `gh run view 46625015303` (meta-prerelease, dispatched on `5b09a904`, which includes `b43db783`). Expect `cross-lang / java tests vs monolith typescript` to be green. If it's still red, confirm the inner run tested `5b09a904` or later (`HEAD is now at` line) before concluding the fix failed; then look at what the stub returns for the failing products.
+   - The earlier run `46620634934` never reached cross-lang: its `multitier-backend-java` commit stage failed on a transient Maven Central outage (inner run `46620794645`, green on rerun), so cross-lang was skipped.
+   - `meta-release-stage`: latest run is still the 2026-11-25 timeout (fixed in `7aa44f16`); check its next scheduled run.
    - Any other red job is a separate issue: triage per CLAUDE.md "Fixing Failing Workflows".
-2. **Look at the wake-up dialog in a browser** (multitier, with the backend stopped or slow so it stays on "Waking up…"). Check desktop width and the phone layout (≤600 px), in EN and DE ("Wird aufgeweckt…" is the longest status). ERP / Tax / Clock names must be readable; the status may be cut with "…".
