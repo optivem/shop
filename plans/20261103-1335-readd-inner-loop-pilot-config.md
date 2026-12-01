@@ -1,6 +1,6 @@
 # 2026-11-03 13:35 UTC — Re-add the inner-loop pilot keys to gh-optivem-multitier-java.yaml
 
-> ⚠️ **Waits for a gh-optivem release.** The gh-optivem half moved to `gh-optivem/plans/20261103-1335-tierspec-inner-loop-component-test.md` on 2026-11-12. Do this shop step only after a gh-optivem release that accepts `inner-loop` is out.
+> **Unblocked.** The gh-optivem half is done: `TierSpec` accepts `inner-loop` (`mode`, `mutation-threshold`) and `paths.component-test` since gh-optivem v1.6.106 (commits `243953d3`, `326423e2`; latest release v1.6.108), and `install-gh-optivem` installs the latest release by default.
 
 ## TL;DR
 
@@ -9,7 +9,7 @@
 
 ## ▶ Next executable step (resume here)
 
-Blocked. Check `gh release list -R optivem/gh-optivem -L 3` for a release that ships the gh-optivem plan above. Once there is one, do Step 1.
+Step 1.
 
 ## Steps
 
