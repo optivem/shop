@@ -20,7 +20,9 @@ const productDetailsSchema = z.object({
   category: z.string().optional(),
   brand: z.string().optional(),
   // Where the ERP serves the product photo: a path on the ERP (e.g. /erp/images/HP-15.jpg) or an absolute URL.
-  imageUrl: z.string().optional(),
+  // nullish, not optional: a product without a photo may come back as "imageUrl": null (the Java test kit's WireMock
+  // stub serializes nulls), and rejecting it would turn every product lookup into "ERP unavailable".
+  imageUrl: z.string().nullish(),
 });
 
 const productListSchema = z.array(productDetailsSchema);
