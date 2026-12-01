@@ -2,8 +2,22 @@
 
 How to verify changes locally and make schema changes safely.
 
+- [Prerequisites](#prerequisites)
 - [Running system tests](#running-system-tests)
 - [Schema changes](#schema-changes)
+
+## Prerequisites
+
+Install these SDKs locally, matching the versions CI uses. `./compile-all.sh` and the system tests build every language, so a missing SDK fails the build.
+
+| Toolchain | Version | Install (Windows) |
+|---|---|---|
+| .NET SDK | 11 | `winget install Microsoft.DotNet.SDK.11` |
+| JDK | 21 | `winget install Microsoft.OpenJDK.21` |
+| Node.js | 26 | `winget install OpenJS.NodeJS.LTS` |
+| Docker | — | Docker Desktop |
+
+A .NET SDK older than 11 fails with `NETSDK1045` ("does not support targeting .NET 11.0").
 
 ## Running the system locally — `run-local.sh`
 
