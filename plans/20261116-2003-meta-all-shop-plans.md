@@ -43,7 +43,7 @@ The orchestrating session runs the **Wave tracker** top to bottom. Run the same 
 |---|---|---|---|
 | 0 | U0 plan-only housekeeping | — | done 2026-11-17 |
 | 0 | 🛑 G0 user answers | — | done 2026-11-16 |
-| 1 | U1 Phase B finish (META3) | D | done 2026-11-17 up to `897bbe33` (test-all 12/12, all 12 UCs implemented, SPEC/BUILD/SMETA deleted); MUI visual check approved by the user 2026-11-18; MUI + SHOW deleted, MUI Step 2 + 11 follow-up ideas moved to `backlog/parked/20261118-1400-market-ui-follow-ups` |
+| 1 | U1 Phase B finish (META3) | D | done 2026-11-17 up to `897bbe33` (test-all 12/12, all 12 UCs implemented, SPEC/BUILD/SMETA deleted); MUI visual check approved by the user 2026-11-18; MUI + SHOW deleted, MUI Step 2 + 11 follow-up ideas moved to issues #172, #173, #174 |
 | 1 | U2 UC1 Track D4 | D (after U1) | done 2026-11-17: UC1 deleted (`513c47ed`), Java UC-009.2 fixed (`db087f76`), spec-gate strict with user-approved waivers for UC-005.7 / UC-011.2 until 2027-02-17 |
 | 1 | U3 plan refinement pass (FT, OUTBOX, B-ORD, B-PRG prune, B-QAS prune, B-PIN retarget) | P | done 2026-11-17 (`0e6bba99`) |
 | 2 | U4 B-PIN pinned-SHA gate (now verification only: one pinned-SHA dispatch) | W | done 2026-11-17: run 44087239748 green, gate didn't skip, RC tag on `db087f76`; plan deleted (`9e7cd5ef`) |
@@ -103,19 +103,18 @@ Snapshot 2026-11-16 (`main` at `054e06dd`; pipeline green; UC status: 001, 004, 
 | B-QAS | `backlog/after-cloud-deploy/20261016-1058-qa-stage-smoke-tests` | **shop side likely done**: `_qa-stage.yml` and `_prod-stage.yml` already run smoke | verify; Step 6 (gh-optivem), Step 7 (courses) | `_qa-stage.yml`, `_prod-stage.yml` |
 | B-ORD | `backlog/after-cloud-deploy/20261016-1117-align-test-order-with-environment-model` | not started; 3 open questions | Steps 1–2 shop; 3 gh-optivem; 4–6 courses | `_acceptance-stage*.yml`, `system-test/*/tests.yaml` |
 | B-ACT | `backlog/p1-ci-pipeline/20261103-1042-optivem-actions-retry-release` | **done in effect**: `actions` `v1` = `main` = `21972ff` (v1 moves automatically on every push) | none | — |
-| B-KC | `backlog/p2-product-correctness/20261007-1114-keycloak-auth-followups` | nothing actionable (one deferred item) | — | — |
+| B-KC | issue #165 | nothing actionable (one deferred item) | — | — |
 | B-TAX | `backlog/p2-product-correctness/20261021-2122-tax-country-from-customer-location` | **overtaken**: UC-001 BR-3 now takes tax from the shipping address (BUILD Step 2) | only item 7 (substack draft) may still apply | — |
-| B-MRF | `backlog/p2-product-correctness/20261103-1336-meta-run-followups` | open | #3 React deep link, #4 .NET cancel UI, #8 path params (decision); #6 and the `--test` bullet already moved to gh-optivem plans; #7, #9 watch-only | `frontend-react` auth, `system-test/dotnet` cancel driver, monolith routes + UI drivers |
-| B-TKA | `backlog/p3-test-parity/20260720-1055-backend-testkit-alignment-cross-language-mirror` | Steps 3–4 "only on a new decision" | unscheduled | — |
-| B-LEG | `backlog/p3-test-parity/20260814-1530-legacy-twin-stub-fidelity-gap` | option C deferred (discussion) | unscheduled | — |
-| B-SL | `backlog/p4-maintenance/20260814-2000-sonarlint-backend-init-failure` | manual, local IDE | user | — |
+| B-MRF | issues #166, #167 | open | #3 React deep link, #4 .NET cancel UI, #8 path params (decision); #6 and the `--test` bullet already moved to gh-optivem plans; #7, #9 watch-only | `frontend-react` auth, `system-test/dotnet` cancel driver, monolith routes + UI drivers |
+| B-TKA | comment on issue #38 | Steps 3–4 "only on a new decision" | unscheduled | — |
+| B-LEG | issue #168 | option C deferred (discussion) | unscheduled | — |
+| B-SL | deleted 2026-12-01 (local IDE, not repo work) | manual, local IDE | user | — |
 
-| P-LVL | `backlog/parked/20260618-0701-place-order-test-levelling-worked-example` | parked; a paid article's code blocks wait on it | unscheduled | — |
-| P-BRK | `backlog/parked/20260625-0913-pact-broker-default-contract-distribution` | parked; blocked on hosting a persistent broker (also against the $0 default, `[[feedback_templates_propagate_cost_to_students]]`) | unscheduled | — |
-| P-MUI | `backlog/parked/20261118-1400-market-ui-follow-ups` | parked; MUI Step 2 (deferred) + 11 follow-up ideas | unscheduled | — |
-| P-OAS | `backlog/parked/20260818-1130-openapi-response-schemas-clean-java` | parked; cosmetic, nothing consumes the spec | unscheduled | — |
+| P-LVL | issue #169 | parked; a paid article's code blocks wait on it | unscheduled | — |
+| P-BRK | issue #170 | parked; blocked on hosting a persistent broker (also against the $0 default, `[[feedback_templates_propagate_cost_to_students]]`) | unscheduled | — |
+| P-MUI | issues #172, #173, #174 | parked; MUI Step 2 (deferred) + 11 follow-up ideas | unscheduled | — |
+| P-OAS | issue #171 | parked; cosmetic, nothing consumes the spec | unscheduled | — |
 
-Not plans: `move-to-*/README.md`.
 
 ## Dependency graph
 
