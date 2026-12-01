@@ -1,6 +1,17 @@
 # Pipeline fix follow-ups (2026-12-01)
 
+> 🤖 **Picked up by agent** — `ValentinaLaptop` at `2026-12-01T10:03:55Z`
+
+## TL;DR
+
+**Why:** Two fixes (ERP `imageUrl: null` in monolith-TS, wake-up dialog names in frontend-react) were pushed from another computer without full verification.
+**End result:** The meta-prerelease pipeline is confirmed green on the fix, the wake-up dialog is visually checked, and monolith-TS tolerates null on every optional ERP product field.
+
 Hand-off plan: finish verifying two fixes started on another computer. Remove each item once done; delete this file when empty.
+
+## ▶ Next executable step (resume here)
+
+Item 1: once meta-prerelease run `46620634934` completes, confirm `cross-lang / java tests vs monolith typescript` is green. The `multitier-backend-java` commit-stage failure in it was a transient Maven Central outage (inner run `46620794645`, failed jobs rerun).
 
 ## Context
 
@@ -13,4 +24,3 @@ Hand-off plan: finish verifying two fixes started on another computer. Remove ea
    - Also check the latest `meta-release-stage` run (last failure 2026-11-25 was the 60-minute timeout, fixed in `7aa44f16`).
    - Any other red job is a separate issue: triage per CLAUDE.md "Fixing Failing Workflows".
 2. **Look at the wake-up dialog in a browser** (multitier, with the backend stopped or slow so it stays on "Waking up…"). Check desktop width and the phone layout (≤600 px), in EN and DE ("Wird aufgeweckt…" is the longest status). ERP / Tax / Clock names must be readable; the status may be cut with "…".
-3. **Optional hardening (decide):** should the other ERP product fields in `external.ts` (`id`, `title`, `description`, `category`, `brand`) also be `.nullish()` so a null from any stub doesn't read as "ERP unavailable"? Recommended: yes. Multitier TS already tolerates nulls, so this would make monolith-TS consistent.

@@ -13,12 +13,12 @@ const timeSchema = z.object({ time: z.iso.datetime({ offset: true }) });
 // ERP product JSON: {id, title, description, price, category, brand, imageUrl}. Order placement needs only the price;
 // the catalog endpoints pass the descriptive fields through.
 const productDetailsSchema = z.object({
-  id: z.string().optional(),
-  title: z.string().optional(),
-  description: z.string().optional(),
+  id: z.string().nullish(),
+  title: z.string().nullish(),
+  description: z.string().nullish(),
   price: z.number(),
-  category: z.string().optional(),
-  brand: z.string().optional(),
+  category: z.string().nullish(),
+  brand: z.string().nullish(),
   // Where the ERP serves the product photo: a path on the ERP (e.g. /erp/images/HP-15.jpg) or an absolute URL.
   // nullish, not optional: a product without a photo may come back as "imageUrl": null (the Java test kit's WireMock
   // stub serializes nulls), and rejecting it would turn every product lookup into "ERP unavailable".
