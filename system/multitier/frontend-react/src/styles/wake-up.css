@@ -221,6 +221,22 @@
     gap: var(--market-space-2);
 }
 
+/* In the one-line compact row the system's name must stay readable: it keeps its width and a long status
+   ("Waking up…", "Wird aufgeweckt…") is the part that gets cut short, not the name. */
+.wake-up-node-compact .wake-up-node-name {
+    flex: none;
+}
+
+.wake-up-node-compact .wake-up-node-status {
+    min-width: 0;
+}
+
+.wake-up-node-status-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 .wake-up-link {
     display: block;
     background: var(--market-border-strong);

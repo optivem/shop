@@ -96,7 +96,7 @@ function DiagramNode({ icon: Icon, name, state, area, compact = false }: Readonl
         {state && (
           <span className="wake-up-node-status">
             <span className="wake-up-node-dot" aria-hidden="true" />
-            {t(STATUS_KEY[state])}
+            <span className="wake-up-node-status-text">{t(STATUS_KEY[state])}</span>
           </span>
         )}
       </span>
