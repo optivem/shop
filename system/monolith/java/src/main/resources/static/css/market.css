@@ -423,6 +423,39 @@ h1, h2, h3, h4, h5, h6 {
     margin: 0;
 }
 
+.account-nav-user {
+    display: flex;
+    align-items: center;
+    gap: var(--market-space-3);
+    padding: var(--market-space-2) var(--market-space-3) var(--market-space-3);
+    margin-bottom: var(--market-space-2);
+    border-bottom: 1px solid var(--market-divider);
+}
+
+.account-nav-avatar {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--market-radius-pill);
+    background: var(--market-primary);
+    color: var(--market-on-primary);
+    font-size: var(--market-font-size-sm);
+    font-weight: var(--market-font-weight-heavy);
+    letter-spacing: 0.02em;
+}
+
+.account-nav-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: var(--market-font-weight-bold);
+    color: var(--market-ink);
+}
+
 .account-nav .list-group {
     --bs-list-group-border-width: 0;
     --bs-list-group-bg: transparent;

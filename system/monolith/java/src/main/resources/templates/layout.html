@@ -126,6 +126,10 @@
             <aside class="col-lg-3">
                 <nav th:if="${storeUser != null}" class="account-nav mb-4"
                      th:attr="aria-label=${storeUser.admin()} ? 'Admin' : 'My account'">
+                    <div th:if="${!#strings.isEmpty(storeUser.displayName())}" class="account-nav-user">
+                        <span class="account-nav-avatar" aria-hidden="true" th:text="${storeUser.initials()}">A</span>
+                        <span class="account-nav-name" th:text="${storeUser.displayName()}">Name</span>
+                    </div>
                     <h2 class="account-nav-heading" th:text="${storeUser.admin()} ? 'Admin' : 'My account'">My account</h2>
                     <div class="list-group" th:if="${storeUser.admin()}">
                         <a th:class="${'list-group-item list-group-item-action' + (currentPath == '/order-history' ? ' active' : '')}"

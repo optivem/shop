@@ -14,6 +14,9 @@ import type { CartLine, Product } from "@/lib/storefront/types";
 /** The signed-in user as the server read it from the session cookie; null for an anonymous visitor. */
 export interface SessionUser {
   username: string;
+  /** The account's `given_name` and `family_name` claims; null when the ID token has none. */
+  givenName: string | null;
+  familyName: string | null;
   isAdmin: boolean;
   /** Placing orders (checkout, Quick order) needs the CUSTOMER role. */
   canPlaceOrder: boolean;

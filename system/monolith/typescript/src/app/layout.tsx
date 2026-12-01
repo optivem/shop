@@ -48,7 +48,13 @@ export default async function RootLayout({
   const cookieStore = await cookies();
   const session = await openSession(cookieStore.get(SESSION_COOKIE)?.value);
   const user: SessionUser | null = session
-    ? { username: session.name, isAdmin: session.roles.includes(ADMIN), canPlaceOrder: session.roles.includes(CUSTOMER) }
+    ? {
+        username: session.name,
+        givenName: session.givenName,
+        familyName: session.familyName,
+        isAdmin: session.roles.includes(ADMIN),
+        canPlaceOrder: session.roles.includes(CUSTOMER),
+      }
     : null;
   // The header shows the catalog's categories on every page; an unavailable ERP leaves them out.
   const catalog = await loadCatalog();

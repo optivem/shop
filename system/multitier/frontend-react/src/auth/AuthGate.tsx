@@ -73,8 +73,14 @@ function RequireOidcAuth({ children }: Readonly<{ children: ReactNode }>) {
 
   if (!auth.isAuthenticated) {
     return (
-      <div className="container mt-4" role="status">
-        {t('auth.redirectingToSignIn')}
+      <div className="signin-redirect">
+        <div className="market-panel signin-redirect-panel text-center">
+          <div className="spinner-border text-primary mb-3" aria-hidden="true" />
+          <div className="signin-redirect-message" role="status">
+            {t('auth.redirectingToSignIn')}
+          </div>
+          <p className="signin-redirect-hint mb-0">{t('auth.signInHint')}</p>
+        </div>
       </div>
     );
   }

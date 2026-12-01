@@ -14,6 +14,13 @@
         {
             var heading = storeUser.Admin ? "Admin" : "My account";
             <nav class="account-nav mb-4" aria-label="@heading">
+                @if (storeUser.DisplayName.Length > 0)
+                {
+                    <div class="account-nav-user">
+                        <span class="account-nav-avatar" aria-hidden="true">@storeUser.Initials</span>
+                        <span class="account-nav-name">@storeUser.DisplayName</span>
+                    </div>
+                }
                 <h2 class="account-nav-heading">@heading</h2>
                 @if (storeUser.Admin)
                 {

@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { categoriesOf } from "@/lib/storefront/catalog-query";
 import { Icon } from "./Icon";
 import { StoreHeader } from "./StoreHeader";
-import { useCatalog, useNotification, useSession } from "./StorefrontProviders";
+import { useCatalog, useNotification, useSession, type SessionUser } from "./StorefrontProviders";
 
 export interface BreadcrumbItem {
   label: string;
@@ -145,6 +145,17 @@ export function StoreLayout({ children, title, breadcrumbs }: Readonly<StoreLayo
   );
 }
 
+/** The signed-in user's display name (given + family name, else username) and initials for the avatar. */
+function userBadge(user: SessionUser): { name: string; initials: string } | null {
+  const fullName = [user.givenName, user.familyName].filter(Boolean).join(" ").trim();
+  const name = fullName || user.username.trim();
+  if (!name) return null;
+  const initials = fullName
+    ? [user.givenName, user.familyName].map((part) => part?.trim().charAt(0) ?? "").join("")
+    : name.charAt(0);
+  return { name, initials: initials.toUpperCase() };
+}
+
 /**
  * The side navigation of the signed-in area: "My account" for customers, "Admin" for admins (storefront-ux §8).
  * Admin › All orders is the same /order-history page customers see as My orders.
@@ -154,10 +165,19 @@ function AccountNav() {
   const pathname = usePathname();
   if (!session) return null;
 
+  const badge = userBadge(session);
   const linkClass = (path: string) => `list-group-item list-group-item-action${pathname === path ? " active" : ""}`;
 
   return (
     <nav className="account-nav mb-4" aria-label={session.isAdmin ? "Admin" : "My account"}>
+      {badge && (
+        <div className="account-nav-user">
+          <span className="account-nav-avatar" aria-hidden="true">
+            {badge.initials}
+          </span>
+          <span className="account-nav-name">{badge.name}</span>
+        </div>
+      )}
       <h2 className="account-nav-heading">{session.isAdmin ? "Admin" : "My account"}</h2>
       <div className="list-group">
         {session.isAdmin ? (
