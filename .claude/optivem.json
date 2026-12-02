@@ -1,0 +1,4 @@
+{
+  "$schema": "https://raw.githubusercontent.com/optivem/claude-skills/main/config/schema.json",
+  "statuses": { "inAcceptance": "In Acceptance" }
+}
