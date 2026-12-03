@@ -6,7 +6,6 @@ import com.mycompany.myshop.testkit.dsl.core.shared.ResponseVerification;
 import com.mycompany.myshop.testkit.dsl.core.shared.UseCaseContext;
 
 import java.math.BigDecimal;
-import java.util.function.Consumer;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -76,13 +75,11 @@ public class GetProductVerification extends ResponseVerification<GetProductRespo
         return this;
     }
 
-    /** Checks the product has an image URL and hands it on, so the caller can fetch the image it points at. */
-    public GetProductVerification forImageUrl(Consumer<String> imageUrlConsumer) {
+    public GetProductVerification hasImageUrl() {
         var actualImageUrl = getResponse().getImageUrl();
         assertThat(actualImageUrl)
                 .withFailMessage("Expected product '%s' to have an image URL, but it had none", getResponse().getSku())
                 .isNotBlank();
-        imageUrlConsumer.accept(actualImageUrl);
         return this;
     }
 }

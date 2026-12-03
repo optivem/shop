@@ -229,13 +229,13 @@ export class ThenContractProduct implements PromiseLike<void> {
 
   hasImageOfType(contentType: string): this {
     this.stage._addProductAssertion(this.sku, async (p) => {
-      await new GetProductVerification(p, this.stage.useCaseContext).forImageUrl(async (imageUrl) => {
-        const imageResult = await this.stage._getProductImage(imageUrl);
-        expect(imageResult.success, `Expected the image at '${imageUrl}' to be served`).toBe(true);
-        if (imageResult.success) {
-          new GetProductImageVerification(imageResult.value, this.stage.useCaseContext).contentType(contentType).notEmpty();
-        }
-      });
+      new GetProductVerification(p, this.stage.useCaseContext).hasImageUrl();
+      const imageUrl = p.imageUrl ?? '';
+      const imageResult = await this.stage._getProductImage(imageUrl);
+      expect(imageResult.success, `Expected the image at '${imageUrl}' to be served`).toBe(true);
+      if (imageResult.success) {
+        new GetProductImageVerification(imageResult.value, this.stage.useCaseContext).contentType(contentType).notEmpty();
+      }
     });
     return this;
   }

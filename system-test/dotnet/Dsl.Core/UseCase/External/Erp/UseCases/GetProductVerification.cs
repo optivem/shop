@@ -66,12 +66,9 @@ public class GetProductVerification : ResponseVerification<GetProductResponse>
         return this;
     }
 
-    /// <summary>Checks the product has an image URL and hands it on, so the caller can fetch the image it points at.</summary>
-    public async Task<GetProductVerification> ForImageUrl(Func<string, Task> imageUrlConsumer)
+    public GetProductVerification HasImageUrl()
     {
-        var actualImageUrl = Response.ImageUrl;
-        actualImageUrl.ShouldNotBeNullOrWhiteSpace($"Expected product '{Response.Sku}' to have an image URL, but it had none");
-        await imageUrlConsumer(actualImageUrl!);
+        Response.ImageUrl.ShouldNotBeNullOrWhiteSpace($"Expected product '{Response.Sku}' to have an image URL, but it had none");
         return this;
     }
 }

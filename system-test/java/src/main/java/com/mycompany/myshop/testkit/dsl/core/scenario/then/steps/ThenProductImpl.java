@@ -1,5 +1,6 @@
 package com.mycompany.myshop.testkit.dsl.core.scenario.then.steps;
 
+import com.mycompany.myshop.testkit.driver.port.external.erp.dtos.GetProductResponse;
 import com.mycompany.myshop.testkit.dsl.core.usecase.UseCaseDsl;
 import com.mycompany.myshop.testkit.dsl.core.usecase.external.erp.usecases.GetProductVerification;
 import com.mycompany.myshop.testkit.dsl.core.scenario.ExecutionResultContext;
@@ -7,10 +8,13 @@ import com.mycompany.myshop.testkit.dsl.core.shared.VoidVerification;
 import com.mycompany.myshop.testkit.dsl.port.then.steps.ThenProduct;
 
 public class ThenProductImpl extends BaseThenStep<Void, VoidVerification> implements ThenProduct {
+    private final GetProductResponse product;
     private final GetProductVerification verification;
 
-    public ThenProductImpl(UseCaseDsl app, ExecutionResultContext executionResult, GetProductVerification verification) {
+    public ThenProductImpl(UseCaseDsl app, ExecutionResultContext executionResult, GetProductResponse product,
+                           GetProductVerification verification) {
         super(app, executionResult, null);
+        this.product = product;
         this.verification = verification;
     }
 
@@ -58,12 +62,13 @@ public class ThenProductImpl extends BaseThenStep<Void, VoidVerification> implem
 
     @Override
     public ThenProductImpl hasImageOfType(String contentType) {
-        verification.forImageUrl(imageUrl -> app.erp().getProductImage()
-                .imageUrl(imageUrl)
+        verification.hasImageUrl();
+        app.erp().getProductImage()
+                .imageUrl(product.getImageUrl())
                 .execute()
                 .shouldSucceed()
                 .contentType(contentType)
-                .notEmpty());
+                .notEmpty();
         return this;
     }
 

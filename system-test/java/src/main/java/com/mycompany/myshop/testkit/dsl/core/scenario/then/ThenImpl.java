@@ -27,8 +27,8 @@ public class ThenImpl implements ThenStage {
 
     @Override
     public ThenProduct product(String skuAlias) {
-        var verification = app.erp().getProduct().sku(skuAlias).execute().shouldSucceed();
-        return new ThenProductImpl(app, ExecutionResultContext.empty(), verification);
+        var result = app.erp().getProduct().sku(skuAlias).execute();
+        return new ThenProductImpl(app, ExecutionResultContext.empty(), result.successResponse(), result.shouldSucceed());
     }
 
     @Override

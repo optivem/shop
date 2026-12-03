@@ -1,3 +1,4 @@
+using Driver.Port.External.Erp.Dtos;
 using Dsl.Core.External.Erp.UseCases;
 using Dsl.Port.Then.Steps;
 
@@ -6,6 +7,7 @@ namespace Dsl.Core.Scenario.Then.Steps;
 public class ThenProduct : BaseThenLookup<GetProductVerification>, IThenProduct
 {
     private readonly string _skuAlias;
+    private GetProductResponse? _product;
 
     public ThenProduct(UseCaseDsl app, string skuAlias, Func<Task> prelude)
         : base(app, prelude)
@@ -15,7 +17,9 @@ public class ThenProduct : BaseThenLookup<GetProductVerification>, IThenProduct
 
     protected override async Task<GetProductVerification> Fetch()
     {
-        return (await _app.Erp().GetProduct().Sku(_skuAlias).Execute()).ShouldSucceed();
+        var result = await _app.Erp().GetProduct().Sku(_skuAlias).Execute();
+        _product = result.SuccessResponse();
+        return result.ShouldSucceed();
     }
 
     public IThenProduct HasSku(string sku)
@@ -62,11 +66,14 @@ public class ThenProduct : BaseThenLookup<GetProductVerification>, IThenProduct
 
     public IThenProduct HasImageOfType(string contentType)
     {
-        AddAsyncVerification(v => v.ForImageUrl(async imageUrl =>
-            (await _app.Erp().GetProductImage().ImageUrl(imageUrl).Execute())
+        AddAsyncVerification(async v =>
+        {
+            v.HasImageUrl();
+            (await _app.Erp().GetProductImage().ImageUrl(_product!.ImageUrl!).Execute())
                 .ShouldSucceed()
                 .ContentType(contentType)
-                .NotEmpty()));
+                .NotEmpty();
+        });
         return this;
     }
 }

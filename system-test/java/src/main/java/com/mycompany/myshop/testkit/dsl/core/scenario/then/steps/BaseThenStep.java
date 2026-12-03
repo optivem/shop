@@ -70,8 +70,8 @@ public abstract class BaseThenStep<R, V extends ResponseVerification<R>> {
     }
 
     public ThenProductImpl product(String skuAlias) {
-        var verification = app.erp().getProduct().sku(skuAlias).execute().shouldSucceed();
-        return new ThenProductImpl(app, executionResult, verification);
+        var result = app.erp().getProduct().sku(skuAlias).execute();
+        return new ThenProductImpl(app, executionResult, result.successResponse(), result.shouldSucceed());
     }
 
     public ThenCountryImpl country(String countryAlias) {

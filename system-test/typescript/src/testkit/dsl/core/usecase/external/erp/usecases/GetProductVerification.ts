@@ -44,11 +44,9 @@ export class GetProductVerification extends ResponseVerification<GetProductRespo
     return this;
   }
 
-  /** Checks the product has an image URL and hands it on, so the caller can fetch the image it points at. */
-  async forImageUrl(imageUrlConsumer: (imageUrl: string) => Promise<void>): Promise<this> {
+  hasImageUrl(): this {
     const imageUrl = this.getResponse().imageUrl;
     expect(imageUrl, `Expected product '${this.getResponse().sku}' to have an image URL, but it had none`).toBeTruthy();
-    await imageUrlConsumer(imageUrl ?? '');
     return this;
   }
 }
