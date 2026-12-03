@@ -1,7 +1,7 @@
-bin/
-obj/
-out/
-TestResults/
+**/bin/
+**/obj/
+**/out/
+**/TestResults/
 *.user
 *.suo
 *.pdb
