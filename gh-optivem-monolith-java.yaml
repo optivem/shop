@@ -1,3 +1,5 @@
+schema-version: 1
+kind: system
 project:
     provider: github
     url: https://github.com/orgs/optivem/projects/20

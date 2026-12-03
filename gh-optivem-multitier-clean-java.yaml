@@ -17,6 +17,7 @@
 # compile/setup/run`, `gh optivem test`. What does not: the `system` and
 # `system-test` verbs, `init`, and `implement` — they need a system under test,
 # and they refuse this config by name rather than failing deep inside a runner.
+schema-version: 1
 kind: component
 
 project:
