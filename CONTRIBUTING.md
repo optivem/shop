@@ -28,7 +28,7 @@ For cloud work (`setup-gcp.sh`, reading Cloud Run logs, `docs/operations/*`) you
 | neonctl | `npm i -g neonctl` | `neonctl auth` |
 | jq | `winget install --id jqlang.jq -e` | |
 
-Run `./check-prereqs.sh` to check all of the above at once: it prints the install command for anything missing, and exits non-zero only when a required tool is missing. The [devcontainer](.devcontainer/README.md) has every tool pre-installed.
+Run `./check-prereqs.sh` to check all of the above at once: it prints the version of each tool it finds, the install command for anything missing or on the wrong version, and the login/start command for anything installed but not ready, and exits non-zero only when a required tool is missing. `./check-prereqs.sh --cloud` checks only the cloud tools, all as required (`setup-gcp.sh` runs it). The [devcontainer](.devcontainer/README.md) has every tool pre-installed.
 
 ## Running the system locally — `run-local.sh`
 

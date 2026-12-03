@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Check every local tool this repo uses and print an install hint for each missing one.
 # Required (build and tests) missing -> exit 1. Optional (cloud work) missing -> warning only.
-# Usage: ./check-prereqs.sh        Sourced (e.g. by setup-gcp.sh): only defines install_hint.
+# Usage: ./check-prereqs.sh           all tools
+#        ./check-prereqs.sh --cloud   only the cloud tools, all required (used by setup-gcp.sh)
 
 # Print the install command for the detected OS (reproducible route: reopen the repo in the devcontainer)
 install_hint() {
@@ -18,48 +19,77 @@ install_hint() {
   echo "   Or reopen the repo in the devcontainer, which has every tool pinned."
 }
 
-[[ "${BASH_SOURCE[0]}" != "$0" ]] && return 0
-
 set -uo pipefail
+CLOUD=false
+[[ "${1:-}" == --cloud ]] && CLOUD=true
 MISSING_REQUIRED=0
 MISSING_OPTIONAL=0
 
-# check <required|optional> <label> <present-test> <winget-id> <brew-pkg> <other-note> [<after-install note>]
+# check <required|optional> <label> <version-cmd> <version-regex> <ready-test> <ready-state> <winget-id> <brew-pkg> <other-note> [<ready-fix>]
+# Three outcomes: not installed / wrong version (install hint), installed but not <ready-state> (ready-fix only), or OK.
 check() {
-  local kind="$1" label="$2" test="$3"
-  if eval "$test" &> /dev/null; then
-    echo "  ✅ $label"
+  local kind="$1" label="$2" vcmd="$3" want="$4" ready="$5" state="$6" fix="${10:-}"
+  local out versions version problem="" reinstall=1
+  if ! out=$(eval "$vcmd" 2>&1); then
+    problem="not installed"
+  else
+    versions=$(grep -oE '[0-9]+(\.[0-9]+)+' <<< "$out")
+    if [[ -n "$want" ]]; then
+      version=$(grep -E "$want" <<< "$versions" | tail -1)
+      [[ -z "$version" ]] && problem="found ${versions%%$'\n'*}, wrong version"
+    else
+      version="${versions%%$'\n'*}"
+    fi
+    if [[ -z "$problem" && -n "$ready" ]] && ! eval "$ready" &> /dev/null; then
+      problem="${version:+$version }installed, not $state"
+      reinstall=0
+    fi
+  fi
+  if [[ -z "$problem" ]]; then
+    echo "  ✅ $label${version:+ ($version)}"
     return
   fi
   if [[ "$kind" == required ]]; then
-    echo "  ❌ $label"
+    echo "  ❌ $label: $problem"
     MISSING_REQUIRED=$((MISSING_REQUIRED + 1))
   else
-    echo "  ⚠️  $label (optional)"
+    echo "  ⚠️  $label: $problem (optional)"
     MISSING_OPTIONAL=$((MISSING_OPTIONAL + 1))
   fi
-  install_hint "$4" "$5" "$6"
-  [[ -n "${7:-}" ]] && echo "   Then: $7"
+  (( reinstall )) && install_hint "$7" "$8" "$9"
+  [[ -n "$fix" ]] && echo "   $( (( reinstall )) && echo Then || echo Fix): $fix"
 }
 
+check_gh() {
+  check required "gh CLI" "gh --version" "" "gh auth status" authenticated GitHub.cli gh "https://cli.github.com" "gh auth login"
+}
+
+if [[ "$CLOUD" == true ]]; then
+  echo "Required (cloud work: setup-gcp.sh):"
+  check_gh
+  cloud_kind=required
+else
 echo "Required (build and tests):"
-check required ".NET SDK 11" "dotnet --list-sdks | grep -q '^11\.'" Microsoft.DotNet.SDK.11 dotnet-sdk "https://dotnet.microsoft.com/download/dotnet/11.0"
-check required "JDK 21" "java -version 2>&1 | grep -q 'version \"21'" Microsoft.OpenJDK.21 openjdk@21 "https://learn.microsoft.com/java/openjdk/download"
-check required "Node.js 26" "node --version | grep -q '^v26\.'" OpenJS.NodeJS.LTS node@26 "https://nodejs.org/en/download"
-check required "Docker (running)" "docker info" Docker.DockerDesktop --cask\ docker "https://docs.docker.com/engine/install/"
-check required "gh CLI (authenticated)" "gh auth status" GitHub.cli gh "https://cli.github.com" "gh auth login"
-check required "gh optivem extension" "gh optivem --help" GitHub.cli gh "https://cli.github.com" "gh extension install optivem/gh-optivem"
+check required ".NET SDK 11" "dotnet --list-sdks" '^11\.' "" "" Microsoft.DotNet.SDK.11 dotnet-sdk "https://dotnet.microsoft.com/download/dotnet/11.0"
+check required "JDK 21" "java -version" '^21\.' "" "" Microsoft.OpenJDK.21 openjdk@21 "https://learn.microsoft.com/java/openjdk/download"
+check required "Node.js 26" "node --version" '^26\.' "" "" OpenJS.NodeJS.LTS node@26 "https://nodejs.org/en/download"
+check required "Docker" "docker --version" "" "docker info" running Docker.DockerDesktop --cask\ docker "https://docs.docker.com/engine/install/" "start Docker Desktop (or the Docker daemon)"
+check_gh
+check required "gh optivem extension" "gh extension list | grep optivem/gh-optivem" "" "" "" "" "" "gh extension install optivem/gh-optivem"
 
 echo ""
 echo "Optional (cloud work: setup-gcp.sh, docs/operations/*):"
-check optional "gcloud CLI (authenticated)" "gcloud auth list --filter=status:ACTIVE --format='value(account)' | grep -q ." Google.CloudSDK --cask\ google-cloud-sdk "https://cloud.google.com/sdk/docs/install" "gcloud auth login"
-check optional "terraform CLI" "terraform version" Hashicorp.Terraform hashicorp/tap/terraform "https://developer.hashicorp.com/terraform/install"
-check optional "neonctl CLI" "neonctl --version" "" "" "npm i -g neonctl" "neonctl auth"
-check optional "jq" "jq --version" jqlang.jq jq "https://jqlang.org/download"
+cloud_kind=optional
+fi
+check "$cloud_kind" "gcloud CLI" "gcloud --version" "" "gcloud auth list --filter=status:ACTIVE --format='value(account)' | grep -q ." authenticated Google.CloudSDK --cask\ google-cloud-sdk "https://cloud.google.com/sdk/docs/install" "gcloud auth login"
+check "$cloud_kind" "terraform CLI" "terraform version" "" "" "" Hashicorp.Terraform hashicorp/tap/terraform "https://developer.hashicorp.com/terraform/install"
+check "$cloud_kind" "neonctl CLI" "neonctl --version" "" "" "" "" "" "npm i -g neonctl" "neonctl auth"
+check "$cloud_kind" "jq" "jq --version" "" "" "" jqlang.jq jq "https://jqlang.org/download"
 
 echo ""
 if (( MISSING_REQUIRED > 0 )); then
   echo "❌ $MISSING_REQUIRED required tool(s) missing or not ready."
   exit 1
 fi
+[[ "$CLOUD" == true ]] && { echo "✅ All cloud tools present."; exit 0; }
 echo "✅ All required tools present.$( (( MISSING_OPTIONAL > 0 )) && echo " $MISSING_OPTIONAL optional tool(s) missing (needed only for cloud work).")"

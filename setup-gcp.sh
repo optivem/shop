@@ -28,9 +28,6 @@ echo " GCP Infrastructure Setup (Terraform)"
 echo "========================================="
 echo ""
 
-# shellcheck source=check-prereqs.sh
-source "$(dirname "$0")/check-prereqs.sh"   # install_hint
-
 # shellcheck source=terraform/neon.sh
 source "$(dirname "$0")/terraform/neon.sh"
 # shellcheck source=terraform/state-backend.sh
@@ -42,60 +39,10 @@ source "$(dirname "$0")/terraform/kill-switch.sh"
 echo "Checking prerequisites..."
 PREREQ_OK=true
 
-if ! command -v gcloud &> /dev/null; then
-  echo "❌ gcloud CLI not found."
-  install_hint Google.CloudSDK --cask\ google-cloud-sdk "https://cloud.google.com/sdk/docs/install"
-  PREREQ_OK=false
-else
-  echo "  ✅ gcloud CLI found"
-fi
+"$(dirname "$0")/check-prereqs.sh" --cloud || PREREQ_OK=false
 
-if ! command -v gh &> /dev/null; then
-  echo "❌ gh CLI not found."
-  install_hint GitHub.cli gh "https://cli.github.com"
-  PREREQ_OK=false
-else
-  echo "  ✅ gh CLI found"
-fi
-
-if ! command -v jq &> /dev/null; then
-  echo "❌ jq not found."
-  install_hint jqlang.jq jq "https://jqlang.org/download"
-  PREREQ_OK=false
-else
-  echo "  ✅ jq found"
-fi
-
-if ! command -v terraform &> /dev/null; then
-  echo "❌ terraform CLI not found."
-  install_hint Hashicorp.Terraform hashicorp/tap/terraform "https://developer.hashicorp.com/terraform/install"
-  PREREQ_OK=false
-else
-  echo "  ✅ terraform CLI found"
-fi
-
-gh_auth_err=$(gh auth status 2>&1) && gh_auth_ok=1 || gh_auth_ok=0
-if (( gh_auth_ok == 0 )); then
-  echo "❌ Not authenticated to GitHub. Run: gh auth login"
-  echo "    gh auth status output: $gh_auth_err"
-  PREREQ_OK=false
-else
-  echo "  ✅ GitHub authenticated"
-fi
-
-gcloud_active=$(gcloud auth list --filter=status:ACTIVE --format="value(account)") || {
-  rc=$?
-  echo "❌ 'gcloud auth list' failed (exit $rc) — see stderr above. Run: gcloud auth login"
-  PREREQ_OK=false
-  gcloud_active=""
-}
-if [[ -z "${gcloud_active:-}" ]]; then
-  echo "❌ Not authenticated to Google Cloud. Run: gcloud auth login"
-  PREREQ_OK=false
-elif [[ -n "${gcloud_active:-}" ]]; then
-  GCP_ACCOUNT=$(echo "$gcloud_active" | head -1)
-  echo "  ✅ Google Cloud authenticated as: $GCP_ACCOUNT"
-fi
+GCP_ACCOUNT=$(gcloud auth list --filter=status:ACTIVE --format="value(account)" 2> /dev/null | head -1) || GCP_ACCOUNT=""
+[[ -n "$GCP_ACCOUNT" ]] && echo "  ✅ Google Cloud account: $GCP_ACCOUNT"
 
 neon_check_auth || PREREQ_OK=false
 
