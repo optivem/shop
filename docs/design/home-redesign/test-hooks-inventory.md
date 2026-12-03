@@ -28,7 +28,7 @@ Snapshot taken 2026-11-11 from the working tree. Selectors marked **(uncommitted
 |---|---|---|---|
 | frontend-react | **5.3.2** CSS + bundle JS from jsDelivr CDN | `system/multitier/frontend-react/index.html` | `public/css/common.css` (184 lines), linked from `index.html`. No CSS imported from `src/`. |
 | Java monolith (Thymeleaf) | **5.3.3** CSS + bundle JS from jsDelivr CDN | `system/monolith/java/src/main/resources/templates/layout.html` (lines 7, 158) | `static/css/{market,storefront,pages}.css` (Market theme), linked from `layout.html` |
-| .NET monolith (Razor) | **5.3.3** vendored (bumped from 5.1.0 in Step 7) | `system/monolith/dotnet/wwwroot/lib/bootstrap/dist/` via `Pages/Shared/_Layout.cshtml` (lines 16, 160) | `wwwroot/css/{market,storefront,pages}.css` (Market theme), linked from `_Layout.cshtml` |
+| .NET monolith (Razor) | **5.3.3** vendored (bumped from 5.1.0 in Step 7) | `system/monolith/dotnet/wwwroot/lib/bootstrap/` via `Pages/Shared/_Layout.cshtml` (lines 16, 160) | `wwwroot/css/{market,storefront,pages}.css` (Market theme), linked from `_Layout.cshtml` |
 | TypeScript monolith (Next.js) | **5.3.3** CSS + bundle JS from jsDelivr CDN (not an npm dependency) | `system/monolith/typescript/src/app/layout.tsx` (lines 49, 58) | `public/css/{market,storefront,pages-shop,pages-orders,pages-account}.css` (Market theme), `<link>`ed from `layout.tsx` |
 
 All three monoliths are on Bootstrap 5.3.3, which the Market theme's `--bs-*` variables require (the .NET monolith was bumped from 5.1.0 in Step 7).

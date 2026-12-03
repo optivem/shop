@@ -13,8 +13,9 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@(string.IsNullOrEmpty(title) ? "MyShop" : title + " · MyShop")</title>
-    @* Bootstrap 5.3 re-themed by the Market tokens (market.css) with Manrope self-hosted from Fontsource: the same look as frontend-react. *@
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" asp-append-version="true" />
+    @* Bootstrap 5.3 re-themed by the Market tokens (market.css) with Manrope self-hosted from Fontsource: the same look as frontend-react.
+       The vendored libraries under wwwroot/lib keep no dist/ folder: copy tools skip dist/ as build output. *@
+    <link rel="stylesheet" href="~/lib/bootstrap/css/bootstrap.min.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/lib/fontsource-manrope/wght.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/market.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/storefront.css" asp-append-version="true" />
@@ -185,8 +186,8 @@
     </footer>
 </div>
 
-<script src="~/lib/jquery/dist/jquery.min.js" asp-append-version="true"></script>
-<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js" asp-append-version="true"></script>
+<script src="~/lib/jquery/jquery.min.js" asp-append-version="true"></script>
+<script src="~/lib/bootstrap/js/bootstrap.bundle.min.js" asp-append-version="true"></script>
 <script src="~/js/site.js" asp-append-version="true"></script>
 
 @await RenderSectionAsync("Scripts", required: false)
