@@ -15,6 +15,13 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.util.Locale;
+import java.util.Set;
 import java.util.concurrent.ExecutionException;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
@@ -23,6 +30,13 @@ import java.util.concurrent.Executors;
 public class JsonHttpClient<E> implements AutoCloseable {
     private static final String CONTENT_TYPE = "Content-Type";
     private static final String APPLICATION_JSON = "application/json";
+    private static final String RETRY_AFTER = "Retry-After";
+    private static final Set<Integer> PLATFORM_ERROR_STATUSES = Set.of(502, 503, 504);
+    private static final int MAX_PLATFORM_RETRIES = 2;
+    private static final Duration PLATFORM_RETRY_BACKOFF = Duration.ofSeconds(3);
+    private static final Duration MAX_RETRY_DELAY = Duration.ofSeconds(30);
+    private static final int MAX_LOGGED_BODY = 500;
+    private static final ObjectMapper PLATFORM_CHECK_MAPPER = new ObjectMapper();
     private static final ExecutorService VIRTUAL_THREAD_EXECUTOR = Executors.newVirtualThreadPerTaskExecutor();
     private final ObjectMapper objectMapper;
 
@@ -240,6 +254,94 @@ public class JsonHttpClient<E> implements AutoCloseable {
     }
 
     private <B> HttpResponse<B> sendRequest(HttpRequest httpRequest, HttpResponse.BodyHandler<B> bodyHandler) {
+        for (var retry = 0; ; retry++) {
+            var httpResponse = sendOnce(httpRequest, bodyHandler);
+            if (!isPlatformError(httpResponse)) {
+                return httpResponse;
+            }
+            var label = httpRequest.method() + " " + httpRequest.uri();
+            if (retry >= MAX_PLATFORM_RETRIES) {
+                throw new IllegalStateException("Platform error: HTTP " + httpResponse.statusCode() + " from " + label
+                        + " persisted after " + MAX_PLATFORM_RETRIES + " retries (not the app's JSON response). Response body: "
+                        + truncate(bodyAsString(httpResponse.body())));
+            }
+            var delay = retryDelay(httpResponse.headers().firstValue(RETRY_AFTER).orElse(null), retry + 1);
+            System.err.println("[JsonHttpClient] platform error HTTP " + httpResponse.statusCode() + " from " + label
+                    + ", retry " + (retry + 1) + "/" + MAX_PLATFORM_RETRIES + " in " + delay.toMillis() + " ms");
+            sleep(delay);
+        }
+    }
+
+    // A 502/503/504 whose body is not the app's JSON is a platform error page (load balancer, front end).
+    private static boolean isPlatformError(int statusCode, String contentType, String body) {
+        if (!PLATFORM_ERROR_STATUSES.contains(statusCode)) {
+            return false;
+        }
+        if (contentType == null || !contentType.toLowerCase(Locale.ROOT).contains("json")
+                || body == null || body.isBlank()) {
+            return true;
+        }
+        try {
+            PLATFORM_CHECK_MAPPER.readTree(body);
+            return false;
+        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+            return true;
+        }
+    }
+
+    // Retry-After (seconds or HTTP date) wins over the backoff; capped so a test never hangs.
+    private static Duration retryDelay(String retryAfter, int retryNumber) {
+        var delay = PLATFORM_RETRY_BACKOFF.multipliedBy(retryNumber);
+        if (retryAfter != null && !retryAfter.isBlank()) {
+            try {
+                delay = Duration.ofSeconds(Long.parseLong(retryAfter.trim()));
+            } catch (NumberFormatException e) {
+                try {
+                    delay = Duration.between(Instant.now(), ZonedDateTime.parse(retryAfter.trim(), DateTimeFormatter.RFC_1123_DATE_TIME));
+                } catch (DateTimeParseException ignored) {
+                    // unparseable Retry-After: keep the backoff
+                }
+            }
+        }
+        if (delay.isNegative()) {
+            return Duration.ZERO;
+        }
+        return delay.compareTo(MAX_RETRY_DELAY) > 0 ? MAX_RETRY_DELAY : delay;
+    }
+
+    private static boolean isPlatformError(HttpResponse<?> httpResponse) {
+        if (!PLATFORM_ERROR_STATUSES.contains(httpResponse.statusCode())) {
+            return false;
+        }
+        return isPlatformError(httpResponse.statusCode(),
+                httpResponse.headers().firstValue(CONTENT_TYPE).orElse(null),
+                bodyAsString(httpResponse.body()));
+    }
+
+    private static String bodyAsString(Object body) {
+        if (body instanceof byte[] bytes) {
+            return new String(bytes, StandardCharsets.UTF_8);
+        }
+        return body == null ? null : body.toString();
+    }
+
+    private static String truncate(String body) {
+        if (body == null) {
+            return "";
+        }
+        return body.length() > MAX_LOGGED_BODY ? body.substring(0, MAX_LOGGED_BODY) + "..." : body;
+    }
+
+    private static void sleep(Duration delay) {
+        try {
+            Thread.sleep(delay);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Interrupted while waiting to retry a platform error", e);
+        }
+    }
+
+    private <B> HttpResponse<B> sendOnce(HttpRequest httpRequest, HttpResponse.BodyHandler<B> bodyHandler) {
         try {
             // Execute HTTP request on virtual thread for non-blocking I/O
             return VIRTUAL_THREAD_EXECUTOR.submit(() ->
@@ -318,7 +420,7 @@ public class JsonHttpClient<E> implements AutoCloseable {
         if (error instanceof ResponseMetadataAware aware) {
             var headers = httpResponse.headers();
             aware.captureResponseMetadata(httpResponse.statusCode(),
-                    headers.firstValue("Retry-After").orElse(null),
+                    headers.firstValue(RETRY_AFTER).orElse(null),
                     headers.firstValue(CONTENT_TYPE).orElse(null));
         }
     }

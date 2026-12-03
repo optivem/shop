@@ -11,6 +11,7 @@
     "test:parallel": "playwright test --grep-invert @isolated",
     "test:isolated": "playwright test --workers=1 --grep @isolated",
     "test:architecture": "playwright test --project=architecture-test",
+    "test:unit": "playwright test --project=unit-test",
     "test:acceptance": "npm run test:acceptance:parallel && npm run test:acceptance:isolated",
     "test:acceptance:parallel": "playwright test --project=acceptance-test --grep-invert @isolated",
     "test:acceptance:isolated": "playwright test --project=acceptance-test --workers=1 --grep @isolated",

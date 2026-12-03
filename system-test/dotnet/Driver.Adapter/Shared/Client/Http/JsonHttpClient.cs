@@ -10,6 +10,7 @@ namespace Driver.Adapter.Shared.Client.Http;
 public class JsonHttpClient<E> : IDisposable
 {
     private const string ApplicationJson = "application/json";
+    private const string RetryAfter = "Retry-After";
 
     private readonly JsonSerializerOptions _jsonOptions = new()
     {
@@ -26,8 +27,13 @@ public class JsonHttpClient<E> : IDisposable
     private bool _disposed;
 
     public JsonHttpClient(string baseUrl)
+        : this(new HttpClient { BaseAddress = new Uri(baseUrl) }, baseUrl)
     {
-        _httpClient = new HttpClient { BaseAddress = new Uri(baseUrl) };
+    }
+
+    public JsonHttpClient(HttpClient httpClient, string baseUrl)
+    {
+        _httpClient = httpClient;
         _baseUrl = baseUrl;
     }
 
@@ -70,8 +76,8 @@ public class JsonHttpClient<E> : IDisposable
     /// </summary>
     public async Task<Result<BinaryResponse, E>> GetBinaryAsync(string url)
     {
-        var httpRequest = new HttpRequestMessage(HttpMethod.Get, new Uri(new Uri(_baseUrl), url));
-        var httpResponse = await SendRequest(httpRequest);
+        var uri = new Uri(new Uri(_baseUrl), url);
+        var httpResponse = await SendRequest(() => new HttpRequestMessage(HttpMethod.Get, uri));
 
         if (!httpResponse.IsSuccessStatusCode)
         {
@@ -109,8 +115,7 @@ public class JsonHttpClient<E> : IDisposable
     private async Task<HttpResponseMessage> DoGetAsync(string path)
     {
         var uri = GetUri(path);
-        var httpRequest = new HttpRequestMessage(HttpMethod.Get, uri);
-        return await SendRequest(httpRequest);
+        return await SendRequest(() => new HttpRequestMessage(HttpMethod.Get, uri));
     }
 
     #region Helpers
@@ -127,46 +132,87 @@ public class JsonHttpClient<E> : IDisposable
     {
         var uri = GetUri(path);
         var jsonBody = SerializeRequest(request);
-        var httpRequest = new HttpRequestMessage(HttpMethod.Post, uri)
+        return await SendRequest(() =>
         {
-            Content = new StringContent(jsonBody, Encoding.UTF8, ApplicationJson)
-        };
-        foreach (var (name, value) in headers)
-        {
-            httpRequest.Headers.Add(name, value);
-        }
-        return await SendRequest(httpRequest);
+            var httpRequest = new HttpRequestMessage(HttpMethod.Post, uri)
+            {
+                Content = new StringContent(jsonBody, Encoding.UTF8, ApplicationJson)
+            };
+            foreach (var (name, value) in headers)
+            {
+                httpRequest.Headers.Add(name, value);
+            }
+            return httpRequest;
+        });
     }
 
     private async Task<HttpResponseMessage> DoPostAsync(string path)
     {
         var uri = GetUri(path);
-        var httpRequest = new HttpRequestMessage(HttpMethod.Post, uri)
+        return await SendRequest(() => new HttpRequestMessage(HttpMethod.Post, uri)
         {
             Content = new StringContent(string.Empty, Encoding.UTF8, ApplicationJson)
-        };
-        return await SendRequest(httpRequest);
+        });
     }
 
     private async Task<HttpResponseMessage> DoPutAsync(string path, object request)
     {
         var uri = GetUri(path);
         var jsonBody = SerializeRequest(request);
-        var httpRequest = new HttpRequestMessage(HttpMethod.Put, uri)
+        return await SendRequest(() => new HttpRequestMessage(HttpMethod.Put, uri)
         {
             Content = new StringContent(jsonBody, Encoding.UTF8, ApplicationJson)
-        };
-        return await SendRequest(httpRequest);
+        });
     }
 
     private async Task<HttpResponseMessage> DoDeleteAsync(string path)
     {
         var uri = GetUri(path);
-        var httpRequest = new HttpRequestMessage(HttpMethod.Delete, uri);
-        return await SendRequest(httpRequest);
+        return await SendRequest(() => new HttpRequestMessage(HttpMethod.Delete, uri));
     }
 
-    private async Task<HttpResponseMessage> SendRequest(HttpRequestMessage httpRequest)
+    private async Task<HttpResponseMessage> SendRequest(Func<HttpRequestMessage> createRequest)
+    {
+        var retry = 0;
+        while (true)
+        {
+            var httpRequest = createRequest();
+            var httpResponse = await SendOnce(httpRequest);
+            var body = await ReadPlatformErrorBodyAsync(httpResponse);
+            if (body == null)
+            {
+                return httpResponse;
+            }
+            var status = (int)httpResponse.StatusCode;
+            var label = $"{httpRequest.Method} {httpRequest.RequestUri}";
+            if (retry >= PlatformErrorRetry.MaxRetries)
+            {
+                throw new InvalidOperationException(
+                    $"Platform error: HTTP {status} from {label} persisted after {PlatformErrorRetry.MaxRetries} retries (not the app's JSON response). Response body: {PlatformErrorRetry.Truncate(body)}");
+            }
+            var retryAfter = httpResponse.Headers.TryGetValues(RetryAfter, out var values) ? values.FirstOrDefault() : null;
+            var delay = PlatformErrorRetry.RetryDelay(retryAfter, retry + 1);
+            await Console.Error.WriteLineAsync(
+                $"[JsonHttpClient] platform error HTTP {status} from {label}, retry {retry + 1}/{PlatformErrorRetry.MaxRetries} in {(long)delay.TotalMilliseconds} ms");
+            httpResponse.Dispose();
+            await Task.Delay(delay);
+            retry++;
+        }
+    }
+
+    // The body of a platform error page, or null when the response is not one.
+    private static async Task<string?> ReadPlatformErrorBodyAsync(HttpResponseMessage httpResponse)
+    {
+        var status = (int)httpResponse.StatusCode;
+        if (!PlatformErrorRetry.IsRetryableStatus(status))
+        {
+            return null;
+        }
+        var body = await httpResponse.Content.ReadAsStringAsync();
+        return PlatformErrorRetry.IsPlatformError(status, httpResponse.Content.Headers.ContentType?.ToString(), body) ? body : null;
+    }
+
+    private async Task<HttpResponseMessage> SendOnce(HttpRequestMessage httpRequest)
     {
         var tokenSource = _bearerTokenSource;
         if (tokenSource != null)
@@ -202,7 +248,7 @@ public class JsonHttpClient<E> : IDisposable
     {
         if (error is IResponseMetadataAware aware)
         {
-            var retryAfter = httpResponse.Headers.TryGetValues("Retry-After", out var values) ? values.FirstOrDefault() : null;
+            var retryAfter = httpResponse.Headers.TryGetValues(RetryAfter, out var values) ? values.FirstOrDefault() : null;
             aware.CaptureResponseMetadata((int)httpResponse.StatusCode, retryAfter, httpResponse.Content.Headers.ContentType?.MediaType);
         }
     }

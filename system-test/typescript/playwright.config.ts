@@ -27,6 +27,11 @@ export default defineConfig({
       testMatch: '**/architecture/**/*.spec.ts',
     },
     {
+      name: 'unit-test',
+      testDir: './tests',
+      testMatch: '**/unit/**/*.spec.ts',
+    },
+    {
       name: 'acceptance-test',
       testDir: './tests',
       testMatch: '**/acceptance/**/*.spec.ts',
