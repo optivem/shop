@@ -19,6 +19,17 @@ Install these SDKs locally, matching the versions CI uses. `./compile-all.sh` an
 
 A .NET SDK older than 11 fails with `NETSDK1045` ("does not support targeting .NET 11.0").
 
+For cloud work (`setup-gcp.sh`, reading Cloud Run logs, `docs/operations/*`) you also need these optional tools:
+
+| Tool | Install (Windows) | Then |
+|---|---|---|
+| gcloud CLI | `winget install --id Google.CloudSDK -e` | `gcloud auth login` |
+| Terraform | `winget install --id Hashicorp.Terraform -e` | |
+| neonctl | `npm i -g neonctl` | `neonctl auth` |
+| jq | `winget install --id jqlang.jq -e` | |
+
+Run `./check-prereqs.sh` to check all of the above at once: it prints the install command for anything missing, and exits non-zero only when a required tool is missing. The [devcontainer](.devcontainer/README.md) has every tool pre-installed.
+
 ## Running the system locally — `run-local.sh`
 
 To click through a change in the browser, without tests:

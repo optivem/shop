@@ -28,16 +28,8 @@ echo " GCP Infrastructure Setup (Terraform)"
 echo "========================================="
 echo ""
 
-# Print the install command for the detected OS (reproducible route: reopen the repo in the devcontainer)
-install_hint() {
-  local winget_id="$1" brew_pkg="$2" apt_note="$3"
-  case "$(uname -s)" in
-    MINGW*|MSYS*|CYGWIN*) echo "   Install: winget install --id $winget_id -e   (then restart the terminal)" ;;
-    Darwin*)              echo "   Install: brew install $brew_pkg" ;;
-    *)                    echo "   Install: $apt_note" ;;
-  esac
-  echo "   Or reopen the repo in the devcontainer, which has every tool pinned."
-}
+# shellcheck source=check-prereqs.sh
+source "$(dirname "$0")/check-prereqs.sh"   # install_hint
 
 # shellcheck source=terraform/neon.sh
 source "$(dirname "$0")/terraform/neon.sh"
@@ -59,14 +51,16 @@ else
 fi
 
 if ! command -v gh &> /dev/null; then
-  echo "❌ gh CLI not found. Install from: https://cli.github.com"
+  echo "❌ gh CLI not found."
+  install_hint GitHub.cli gh "https://cli.github.com"
   PREREQ_OK=false
 else
   echo "  ✅ gh CLI found"
 fi
 
 if ! command -v jq &> /dev/null; then
-  echo "❌ jq not found. Install from: https://jqlang.org/download"
+  echo "❌ jq not found."
+  install_hint jqlang.jq jq "https://jqlang.org/download"
   PREREQ_OK=false
 else
   echo "  ✅ jq found"
