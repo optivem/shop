@@ -33,6 +33,5 @@ jobs:
       language: typescript
       test-language: typescript
       images: '{"frontend":"multitier-frontend-react","backend":"multitier-backend-typescript"}'
-      commit-stage-workflows: '{"frontend":"multitier-frontend-react-commit-stage.yml","backend":"multitier-backend-typescript-commit-stage.yml"}'
       commit-sha: ${{ inputs.commit-sha }}
       suite-set: legacy

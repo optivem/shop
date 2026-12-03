@@ -183,6 +183,9 @@ jobs:
           DOCKER_METADATA_ANNOTATIONS_LEVELS: index,manifest
         with:
           images: ghcr.io/${{ github.repository }}/monolith-system-typescript
+          # Stamp the commit actually built (not the dispatch ref) so acceptance can trust it.
+          labels: org.opencontainers.image.revision=${{ env.COMMIT_SHA }}
+          annotations: org.opencontainers.image.revision=${{ env.COMMIT_SHA }}
           tags: |
             type=raw,value=sha-${{ env.COMMIT_SHA }}
             type=raw,value=latest

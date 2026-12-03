@@ -36,10 +36,6 @@ on:
         description: 'JSON map of role to GHCR image name: {"frontend":"multitier-frontend-react","backend":"multitier-backend-java"} or {"system":"monolith-system-java"}. The roles are the compose service names.'
         required: true
         type: string
-      commit-stage-workflows:
-        description: 'JSON map of role (as in images) to the workflow file that builds that image: {"system":"monolith-system-java"} pairs with {"system":"monolith-java-commit-stage.yml"}'
-        required: true
-        type: string
       commit-sha:
         description: 'Git SHA to test (leave empty for latest image)'
         required: false
@@ -179,39 +175,27 @@ jobs:
           base-image-urls: ${{ needs.preflight.outputs.image-urls }}
           tag: ${{ inputs.commit-sha && format('sha-{0}', inputs.commit-sha) || 'latest' }}
 
-      # With no commit-sha this stage tests each image's `latest` tag, which a red commit stage
-      # leaves at an older commit; the failure then looks like a code bug in this run (REL #67).
-      - name: Warn When a Tested Image's Commit Stage Is Red
-        if: inputs.commit-sha == ''
+      # Each image carries the commit it was built from (OCI revision label, set by the commit stage).
+      - name: Log Tested Image Commits
         env:
-          GH_TOKEN: ${{ github.token }}
-          IMAGES: ${{ inputs.images }}
-          WORKFLOWS: ${{ inputs.commit-stage-workflows }}
+          DIGEST_URLS: ${{ steps.find-latest.outputs.image-digest-urls }}
+          EXPECTED_SHA: ${{ inputs.commit-sha }}
         run: |
           set -euo pipefail
-          for role in $(jq -r 'keys[]' <<<"$IMAGES"); do
-            image=$(jq -r --arg r "$role" '.[$r]' <<<"$IMAGES")
-            workflow=$(jq -r --arg r "$role" '.[$r] // empty' <<<"$WORKFLOWS")
-            if [[ -z "$workflow" ]]; then
-              echo "::error::commit-stage-workflows has no entry for '$role' (image $image)."
+          echo "### Tested images (checkout: ${GITHUB_SHA:0:8})" >> "$GITHUB_STEP_SUMMARY"
+          for url in $(jq -r '.[]' <<<"$DIGEST_URLS"); do
+            image_json=$(docker buildx imagetools inspect "$url" --format '{{json .Image}}')
+            revision=$(jq -r 'if has("config") then .config else (to_entries[0].value.config) end | .Labels["org.opencontainers.image.revision"] // empty' <<<"$image_json")
+            if [[ -z "$revision" ]]; then
+              echo "::error::$url has no org.opencontainers.image.revision label; its commit stage must stamp it."
               exit 1
             fi
-            # Cancelled/skipped runs (concurrency, path filters) say nothing about the image; take the latest real one.
-            if ! run=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow "$workflow" --branch main --status completed \
-              --limit 20 --json conclusion,headSha,url --jq '[.[] | select(.conclusion != "cancelled" and .conclusion != "skipped")][0] // empty'); then
-              echo "::error::Cannot list runs of $workflow (commit stage of image $image); check the commit-stage-workflows input."
+            if [[ -n "$EXPECTED_SHA" && "$revision" != "$EXPECTED_SHA" ]]; then
+              echo "::error::$url was built from $revision, not the requested commit $EXPECTED_SHA."
               exit 1
             fi
-            if [[ -z "$run" ]]; then
-              echo "::warning::No completed $workflow run on main; cannot tell how current the $image:latest image is."
-              continue
-            fi
-            conclusion=$(jq -r .conclusion <<<"$run")
-            if [[ "$conclusion" != "success" ]]; then
-              msg="$workflow last finished '$conclusion' on main ($(jq -r '.headSha[0:8]' <<<"$run"), $(jq -r .url <<<"$run")): $image:latest is from an older commit, so failures here may come from the stale image, not from the code under test."
-              echo "::warning::$msg"
-              echo "- ⚠️ $msg" >> "$GITHUB_STEP_SUMMARY"
-            fi
+            echo "$url built from $revision"
+            echo "- \`$url\` built from \`${revision:0:8}\`" >> "$GITHUB_STEP_SUMMARY"
           done
 
       - name: Get Last Workflow Run

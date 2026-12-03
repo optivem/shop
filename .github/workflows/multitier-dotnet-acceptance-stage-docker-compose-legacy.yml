@@ -33,6 +33,5 @@ jobs:
       language: dotnet
       test-language: dotnet
       images: '{"frontend":"multitier-frontend-react","backend":"multitier-backend-dotnet"}'
-      commit-stage-workflows: '{"frontend":"multitier-frontend-react-commit-stage.yml","backend":"multitier-backend-dotnet-commit-stage.yml"}'
       commit-sha: ${{ inputs.commit-sha }}
       suite-set: legacy

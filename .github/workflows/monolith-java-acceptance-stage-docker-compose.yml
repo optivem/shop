@@ -37,6 +37,5 @@ jobs:
       language: java
       test-language: java
       images: '{"system":"monolith-system-java"}'
-      commit-stage-workflows: '{"system":"monolith-java-commit-stage.yml"}'
       commit-sha: ${{ inputs.commit-sha }}
       suite-set: latest

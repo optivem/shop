@@ -33,6 +33,5 @@ jobs:
       language: java
       test-language: java
       images: '{"frontend":"multitier-frontend-react","backend":"multitier-backend-java"}'
-      commit-stage-workflows: '{"frontend":"multitier-frontend-react-commit-stage.yml","backend":"multitier-backend-java-commit-stage.yml"}'
       commit-sha: ${{ inputs.commit-sha }}
       suite-set: legacy
