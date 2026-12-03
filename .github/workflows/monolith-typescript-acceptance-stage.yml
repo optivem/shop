@@ -38,4 +38,5 @@ jobs:
       language: typescript
       test-language: typescript
       images: '{"system":"monolith-system-typescript"}'
+      commit-stage-workflows: '{"system":"monolith-typescript-commit-stage.yml"}'
       commit-sha: ${{ inputs.commit-sha }}

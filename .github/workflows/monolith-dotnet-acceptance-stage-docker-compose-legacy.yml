@@ -33,5 +33,6 @@ jobs:
       language: dotnet
       test-language: dotnet
       images: '{"system":"monolith-system-dotnet"}'
+      commit-stage-workflows: '{"system":"monolith-dotnet-commit-stage.yml"}'
       commit-sha: ${{ inputs.commit-sha }}
       suite-set: legacy

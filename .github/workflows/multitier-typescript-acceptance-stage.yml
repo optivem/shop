@@ -38,6 +38,7 @@ jobs:
       language: typescript
       test-language: typescript
       images: '{"frontend":"multitier-frontend-react","backend":"multitier-backend-typescript"}'
+      commit-stage-workflows: '{"frontend":"multitier-frontend-react-commit-stage.yml","backend":"multitier-backend-typescript-commit-stage.yml"}'
       commit-sha: ${{ inputs.commit-sha }}
       # Permanent environments on custom domains (docs/environments.md); unset = run.app only.
       # setup-custom-domains.sh sets these once the domain mappings are ready.

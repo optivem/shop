@@ -40,6 +40,10 @@ on:
         description: 'JSON map of role to GHCR image name: {"frontend":"multitier-frontend-react","backend":"multitier-backend-java"} or {"system":"monolith-system-java"}'
         required: true
         type: string
+      commit-stage-workflows:
+        description: 'JSON map of role (as in images) to the workflow file that builds that image: {"system":"monolith-system-java"} pairs with {"system":"monolith-java-commit-stage.yml"}'
+        required: true
+        type: string
       commit-sha:
         description: 'Git SHA to test (leave empty for latest image)'
         required: false
@@ -197,18 +201,22 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           IMAGES: ${{ inputs.images }}
+          WORKFLOWS: ${{ inputs.commit-stage-workflows }}
         run: |
           set -euo pipefail
-          for image in $(jq -r '.[]' <<<"$IMAGES"); do
-            # monolith-system-<language> is built by monolith-<language>-commit-stage; the rest by <image>-commit-stage.
-            if [[ "$image" == monolith-system-* ]]; then
-              workflow="monolith-${image#monolith-system-}-commit-stage.yml"
-            else
-              workflow="${image}-commit-stage.yml"
+          for role in $(jq -r 'keys[]' <<<"$IMAGES"); do
+            image=$(jq -r --arg r "$role" '.[$r]' <<<"$IMAGES")
+            workflow=$(jq -r --arg r "$role" '.[$r] // empty' <<<"$WORKFLOWS")
+            if [[ -z "$workflow" ]]; then
+              echo "::error::commit-stage-workflows has no entry for '$role' (image $image)."
+              exit 1
             fi
             # Cancelled/skipped runs (concurrency, path filters) say nothing about the image; take the latest real one.
-            run=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow "$workflow" --branch main --status completed \
-              --limit 20 --json conclusion,headSha,url               --jq '[.[] | select(.conclusion != "cancelled" and .conclusion != "skipped")][0] // empty')
+            if ! run=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow "$workflow" --branch main --status completed \
+              --limit 20 --json conclusion,headSha,url --jq '[.[] | select(.conclusion != "cancelled" and .conclusion != "skipped")][0] // empty'); then
+              echo "::error::Cannot list runs of $workflow (commit stage of image $image); check the commit-stage-workflows input."
+              exit 1
+            fi
             if [[ -z "$run" ]]; then
               echo "::warning::No completed $workflow run on main; cannot tell how current the $image:latest image is."
               continue
