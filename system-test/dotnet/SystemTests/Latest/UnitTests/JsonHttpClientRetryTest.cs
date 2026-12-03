@@ -35,6 +35,7 @@ public class JsonHttpClientRetryTest
             Hits++;
             var response = new HttpResponseMessage(reply.Status)
             {
+                RequestMessage = request,
                 Content = new StringContent(reply.Body, Encoding.UTF8, reply.ContentType)
             };
             response.Headers.Add("Retry-After", "0");
@@ -84,5 +85,19 @@ public class JsonHttpClientRetryTest
 
         exception.Message.ShouldContain("Platform error: HTTP 503");
         handler.Hits.ShouldBe(3);
+    }
+
+    [Fact]
+    public async Task NonJsonErrorBodyFailsNamingStatusRequestAndBody()
+    {
+        var handler = new ScriptedHandler(new Reply(HttpStatusCode.InternalServerError, "text/html", "<html>Server Error</html>"));
+        using var client = CreateClient(handler);
+
+        var exception = await Should.ThrowAsync<InvalidOperationException>(
+            () => client.GetAsync<TestOrder>("/orders/1"));
+
+        exception.Message.ShouldContain("HTTP 500 from GET http://localhost/orders/1");
+        exception.Message.ShouldContain("<html>Server Error</html>");
+        handler.Hits.ShouldBe(1);
     }
 }

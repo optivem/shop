@@ -244,6 +244,22 @@ public class JsonHttpClient<E> : IDisposable
         return instance;
     }
 
+    // A non-JSON error body (e.g. an HTML error page) must still name the status, request and body.
+    private E DeserializeErrorBody(string errorBody, HttpResponseMessage httpResponse)
+    {
+        try
+        {
+            return JsonSerializer.Deserialize<E>(errorBody, _jsonOptions)!;
+        }
+        catch (JsonException ex)
+        {
+            var request = httpResponse.RequestMessage;
+            throw new InvalidOperationException(
+                $"HTTP {(int)httpResponse.StatusCode} from {request?.Method} {request?.RequestUri} has a non-JSON error body: {PlatformErrorRetry.Truncate(errorBody)}",
+                ex);
+        }
+    }
+
     private static void CaptureResponseMetadata(E error, HttpResponseMessage httpResponse)
     {
         if (error is IResponseMetadataAware aware)
@@ -266,7 +282,7 @@ public class JsonHttpClient<E> : IDisposable
             var errorBody = await httpResponse.Content.ReadAsStringAsync();
             var error = string.IsNullOrWhiteSpace(errorBody)
                 ? CreateEmptyBodyError((int)httpResponse.StatusCode)
-                : JsonSerializer.Deserialize<E>(errorBody, _jsonOptions)!;
+                : DeserializeErrorBody(errorBody, httpResponse);
             CaptureResponseMetadata(error, httpResponse);
             return Result<T, E>.Failure(error);
         }
