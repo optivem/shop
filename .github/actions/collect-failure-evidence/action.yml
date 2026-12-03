@@ -64,7 +64,7 @@ runs:
         }
 
         if [[ -n "$WIREMOCK_URL" ]]; then
-          fetch requests stub-requests.json
+          fetch "requests?limit=200" stub-requests.json
           fetch requests/unmatched stub-requests-unmatched.json
           fetch mappings stub-mappings.json
         fi

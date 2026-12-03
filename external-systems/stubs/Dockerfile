@@ -5,4 +5,4 @@ FROM wiremock/wiremock:3.13.2-3@sha256:0d4ecb3e4dc8213fd7a4d37d6a78f6e6b553a6d2e
 COPY stubs /home/wiremock
 COPY erp-images /home/wiremock/__files/erp/images
 EXPOSE 8080
-CMD ["--verbose", "--global-response-templating"]
+CMD ["--verbose", "--global-response-templating", "--max-request-journal-entries", "1000"]

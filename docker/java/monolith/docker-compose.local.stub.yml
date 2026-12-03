@@ -119,7 +119,7 @@ services:
     volumes:
       - ../../../external-systems/stubs:/home/wiremock
       - ../../../external-systems/erp-images:/home/wiremock/__files/erp/images:ro
-    command: --verbose --global-response-templating
+    command: --verbose --global-response-templating --max-request-journal-entries 1000
     networks:
       - app-network
 
