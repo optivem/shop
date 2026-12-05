@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { type Result, failure } from '../../../../common/result.js';
+import { nonEmptyOr } from '../../../../common/fallback.js';
 import type { UserAccount } from '../../../port/user-account.js';
 import type { IdentityProviderDriver } from '../../../port/external/identity/identity-provider-driver.js';
 import type { IdentityProviderErrorResponse } from '../../../port/external/identity/dtos/errors/IdentityProviderErrorResponse.js';
@@ -25,14 +26,14 @@ export class KeycloakIdentityProviderDriver implements IdentityProviderDriver {
   constructor(private readonly keycloakBaseUrl: string | undefined) {}
 
   async goToIdentityProvider(): Promise<Result<void, IdentityProviderErrorResponse>> {
-    const baseUrl = this.keycloakBaseUrl || process.env.KEYCLOAK_BASE_URL;
+    const baseUrl = nonEmptyOr(this.keycloakBaseUrl, process.env.KEYCLOAK_BASE_URL);
     if (!baseUrl) {
       return failure({
         message:
           'Keycloak base URL is not configured: set KEYCLOAK_URL (or KEYCLOAK_URL_<MODE>), or KEYCLOAK_BASE_URL on a deployed stage',
       });
     }
-    const realm = process.env.KEYCLOAK_REALM || REALM;
+    const realm = nonEmptyOr(process.env.KEYCLOAK_REALM, REALM);
     const result = await new KeycloakRealmClient(baseUrl, realm).checkHealth();
     return result.success ? result : failure({ message: result.error });
   }
