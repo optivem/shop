@@ -107,12 +107,35 @@ public class JsonWireMockClient : IDisposable
     /// </summary>
     public async Task<Result<VoidValue, string>> StubGetMatchingAsync(string pathPattern, int statusCode, int fixedDelayMilliseconds = 0)
     {
+        // A delay makes the whole external system slow, so the system's outbound timeout is what ends the call.
+        object response = fixedDelayMilliseconds > 0
+            ? new { status = statusCode, fixedDelayMilliseconds }
+            : new { status = statusCode };
+        return await RegisterMatchingStubAsync(pathPattern, response);
+    }
+
+    /// <summary>
+    /// Like <see cref="StubGetMatchingAsync"/>, but every matching GET answers with <paramref name="responseBody"/>
+    /// as its JSON body, so a client calling the external system directly reads its error instead of a bodyless 5xx.
+    /// </summary>
+    public async Task<Result<VoidValue, string>> StubGetMatchingWithBodyAsync<T>(string pathPattern, int statusCode, T responseBody)
+    {
+        object response = new
+        {
+            status = statusCode,
+            headers = new Dictionary<string, string>
+            {
+                { ContentType, ApplicationJson }
+            },
+            jsonBody = responseBody
+        };
+        return await RegisterMatchingStubAsync(pathPattern, response);
+    }
+
+    private async Task<Result<VoidValue, string>> RegisterMatchingStubAsync(string pathPattern, object response)
+    {
         try
         {
-            // A delay makes the whole external system slow, so the system's outbound timeout is what ends the call.
-            object response = fixedDelayMilliseconds > 0
-                ? new { status = statusCode, fixedDelayMilliseconds }
-                : new { status = statusCode };
             var id = Guid.NewGuid().ToString();
             var mappingRequest = new
             {

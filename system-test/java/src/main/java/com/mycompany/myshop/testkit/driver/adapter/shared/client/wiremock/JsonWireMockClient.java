@@ -1,6 +1,7 @@
 package com.mycompany.myshop.testkit.driver.adapter.shared.client.wiremock;
 
 import com.github.tomakehurst.wiremock.client.MappingBuilder;
+import com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder;
 import com.github.tomakehurst.wiremock.client.VerificationException;
 import com.github.tomakehurst.wiremock.client.WireMock;
 import com.github.tomakehurst.wiremock.matching.UrlPathPattern;
@@ -125,23 +126,36 @@ public class JsonWireMockClient {
      * Used to make a whole external system slow, so the system's outbound timeout is what ends the call.
      */
     public Result<Void, String> stubGetMatchingWithDelay(String pathRegex, int statusCode, int delayMilliseconds, int priority) {
-        return runOnVirtualThread(() -> {
-            register("GET " + pathRegex, WireMock.get(urlPathMatching(pathRegex))
-                .atPriority(priority)
-                .willReturn(aResponse()
-                    .withStatus(statusCode)
-                    .withFixedDelay(delayMilliseconds)));
+        return runOnVirtualThread(() -> performMatchingStubRegistration(pathRegex, priority, aResponse()
+            .withStatus(statusCode)
+            .withFixedDelay(delayMilliseconds)));
+    }
 
-            var registered = allStubMappings().stream()
-                .anyMatch(m -> "GET".equals(m.getRequest().getMethod().getName())
-                    && pathRegex.equals(m.getRequest().getUrlPathPattern()));
+    /**
+     * Like {@link #stubGetMatching}, but every matching GET answers with {@code response} as its JSON body,
+     * so a client calling the external system directly reads its error instead of a bodyless 5xx.
+     */
+    public <T> Result<Void, String> stubGetMatchingWithBody(String pathRegex, int statusCode, int priority, T response) {
+        return runOnVirtualThread(() -> performMatchingStubRegistration(pathRegex, priority, aResponse()
+            .withStatus(statusCode)
+            .withHeader(CONTENT_TYPE, APPLICATION_JSON)
+            .withBody(serialize(response))));
+    }
 
-            if (!registered) {
-                return Result.failure("Failed to register stub for GET " + pathRegex);
-            }
+    private Result<Void, String> performMatchingStubRegistration(String pathRegex, int priority, ResponseDefinitionBuilder response) {
+        register("GET " + pathRegex, WireMock.get(urlPathMatching(pathRegex))
+            .atPriority(priority)
+            .willReturn(response));
 
-            return Result.success();
-        });
+        var registered = allStubMappings().stream()
+            .anyMatch(m -> "GET".equals(m.getRequest().getMethod().getName())
+                && pathRegex.equals(m.getRequest().getUrlPathPattern()));
+
+        if (!registered) {
+            return Result.failure("Failed to register stub for GET " + pathRegex);
+        }
+
+        return Result.success();
     }
 
     private Result<Void, String> runOnVirtualThread(Supplier<Result<Void, String>> work) {

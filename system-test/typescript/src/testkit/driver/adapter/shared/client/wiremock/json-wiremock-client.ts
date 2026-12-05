@@ -59,6 +59,19 @@ export class JsonWireMockClient {
     this.matchingStubIds.set(urlPathPattern, [...(this.matchingStubIds.get(urlPathPattern) ?? []), id]);
   }
 
+  /**
+   * Like stubGetMatching, but every matching GET answers with `responseBody` as its JSON body, so a client
+   * calling the external system directly reads its error instead of a bodyless 5xx.
+   */
+  async stubGetMatchingWithBody<T>(urlPathPattern: string, statusCode: number, responseBody: T): Promise<void> {
+    const id = await this.registerMapping(`GET ${urlPathPattern}`, {
+      priority: OUTAGE_PRIORITY,
+      request: { method: 'GET', urlPathPattern },
+      response: { status: statusCode, headers: { 'Content-Type': 'application/json' }, jsonBody: responseBody },
+    });
+    this.matchingStubIds.set(urlPathPattern, [...(this.matchingStubIds.get(urlPathPattern) ?? []), id]);
+  }
+
   /** Removes the stubs this client registered with stubGetMatching for `urlPathPattern`. */
   async removeStubsMatching(urlPathPattern: string): Promise<void> {
     const ids = this.matchingStubIds.get(urlPathPattern) ?? [];

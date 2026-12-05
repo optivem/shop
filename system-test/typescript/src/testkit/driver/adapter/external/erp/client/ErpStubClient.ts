@@ -5,8 +5,10 @@ import { JsonWireMockClient } from '../../../shared/client/wiremock/json-wiremoc
 import { BaseErpClient } from './BaseErpClient.js';
 import type { ExtProductDetailsResponse } from './dtos/ExtProductDetailsResponse.js';
 import type { ExtGetPromotionResponse } from './dtos/ExtGetPromotionResponse.js';
+import type { ExtErpErrorResponse } from './dtos/errors/ExtErpErrorResponse.js';
 
 const ERP_API_PATTERN = '/erp/api/.*';
+const UNAVAILABLE_MESSAGE = 'ERP is unavailable';
 // Far past the system's 2s outbound read timeout, so every attempt times out; also longer than all
 // retries together take, so a system without a timeout would be caught by a fail-fast assertion.
 const SLOW_RESPONSE_DELAY_MILLISECONDS = 20_000;
@@ -44,9 +46,13 @@ export class ErpStubClient extends BaseErpClient {
     return success(undefined);
   }
 
-  /** Every ERP API call answers 503, outranking any product or promotion stubs. */
+  /**
+   * Every ERP API call answers 503 with the ERP's JSON error, outranking any product or promotion stubs. The body
+   * lets a test calling the ERP directly read the outage as the ERP's error, not as a bodyless platform error page.
+   */
   async configureUnavailable(): Promise<Result<void, ErpErrorResponse>> {
-    await this.wireMock.stubGetMatching(ERP_API_PATTERN, 503);
+    const body: ExtErpErrorResponse = { message: UNAVAILABLE_MESSAGE };
+    await this.wireMock.stubGetMatchingWithBody(ERP_API_PATTERN, 503, body);
     return success(undefined);
   }
 

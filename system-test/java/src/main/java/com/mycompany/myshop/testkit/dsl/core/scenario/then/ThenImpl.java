@@ -4,11 +4,13 @@ import com.mycompany.myshop.testkit.dsl.core.usecase.UseCaseDsl;
 import com.mycompany.myshop.testkit.dsl.core.scenario.ExecutionResultContext;
 import com.mycompany.myshop.testkit.dsl.core.scenario.then.steps.ThenClockImpl;
 import com.mycompany.myshop.testkit.dsl.core.scenario.then.steps.ThenCountryImpl;
+import com.mycompany.myshop.testkit.dsl.core.scenario.then.steps.ThenErpImpl;
 import com.mycompany.myshop.testkit.dsl.core.scenario.then.steps.ThenProductImpl;
 import com.mycompany.myshop.testkit.dsl.core.scenario.then.steps.ThenProductsImpl;
 import com.mycompany.myshop.testkit.dsl.port.then.ThenStage;
 import com.mycompany.myshop.testkit.dsl.port.then.steps.ThenClock;
 import com.mycompany.myshop.testkit.dsl.port.then.steps.ThenCountry;
+import com.mycompany.myshop.testkit.dsl.port.then.steps.ThenErp;
 import com.mycompany.myshop.testkit.dsl.port.then.steps.ThenProduct;
 import com.mycompany.myshop.testkit.dsl.port.then.steps.ThenProducts;
 
@@ -23,6 +25,11 @@ public class ThenImpl implements ThenStage {
     public ThenClock clock() {
         var verification = app.clock().getTime().execute().shouldSucceed();
         return new ThenClockImpl(app, ExecutionResultContext.empty(), verification);
+    }
+
+    @Override
+    public ThenErp erp() {
+        return new ThenErpImpl(app);
     }
 
     @Override

@@ -23,6 +23,11 @@ public class ThenStageBase : IThenStage
         return new Steps.ThenClock(_app, EnsureSetup);
     }
 
+    public IThenErp Erp()
+    {
+        return new Steps.ThenErp(_app, EnsureSetup);
+    }
+
     public IThenProduct Product(string skuAlias)
     {
         return new Steps.ThenProduct(_app, skuAlias, EnsureSetup);

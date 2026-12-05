@@ -14,6 +14,7 @@ public class ErpStubClient extends BaseErpClient {
     private static final String ERP_PROMOTION_ENDPOINT = "/erp/api/promotion";
     private static final String ERP_API_PATTERN = "/erp/api/.*";
     private static final int OUTAGE_PRIORITY = 1;
+    private static final String UNAVAILABLE_MESSAGE = "ERP is unavailable";
     /**
      * Far past the system's 2s outbound read timeout, so every attempt times out; also longer than all
      * retries together take, so a system without a timeout would be caught by a fail-fast assertion.
@@ -49,9 +50,13 @@ public class ErpStubClient extends BaseErpClient {
                 .mapError(ExtErpErrorResponse::new);
     }
 
-    /** Every ERP API call answers 503, outranking any product or promotion stubs. */
+    /**
+     * Every ERP API call answers 503 with the ERP's JSON error, outranking any product or promotion stubs. The body
+     * lets a test calling the ERP directly read the outage as the ERP's error, not as a bodyless platform error page.
+     */
     public Result<Void, ExtErpErrorResponse> configureUnavailable() {
-        return wireMockClient.stubGetMatching(ERP_API_PATTERN, HttpStatus.SERVICE_UNAVAILABLE, OUTAGE_PRIORITY)
+        return wireMockClient.stubGetMatchingWithBody(ERP_API_PATTERN, HttpStatus.SERVICE_UNAVAILABLE, OUTAGE_PRIORITY,
+                        new ExtErpErrorResponse(UNAVAILABLE_MESSAGE))
                 .mapError(ExtErpErrorResponse::new);
     }
 

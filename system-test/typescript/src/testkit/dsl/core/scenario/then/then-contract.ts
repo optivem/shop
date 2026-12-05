@@ -1,7 +1,9 @@
 import { expect } from '@playwright/test';
+import type { Result } from '../../../../common/result.js';
 import type { GetTimeResponse } from '../../../../driver/port/external/clock/dtos/GetTimeResponse.js';
 import type { GetProductResponse } from '../../../../driver/port/external/erp/dtos/GetProductResponse.js';
 import type { GetProductsResponse } from '../../../../driver/port/external/erp/dtos/GetProductsResponse.js';
+import type { ErpErrorResponse } from '../../../../driver/port/external/erp/dtos/errors/ErpErrorResponse.js';
 import type { GetTaxResponse } from '../../../../driver/port/external/tax/dtos/GetTaxResponse.js';
 import { GetProductImageVerification } from '../../usecase/external/erp/usecases/GetProductImageVerification.js';
 import { GetProductVerification } from '../../usecase/external/erp/usecases/GetProductVerification.js';
@@ -14,6 +16,7 @@ import type { ThenStage as IThenStage } from '../../../port/then/then-stage.js';
 
 export class ThenContractStage implements PromiseLike<void>, IThenStage {
   private readonly _clockAssertions: ((time: GetTimeResponse) => void)[] = [];
+  private readonly _erpAssertions: ((products: Result<GetProductsResponse, ErpErrorResponse>) => void)[] = [];
   private readonly _productAssertions = new Map<string, ((product: GetProductResponse) => void | Promise<void>)[]>();
   private readonly _productListAssertions: ((products: GetProductsResponse) => void)[] = [];
   private readonly _countryAssertions = new Map<string, ((tax: GetTaxResponse) => void)[]>();
@@ -27,6 +30,10 @@ export class ThenContractStage implements PromiseLike<void>, IThenStage {
 
   clock(): ThenContractClock {
     return new ThenContractClock(this);
+  }
+
+  erp(): ThenContractErp {
+    return new ThenContractErp(this);
   }
 
   product(sku: string): ThenContractProduct {
@@ -43,6 +50,10 @@ export class ThenContractStage implements PromiseLike<void>, IThenStage {
 
   _addClockAssertion(fn: (time: GetTimeResponse) => void): void {
     this._clockAssertions.push(fn);
+  }
+
+  _addErpAssertion(fn: (products: Result<GetProductsResponse, ErpErrorResponse>) => void): void {
+    this._erpAssertions.push(fn);
   }
 
   _addProductAssertion(sku: string, fn: (product: GetProductResponse) => void | Promise<void>): void {
@@ -87,6 +98,11 @@ export class ThenContractStage implements PromiseLike<void>, IThenStage {
       expect(staged.success).toBe(true);
     }
 
+    if (this.ctx.erpUnavailable) {
+      const outage = await this.app.erpDriver.returnsUnavailable();
+      expect(outage.success).toBe(true);
+    }
+
     for (const cc of this.ctx.countryConfigs) {
       const resolvedCountry = this.useCaseContext.getParamValueOrLiteral(cc.country);
       await this.app.taxDriver.returnsTaxRate({ country: resolvedCountry, taxRate: cc.taxRate });
@@ -100,6 +116,12 @@ export class ThenContractStage implements PromiseLike<void>, IThenStage {
     if (timeResult.success) {
       for (const fn of this._clockAssertions) fn(timeResult.value);
     }
+  }
+
+  private async _runErpAssertions(): Promise<void> {
+    if (this._erpAssertions.length === 0) return;
+    const productsResult = await this.app.erpDriver.getProducts();
+    for (const fn of this._erpAssertions) fn(productsResult);
   }
 
   private async _runProductAssertions(): Promise<void> {
@@ -136,6 +158,7 @@ export class ThenContractStage implements PromiseLike<void>, IThenStage {
   private async _doExecute(): Promise<void> {
     await this._arrange();
     await this._runClockAssertions();
+    await this._runErpAssertions();
     await this._runProductAssertions();
     await this._runProductListAssertions();
     await this._runCountryAssertions();
@@ -159,6 +182,24 @@ export class ThenContractClock implements PromiseLike<void> {
       } else {
         expect(t.time).toBeTruthy();
       }
+    });
+    return this;
+  }
+
+  then<TResult1 = void, TResult2 = never>(
+    onfulfilled?: ((value: void) => TResult1 | PromiseLike<TResult1>) | null,
+    onrejected?: ((reason: unknown) => TResult2 | PromiseLike<TResult2>) | null,
+  ): PromiseLike<TResult1 | TResult2> {
+    return this.stage.then(onfulfilled, onrejected);
+  }
+}
+
+export class ThenContractErp implements PromiseLike<void> {
+  constructor(private readonly stage: ThenContractStage) {}
+
+  isUnavailable(): this {
+    this.stage._addErpAssertion((productsResult) => {
+      expect(productsResult.success, 'Expected the ERP to be unavailable, but it listed its products').toBe(false);
     });
     return this;
   }

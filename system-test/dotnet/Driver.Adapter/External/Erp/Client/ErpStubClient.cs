@@ -21,6 +21,7 @@ public class ErpStubClient : BaseErpClient
     private const string ErpProductsEndpoint = "/erp/api/products";
     private const string ErpPromotionEndpoint = "/erp/api/promotion";
     private const string ErpApiPattern = "/erp/api/.*";
+    private const string UnavailableMessage = "ERP is unavailable";
     // Far past the system's 2s outbound read timeout, so every attempt times out; also longer than all
     // retries together take, so a system without a timeout would be caught by a fail-fast assertion.
     private const int SlowResponseDelayMilliseconds = 20_000;
@@ -74,10 +75,13 @@ public class ErpStubClient : BaseErpClient
 
             .MapErrorAsync(ExtErpErrorResponse.From);
 
-    /// <summary>Every ERP API call answers 503, outranking any product or promotion stubs.</summary>
+    /// <summary>
+    /// Every ERP API call answers 503 with the ERP's JSON error, outranking any product or promotion stubs. The body
+    /// lets a test calling the ERP directly read the outage as the ERP's error, not as a bodyless platform error page.
+    /// </summary>
     public Task<Result<VoidValue, ExtErpErrorResponse>> ConfigureUnavailableAsync()
 
-        => _wireMockClient.StubGetMatchingAsync(ErpApiPattern, HttpStatus.ServiceUnavailable)
+        => _wireMockClient.StubGetMatchingWithBodyAsync(ErpApiPattern, HttpStatus.ServiceUnavailable, ExtErpErrorResponse.From(UnavailableMessage))
 
             .MapErrorAsync(ExtErpErrorResponse.From);
 
