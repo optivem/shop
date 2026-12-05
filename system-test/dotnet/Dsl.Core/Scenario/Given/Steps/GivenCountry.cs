@@ -52,8 +52,17 @@ public class GivenCountry : BaseGiven, IGivenCountry
 
     internal override async Task Execute(UseCaseDsl app)
     {
-        (await app.Tax().ReturnsTaxRate()
-            .Country(_country)
+        var returnsTaxRate = app.Tax().ReturnsTaxRate();
+        if (_literal)
+        {
+            returnsTaxRate.LiteralCountry(_country);
+        }
+        else
+        {
+            returnsTaxRate.Country(_country);
+        }
+
+        (await returnsTaxRate
             .TaxRate(_taxRate)
             .Execute())
             .ShouldSucceed();
