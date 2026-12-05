@@ -1,6 +1,6 @@
 plugins {
 	id 'java'
-	id 'org.sonarqube' version '7.5.0.8588'
+	id 'org.sonarqube' version '7.6.0.18749'
 	id 'org.springframework.boot' version '4.2.0'
 	id 'io.spring.dependency-management' version '1.1.7'
 }
@@ -41,9 +41,9 @@ dependencies {
 	implementation 'org.springframework:spring-web'
 
 	// Playwright (browser automation for UI tests)
-	implementation 'com.microsoft.playwright:playwright:1.65.0'
+	implementation 'com.microsoft.playwright:playwright:1.65.2'
 	// axe-core accessibility checks on the UI channel (FT Step 4)
-	implementation 'com.deque.html.axe-core:playwright:4.14.0'
+	implementation 'com.deque.html.axe-core:playwright:4.14.1'
 
 	// WireMock (stub server for contract tests)
 	implementation 'org.wiremock:wiremock-standalone:3.13.2'
