@@ -320,4 +320,11 @@ Scenario: Should round each amount once, half up
   And the subtotal is 8.71
   And the tax amount is 1.74
   And the total price is 10.46
+
+@UC-001.18 @narrative-2b @api
+Scenario: Should require sign-in to place an order
+  Given the user is not logged in
+  When the user places an order
+  Then the order is rejected
+  And the user is told "Authentication is required"
 ```

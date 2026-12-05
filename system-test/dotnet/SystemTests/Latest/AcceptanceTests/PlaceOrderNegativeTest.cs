@@ -200,6 +200,18 @@ public class PlaceOrderNegativeTest : BaseAcceptanceTest
 
     [Theory]
     [ChannelData(ChannelType.API)]
+    [Trait("tag", "UC-001.18")]
+    public async Task AnonymousShouldNotBeAbleToPlaceOrder(Channel channel)
+    {
+        await Scenario(channel)
+            .Given().NotLoggedIn()
+            .When().PlaceOrder()
+            .Then().ShouldFail()
+            .ErrorMessage(AuthenticationRequired);
+    }
+
+    [Theory]
+    [ChannelData(ChannelType.API)]
     public async Task ShouldRejectReusingAnIdempotencyKeyForADifferentOrder(Channel channel)
     {
         await Scenario(channel)

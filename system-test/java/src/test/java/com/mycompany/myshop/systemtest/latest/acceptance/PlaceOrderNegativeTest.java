@@ -11,6 +11,7 @@ import org.junit.jupiter.api.TestTemplate;
 import org.junit.jupiter.params.provider.ArgumentsSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import static com.mycompany.myshop.systemtest.commons.constants.ErrorMessages.AUTHENTICATION_REQUIRED;
 import static com.mycompany.myshop.systemtest.commons.constants.ErrorMessages.PERMISSION_DENIED;
 
 class PlaceOrderNegativeTest extends BaseAcceptanceTest {
@@ -206,6 +207,17 @@ class PlaceOrderNegativeTest extends BaseAcceptanceTest {
                 .when().placeOrder()
                 .then().shouldFail()
                     .errorMessage(PERMISSION_DENIED);
+    }
+
+    @Tag("UC-001.18")
+    @TestTemplate
+    @Channel(ChannelType.API)
+    void anonymousShouldNotBeAbleToPlaceOrder() {
+        scenario
+                .given().notLoggedIn()
+                .when().placeOrder()
+                .then().shouldFail()
+                    .errorMessage(AUTHENTICATION_REQUIRED);
     }
 
     @TestTemplate

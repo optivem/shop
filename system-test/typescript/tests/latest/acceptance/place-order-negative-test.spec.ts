@@ -208,6 +208,19 @@ forChannels(ChannelType.UI, ChannelType.API)(() => {
 });
 
 forChannels(ChannelType.API)(() => {
+    test('anonymousShouldNotBeAbleToPlaceOrder', criteria('UC-001.18'), async ({ scenario }) => {
+        await scenario
+            .given()
+            .notLoggedIn()
+            .when()
+            .placeOrder()
+            .then()
+            .shouldFail()
+            .errorMessage(ErrorMessages.AUTHENTICATION_REQUIRED);
+    });
+});
+
+forChannels(ChannelType.API)(() => {
     test('shouldRejectReusingAnIdempotencyKeyForADifferentOrder', async ({ scenario }) => {
         await scenario
             .given()

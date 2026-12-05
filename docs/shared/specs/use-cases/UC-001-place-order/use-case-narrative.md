@@ -24,6 +24,8 @@ title: Place Order
     - Quick order's country is prefilled from the country of the customer's saved profile address (UC-010 Manage Profile). The order is placed without a street address and is taxed at the rate of the entered country. If the country is missing or not supported, the system tells the customer to enter a valid country and the customer corrects it. Resume at step 2.
 - 2a. The user is an admin:
     - The system tells the user they don't have permission. The use case ends.
+- 2b. The user is not logged in:
+    - The system tells the user authentication is required. The use case ends.
 - 3a. It is between 23:59 and 00:00 on December 31st ([BR-9](business-rules.md)):
     - The system tells the customer orders can't be placed during year-end closing. The use case ends.
 - 4a. The quantity is missing, not a whole number, or not positive:
