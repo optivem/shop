@@ -20,6 +20,26 @@ A catalog of project templates organized by two independent dimensions: **system
 
 Daily cleanup (23:00 UTC) of superseded deployments, prerelease git tags, GitHub releases, and Docker image tags.
 
+## Claude Code on the web (cloud sessions)
+
+A Claude Code cloud session (claude.ai/code) runs in a container whose network is limited to package registries plus the hosts its environment allows. The three languages need different setup:
+
+| Language | Works out of the box? | What to set up |
+|---|---|---|
+| Java | Yes | Nothing. The image ships JDK 21, Gradle and Maven, and Maven Central is an allowed package registry, so `./gradlew build` works. |
+| TypeScript | Yes | Nothing. The image ships Node 22, and npm is an allowed package registry, so `npm ci && npm run typecheck` works. |
+| .NET | No | The image has no .NET SDK, and the SDK download host is not a package registry. Allow it, then install the SDK (below). NuGet restores need no extra host. |
+
+**.NET setup**: in the environment's settings (claude.ai/code, the environment's network access), add the allowed hosts `dot.net` and `builds.dotnet.microsoft.com`. Then add this to the environment's setup script, so every new session gets the SDK:
+
+```bash
+curl -sSL -o /tmp/dotnet-install.sh https://dot.net/v1/dotnet-install.sh
+bash /tmp/dotnet-install.sh --channel 11.0 --install-dir "$HOME/.dotnet"
+ln -sf "$HOME/.dotnet/dotnet" /usr/local/bin/dotnet
+```
+
+**All languages**: a cloud session has no Docker daemon, so `gh optivem system start` and the system tests (`./test-all.sh`, `system-test run --sample`) can't run there. Cloud sessions can compile and run unit tests; the system tests run locally or in CI.
+
 ## Test Users
 
 Local Docker, acceptance and QA sign in through Keycloak, which is seeded from [`docker/keycloak/shop-realm.json`](docker/keycloak/shop-realm.json) with these demo test accounts (not real credentials):
