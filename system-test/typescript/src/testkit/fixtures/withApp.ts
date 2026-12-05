@@ -6,10 +6,10 @@
 // (or `defaultExternalSystemMode` when the env var is unset), and a spec tied to
 // one mode pins it with `test.use({ externalSystemMode: 'stub' })`.
 import { test as base, type Browser } from '@playwright/test';
-import { ChannelType } from '../../../../../channel/channel-type.js';
-import { channelFromEnv, externalSystemModeFromEnv } from '../../../../../common/env.js';
-import { createScenario, type ExternalSystemMode } from '../../../../../test-setup.js';
-import type { ScenarioDsl } from '../../../../../dsl/scenario-dsl.js';
+import { ChannelType } from '../channel/channel-type.js';
+import { channelFromEnv, externalSystemModeFromEnv } from '../dsl/core/env.js';
+import { createScenario, type ExternalSystemMode } from '../test-setup.js';
+import type { ScenarioDsl } from '../dsl/scenario-dsl.js';
 
 export interface AppOptions {
     externalSystemMode: ExternalSystemMode;

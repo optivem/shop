@@ -1,6 +1,6 @@
 import type { AppContext, ChannelMode } from '../scenario/app-context.js';
 import { UseCaseContext } from '../shared/use-case-context.js';
-import { externalSystemModeFromEnv } from '../../../common/env.js';
+import { externalSystemModeFromEnv } from '../env.js';
 import { MyShopDsl } from './MyShopDsl.js';
 import { ClockDsl } from './external/clock/ClockDsl.js';
 import { ErpDsl } from './external/erp/ErpDsl.js';

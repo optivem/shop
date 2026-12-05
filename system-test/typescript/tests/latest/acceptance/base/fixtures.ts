@@ -1,7 +1,7 @@
 import { bindChannels } from '@optivem/optivem-testing';
 import { loadConfiguration } from '../../../../config/configuration-loader.js';
-import { bindTestEach } from '../../../../src/testkit/driver/adapter/shared/client/playwright/bindTestEach.js';
-import { withApp } from '../../../../src/testkit/driver/adapter/shared/client/playwright/withApp.js';
+import { bindTestEach } from '../../../../src/testkit/fixtures/bindTestEach.js';
+import { withApp } from '../../../../src/testkit/fixtures/withApp.js';
 import { ChannelType } from '../../../../src/testkit/channel/channel-type.js';
 
 const keycloakUrl = loadConfiguration({ externalSystemMode: 'stub' }).keycloakUrl;

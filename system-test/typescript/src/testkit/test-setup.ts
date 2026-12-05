@@ -16,7 +16,7 @@ import type { ClockDriver } from './driver/port/external/clock/clock-driver.js';
 import type { TaxDriver } from './driver/port/external/tax/tax-driver.js';
 import type { Browser } from '@playwright/test';
 import { ChannelType, type ChannelTypeValue } from './channel/channel-type.js';
-import { channelModeFromEnv } from './common/env.js';
+import { channelModeFromEnv } from './dsl/core/env.js';
 import type { ExternalSystemMode } from './dsl/port/external-system-mode.js';
 
 export type Channel = ChannelTypeValue;

@@ -1,5 +1,5 @@
 import { test, forChannels, ChannelType } from './base/BaseE2eTest.js';
-import { OrderStatus } from '../../../../src/testkit/common/dtos.js';
+import { OrderStatus } from '../../../../src/testkit/common/domain/OrderStatus.js';
 
 forChannels(ChannelType.UI, ChannelType.API)(() => {
     test('shouldPlaceOrderForValidInput', async ({ scenario }) => {

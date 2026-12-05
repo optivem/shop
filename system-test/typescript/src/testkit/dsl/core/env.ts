@@ -2,10 +2,10 @@
 // against its allowed values, so a typo fails fast with a clear message instead of being cast into the
 // DSL and silently selecting the wrong driver.
 
-import { ChannelType, type ChannelTypeValue } from '../channel/channel-type.js';
-import type { ChannelMode } from '../dsl/port/channel-mode.js';
-import type { ExternalSystemMode } from '../dsl/port/external-system-mode.js';
-import { envOrDefault } from './fallback.js';
+import { ChannelType, type ChannelTypeValue } from '../../channel/channel-type.js';
+import type { ChannelMode } from '../port/channel-mode.js';
+import type { ExternalSystemMode } from '../port/external-system-mode.js';
+import { envOrDefault } from '../../common/fallback.js';
 
 function envChoice<T extends string>(name: string, allowed: readonly T[], defaultValue: T, normalize: (value: string) => string): T {
     const value = normalize(envOrDefault(name, defaultValue));

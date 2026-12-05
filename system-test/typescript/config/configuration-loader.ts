@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import * as fs from 'node:fs';
 import { envOrDefault } from '../src/testkit/common/fallback.js';
-import { externalSystemModeFromEnv } from '../src/testkit/common/env.js';
+import { externalSystemModeFromEnv } from '../src/testkit/dsl/core/env.js';
 import type { ExternalSystemMode } from '../src/testkit/dsl/port/external-system-mode.js';
 
 const __filename = fileURLToPath(import.meta.url);

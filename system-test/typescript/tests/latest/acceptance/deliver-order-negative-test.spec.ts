@@ -1,6 +1,6 @@
 import { test, forChannels, ChannelType } from './base/fixtures.js';
 import { ErrorMessages } from '../../commons/constants/error-messages.js';
-import { OrderStatus } from '../../../src/testkit/common/dtos.js';
+import { OrderStatus } from '../../../src/testkit/common/domain/OrderStatus.js';
 import { criteria } from '../../commons/criteria.js';
 
 forChannels(ChannelType.UI, ChannelType.API)(() => {

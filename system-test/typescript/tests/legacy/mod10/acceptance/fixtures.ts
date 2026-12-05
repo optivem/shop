@@ -1,6 +1,6 @@
 import { bindChannels } from '@optivem/optivem-testing';
-import { bindTestEach } from '../../../../src/testkit/driver/adapter/shared/client/playwright/bindTestEach.js';
-import { withApp } from '../../../../src/testkit/driver/adapter/shared/client/playwright/withApp.js';
+import { bindTestEach } from '../../../../src/testkit/fixtures/bindTestEach.js';
+import { withApp } from '../../../../src/testkit/fixtures/withApp.js';
 
 const _test = withApp('stub');
 const test = Object.assign(_test, { each: bindTestEach(_test) });

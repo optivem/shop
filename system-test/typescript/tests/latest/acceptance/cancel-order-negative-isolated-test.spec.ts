@@ -1,5 +1,5 @@
 import { test } from './base/fixtures.js';
-import { OrderStatus } from '../../../src/testkit/common/dtos.js';
+import { OrderStatus } from '../../../src/testkit/common/domain/OrderStatus.js';
 import { criteria } from '../../commons/criteria.js';
 
 const timesInsideBlackout = [

@@ -1,6 +1,6 @@
 import { test, forChannels, ChannelType } from './base/fixtures.js';
 import type { ScenarioDsl } from '../../../src/testkit/dsl/scenario-dsl.js';
-import { OrderStatus } from '../../../src/testkit/common/dtos.js';
+import { OrderStatus } from '../../../src/testkit/common/domain/OrderStatus.js';
 import { criteria } from '../../commons/criteria.js';
 
 // My orders for a customer of their own, whose orders are placed at set times. The orders are placed out of date order
