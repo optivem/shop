@@ -80,6 +80,7 @@
                         <th>Valid To</th>
                         <th>Usage Limit</th>
                         <th>Used Count</th>
+                        <th>Status</th>
                     </tr>
                 </thead>
                 <tbody id="couponsBody"></tbody>
@@ -90,6 +91,24 @@
 
 @section Scripts {
 <script>
+    // The Clock's time when the page rendered (ISO-8601), or null when the Clock couldn't be reached.
+    var clockNow = @Html.Raw(Model.ClockNow == null ? "null" : System.Text.Json.JsonSerializer.Serialize(Model.ClockNow));
+
+    /** Worked out as the React frontend does, but against the Clock's time rather than the browser's. */
+    function couponStatus(coupon) {
+        var now = clockNow ? new Date(clockNow) : new Date();
+        if (coupon.validFrom && now < new Date(coupon.validFrom)) return 'Not Yet Valid';
+        if (coupon.validTo && now > new Date(coupon.validTo)) return 'Expired';
+        if (coupon.usageLimit !== null && coupon.usageLimit !== undefined && coupon.usedCount >= coupon.usageLimit) return 'Limit Reached';
+        return 'Active';
+    }
+
+    function statusClass(status) {
+        if (status === 'Active') return 'coupon-status-active';
+        if (status === 'Not Yet Valid') return 'coupon-status-scheduled';
+        return 'coupon-status-inactive';
+    }
+
     function formatDate(dateStr) {
         if (!dateStr) return null;
         return new Date(dateStr).toLocaleString('en-US', { timeZone: 'UTC' });
@@ -117,7 +136,7 @@
 
             tbody.innerHTML = '';
             if (coupons.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-3">No coupons found</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-3">No coupons found</td></tr>';
             }
             coupons.forEach(function(c) {
                 var row = document.createElement('tr');
@@ -127,7 +146,8 @@
                     '<td>' + (c.validFrom ? formatDate(c.validFrom) : 'Immediate') + '</td>' +
                     '<td>' + (c.validTo ? formatDate(c.validTo) : 'Never') + '</td>' +
                     '<td>' + formatUsageLimit(c.usageLimit) + '</td>' +
-                    '<td>' + c.usedCount + '</td>';
+                    '<td>' + c.usedCount + '</td>' +
+                    '<td><span class="badge coupon-status ' + statusClass(couponStatus(c)) + '">' + couponStatus(c) + '</span></td>';
                 tbody.appendChild(row);
             });
 

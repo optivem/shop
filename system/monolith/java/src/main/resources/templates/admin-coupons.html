@@ -79,18 +79,21 @@
                         <th>Valid To</th>
                         <th>Usage Limit</th>
                         <th>Used Count</th>
+                        <th>Status</th>
                     </tr>
                 </thead>
                 <tbody id="couponsTableBody">
                     <tr id="loadingRow">
-                        <td colspan="6" class="text-center py-3">Loading coupons...</td>
+                        <td colspan="7" class="text-center py-3">Loading coupons...</td>
                     </tr>
                 </tbody>
             </table>
         </div>
     </section>
 
-    <script>
+    <script th:inline="javascript">
+        // The Clock's time when the page rendered (ISO-8601), or null when the Clock couldn't be reached.
+        var clockNow = /*[[${clockNow}]]*/ null;
         var notificationCounter = 0;
 
         function showNotification(type, message, fields) {
@@ -128,9 +131,24 @@
             return value;
         }
 
+        /** Worked out as the React frontend does, but against the Clock's time rather than the browser's. */
+        function couponStatus(coupon) {
+            var now = clockNow ? new Date(clockNow) : new Date();
+            if (coupon.validFrom && now < new Date(coupon.validFrom)) return 'Not Yet Valid';
+            if (coupon.validTo && now > new Date(coupon.validTo)) return 'Expired';
+            if (coupon.usageLimit !== null && coupon.usageLimit !== undefined && coupon.usedCount >= coupon.usageLimit) return 'Limit Reached';
+            return 'Active';
+        }
+
+        function statusClass(status) {
+            if (status === 'Active') return 'coupon-status-active';
+            if (status === 'Not Yet Valid') return 'coupon-status-scheduled';
+            return 'coupon-status-inactive';
+        }
+
         async function loadCoupons() {
             var tbody = document.getElementById('couponsTableBody');
-            tbody.innerHTML = '<tr><td colspan="6" class="text-center py-3">Loading coupons...</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="7" class="text-center py-3">Loading coupons...</td></tr>';
 
             try {
                 var response = await fetch('/api/coupons');
@@ -140,7 +158,7 @@
                 var coupons = data.coupons;
 
                 if (coupons.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="6" class="text-center py-3 text-muted">No coupons found</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="7" class="text-center py-3 text-muted">No coupons found</td></tr>';
                     return;
                 }
 
@@ -153,11 +171,13 @@
                     html += '<td>' + formatValidTo(coupon.validTo) + '</td>';
                     html += '<td>' + formatUsageLimit(coupon.usageLimit) + '</td>';
                     html += '<td>' + coupon.usedCount + '</td>';
+                    var status = couponStatus(coupon);
+                    html += '<td><span class="badge coupon-status ' + statusClass(status) + '">' + status + '</span></td>';
                     html += '</tr>';
                 });
                 tbody.innerHTML = html;
             } catch (err) {
-                tbody.innerHTML = '<tr><td colspan="6" class="text-center py-3 text-danger">Error loading coupons</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="7" class="text-center py-3 text-danger">Error loading coupons</td></tr>';
             }
         }
 

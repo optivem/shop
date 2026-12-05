@@ -30,6 +30,11 @@ public class CouponService {
         this.clockGateway = clockGateway;
     }
 
+    /** The Clock's time, which coupon validity is judged against (the coupon page's Status column too). */
+    public Instant getCurrentTime() {
+        return clockGateway.getCurrentTime();
+    }
+
     public BigDecimal getDiscount(String couponCode) {
         // No coupon provided, no discount
         if (couponCode == null || couponCode.trim().isEmpty()) {
