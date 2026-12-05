@@ -104,7 +104,7 @@ export default function OrderHistoryPage() {
   // The chosen customer stays offered even before the list of customers has arrived.
   const customerOptions = customer && !customers.includes(customer) ? withCustomer(customers, customer) : customers;
 
-  const columnCount = showCustomer ? 8 : 7;
+  const columnCount = showCustomer ? 10 : 9;
 
   return (
     <AccountLayout
@@ -190,7 +190,9 @@ export default function OrderHistoryPage() {
                   <th>Order Date</th>
                   <th>SKU</th>
                   <th>Quantity</th>
+                  <th>Country</th>
                   <th>Total Price</th>
+                  <th>Coupon Code</th>
                   <th>Status</th>
                   <th>Actions</th>
                 </tr>
@@ -216,9 +218,11 @@ export default function OrderHistoryPage() {
                       </td>
                       <td className="orders-cell-sku">{order.sku}</td>
                       <td className="orders-cell-quantity">{order.quantity}</td>
+                      <td className="orders-cell-country">{order.country}</td>
                       <td className="orders-cell-totalPrice">
                         <span className="order-total">${order.totalPrice}</span>
                       </td>
+                      <td className="orders-cell-appliedCouponCode">{order.appliedCouponCode ?? "-"}</td>
                       <td className="orders-cell-status">
                         <span className={`order-status status-${order.status}`}>{order.status}</span>
                       </td>

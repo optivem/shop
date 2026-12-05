@@ -19,6 +19,9 @@ const QUANTITY_HEADER = 'Quantity';
 const STATUS_HEADER = 'Status';
 const ORDER_DATE_HEADER = 'Order Date';
 const TOTAL_PRICE_HEADER = 'Total Price';
+const COUNTRY_HEADER = 'Country';
+const COUPON_CODE_HEADER = 'Coupon Code';
+const NO_COUPON = '-';
 /** Every UI shows the order date as toLocaleString('en-US', { timeZone: 'UTC' }), e.g. "1/10/2026, 9:00:00 AM". */
 const ORDER_DATE_PATTERN = /^(\d{1,2})\/(\d{1,2})\/(\d{4}), (\d{1,2}):(\d{2}):(\d{2})\s(AM|PM)$/;
 const HOURS_PER_HALF_DAY = 12;
@@ -104,16 +107,19 @@ export class OrderHistoryPage extends BasePage {
       const quantity = cell(QUANTITY_HEADER);
       const orderDate = cell(ORDER_DATE_HEADER);
       const totalPrice = cell(TOTAL_PRICE_HEADER);
+      const couponCode = cell(COUPON_CODE_HEADER);
       orders.push({
         orderNumber: cell(ORDER_NUMBER_HEADER) ?? '',
         customer: customer === NO_CUSTOMER ? undefined : customer,
         sku: cell(SKU_HEADER) ?? '',
+        country: cell(COUNTRY_HEADER) ?? '',
         orderTimestamp: orderDate === undefined ? '' : parseOrderDate(orderDate),
         quantity: quantity === undefined ? 0 : Number.parseInt(quantity, 10),
         totalPrice: totalPrice === undefined ? '' : totalPrice.replace('$', '').trim(),
+        appliedCouponCode: couponCode === NO_COUPON ? null : couponCode,
         status: cell(STATUS_HEADER) ?? '',
         detailsPath: await row.locator('a').first().getAttribute('href'),
-      } as BrowseOrderHistoryOrderItem);
+      });
     }
     return orders;
   }

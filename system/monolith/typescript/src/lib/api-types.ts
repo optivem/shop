@@ -50,7 +50,9 @@ export const ordersResponseSchema = z.object({
       orderTimestamp: z.string(),
       sku: z.string(),
       quantity: z.number(),
+      country: z.string(),
       totalPrice: z.string(),
+      appliedCouponCode: z.string().nullish(),
       status: z.enum(ORDER_STATUSES),
       customer: z.string().nullish(),
     })

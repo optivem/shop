@@ -32,6 +32,9 @@ public class OrderHistoryPage : BasePage
     private const string QuantityHeader = "Quantity";
     private const string OrderDateHeader = "Order Date";
     private const string TotalPriceHeader = "Total Price";
+    private const string CountryHeader = "Country";
+    private const string CouponCodeHeader = "Coupon Code";
+    private const string NoCoupon = "-";
     /// <summary>Every UI shows the order date as <c>toLocaleString('en-US', {timeZone: 'UTC'})</c>, e.g. "1/10/2026, 9:00:00 AM".</summary>
     private const string OrderDateFormat = "M/d/yyyy, h:mm:ss tt";
     private const string DollarSymbol = "$";
@@ -104,15 +107,18 @@ public class OrderHistoryPage : BasePage
             var status = Cell(headers, rowCells, StatusHeader);
             var orderDate = Cell(headers, rowCells, OrderDateHeader);
             var totalPrice = Cell(headers, rowCells, TotalPriceHeader);
+            var couponCode = Cell(headers, rowCells, CouponCodeHeader);
             orders.Add(new BrowseOrderHistoryResponse.OrderDto
             {
                 OrderNumber = Cell(headers, rowCells, OrderNumberHeader),
                 Customer = customer == NoCustomer ? null : customer,
                 Sku = Cell(headers, rowCells, SkuHeader),
+                Country = Cell(headers, rowCells, CountryHeader),
                 OrderTimestamp = orderDate == null ? default : ParseOrderDate(orderDate),
                 Quantity = quantity == null ? 0 : int.Parse(quantity),
                 TotalPrice = totalPrice == null ? default
                     : decimal.Parse(totalPrice.Replace(DollarSymbol, "").Trim(), CultureInfo.InvariantCulture),
+                AppliedCouponCode = couponCode == NoCoupon ? null : couponCode,
                 Status = status == null ? default : Enum.Parse<OrderStatus>(status, ignoreCase: true),
                 DetailsPath = row < links.Count ? links[row] : null,
             });

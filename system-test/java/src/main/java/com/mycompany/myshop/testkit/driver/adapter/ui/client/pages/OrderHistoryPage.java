@@ -39,6 +39,9 @@ public class OrderHistoryPage extends BasePage {
     private static final String QUANTITY_HEADER = "Quantity";
     private static final String ORDER_DATE_HEADER = "Order Date";
     private static final String TOTAL_PRICE_HEADER = "Total Price";
+    private static final String COUNTRY_HEADER = "Country";
+    private static final String COUPON_CODE_HEADER = "Coupon Code";
+    private static final String NO_COUPON = "-";
     /** Every UI shows the order date as {@code toLocaleString('en-US', {timeZone: 'UTC'})}, e.g. "1/10/2026, 9:00:00 AM". */
     private static final DateTimeFormatter ORDER_DATE_FORMAT = DateTimeFormatter.ofPattern("M/d/yyyy, h:mm:ss a", Locale.US);
     private static final String DOLLAR_SYMBOL = "$";
@@ -111,13 +114,16 @@ public class OrderHistoryPage extends BasePage {
             var status = cell(headers, rowCells, STATUS_HEADER);
             var orderDate = cell(headers, rowCells, ORDER_DATE_HEADER);
             var totalPrice = cell(headers, rowCells, TOTAL_PRICE_HEADER);
+            var couponCode = cell(headers, rowCells, COUPON_CODE_HEADER);
             orders.add(BrowseOrderHistoryResponse.OrderDto.builder()
                     .orderNumber(cell(headers, rowCells, ORDER_NUMBER_HEADER))
                     .customer(NO_CUSTOMER.equals(customer) ? null : customer)
                     .sku(cell(headers, rowCells, SKU_HEADER))
+                    .country(cell(headers, rowCells, COUNTRY_HEADER))
                     .orderTimestamp(orderDate == null ? null : parseOrderDate(orderDate))
                     .quantity(quantity == null ? 0 : Integer.parseInt(quantity))
                     .totalPrice(totalPrice == null ? null : new BigDecimal(totalPrice.replace(DOLLAR_SYMBOL, "").trim()))
+                    .appliedCouponCode(NO_COUPON.equals(couponCode) ? null : couponCode)
                     .status(status == null ? null : OrderStatus.valueOf(status))
                     .detailsPath(row < links.size() ? links.get(row) : null)
                     .build());

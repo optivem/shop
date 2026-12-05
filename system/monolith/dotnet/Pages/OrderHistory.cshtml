@@ -66,7 +66,9 @@
                     <th>Order Date</th>
                     <th>SKU</th>
                     <th>Quantity</th>
+                    <th>Country</th>
                     <th class="text-end">Total Price</th>
+                    <th>Coupon Code</th>
                     <th>Status</th>
                     <th>Actions</th>
                 </tr>
@@ -87,14 +89,16 @@
                     <th>Order Date</th>
                     <th>SKU</th>
                     <th>Quantity</th>
+                    <th>Country</th>
                     <th class="text-end">Total Price</th>
+                    <th>Coupon Code</th>
                     <th>Status</th>
                     <th>Actions</th>
                 </tr>
             </thead>
             <tbody>
                 <tr>
-                    <td colspan="@(isAdmin ? 8 : 7)" class="orders-empty text-center">No orders found</td>
+                    <td colspan="@(isAdmin ? 10 : 9)" class="orders-empty text-center">No orders found</td>
                 </tr>
             </tbody>
         </table>
@@ -195,7 +199,9 @@
                     '<td class="orders-cell-orderTimestamp">' + new Date(order.orderTimestamp).toLocaleString('en-US', { timeZone: 'UTC' }) + '</td>' +
                     '<td class="orders-cell-sku">' + order.sku + '</td>' +
                     '<td class="orders-cell-quantity">' + order.quantity + '</td>' +
+                    '<td class="orders-cell-country">' + order.country + '</td>' +
                     '<td class="orders-cell-totalPrice"><span class="order-total">$' + order.totalPrice + '</span></td>' +
+                    '<td class="orders-cell-appliedCouponCode">' + (order.appliedCouponCode || '-') + '</td>' +
                     '<td class="orders-cell-status"><span class="order-status status-' + order.status + '">' + order.status + '</span></td>' +
                     '<td class="orders-cell-actions"><a class="order-view-link" href="/order-details/' + encodeURIComponent(order.orderNumber) + '">View Details' + chevronIcon + '</a></td>';
                 tbody.appendChild(row);
