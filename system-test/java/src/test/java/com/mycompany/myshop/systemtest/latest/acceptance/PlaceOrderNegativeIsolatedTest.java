@@ -7,7 +7,7 @@ import com.optivem.testing.Isolated;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.TestTemplate;
 
-@Isolated("mutates the shared wall clock to year-end and coupon-expiry times, and takes the shared ERP stub down or makes it slow; parallel runs would clash on the clock and the ERP")
+@Isolated("mutates the shared wall clock to year-end and coupon-validity times, and takes the shared ERP stub down or makes it slow; parallel runs would clash on the clock and the ERP")
 class PlaceOrderNegativeIsolatedTest extends BaseAcceptanceTest {
     // A down ERP answers at once, so only the retry backoff (well under a second) delays the 503.
     private static final int ERP_DOWN_FAIL_FAST_SECONDS = 5;
@@ -21,6 +21,30 @@ class PlaceOrderNegativeIsolatedTest extends BaseAcceptanceTest {
         scenario
                 .given().clock()
                     .withTime("2026-12-31T23:59:30Z")
+                .when().placeOrder()
+                .then().shouldFail()
+                    .errorMessage("Orders cannot be placed between 23:59 and 00:00 on December 31st");
+    }
+
+    @Tag("UC-001.13")
+    @TestTemplate
+    @Channel({ChannelType.UI, ChannelType.API})
+    void shouldRejectOrderPlacedAtStartOfYearEndClosing() {
+        scenario
+                .given().clock()
+                    .withTime("2026-12-31T23:59:00Z")
+                .when().placeOrder()
+                .then().shouldFail()
+                    .errorMessage("Orders cannot be placed between 23:59 and 00:00 on December 31st");
+    }
+
+    @Tag("UC-001.13")
+    @TestTemplate
+    @Channel({ChannelType.UI, ChannelType.API})
+    void shouldRejectOrderPlacedAtLastSecondOfYearEndClosing() {
+        scenario
+                .given().clock()
+                    .withTime("2026-12-31T23:59:59Z")
                 .when().placeOrder()
                 .then().shouldFail()
                     .errorMessage("Orders cannot be placed between 23:59 and 00:00 on December 31st");
@@ -42,6 +66,42 @@ class PlaceOrderNegativeIsolatedTest extends BaseAcceptanceTest {
                 .then().shouldFail()
                     .errorMessage("The request contains one or more validation errors")
                     .fieldErrorMessage("couponCode", "Coupon code SUMMER2023 has expired");
+    }
+
+    @Tag("UC-001.11")
+    @TestTemplate
+    @Channel({ChannelType.UI, ChannelType.API})
+    void cannotPlaceOrderWithCouponOneSecondBeforeItsValidity() {
+        scenario
+                .given().clock()
+                    .withTime("2023-05-31T23:59:59Z")
+                .and().coupon()
+                    .withCouponCode("EARLY2023")
+                    .withValidFrom("2023-06-01T00:00:00Z")
+                    .withValidTo("2023-08-31T23:59:59Z")
+                .when().placeOrder()
+                    .withCouponCode("EARLY2023")
+                .then().shouldFail()
+                    .errorMessage("The request contains one or more validation errors")
+                    .fieldErrorMessage("couponCode", "Coupon code EARLY2023 is not yet valid");
+    }
+
+    @Tag("UC-001.11")
+    @TestTemplate
+    @Channel({ChannelType.UI, ChannelType.API})
+    void cannotPlaceOrderWithCouponOneSecondAfterItsValidity() {
+        scenario
+                .given().clock()
+                    .withTime("2023-09-01T00:00:00Z")
+                .and().coupon()
+                    .withCouponCode("LATE2023")
+                    .withValidFrom("2023-06-01T00:00:00Z")
+                    .withValidTo("2023-08-31T23:59:59Z")
+                .when().placeOrder()
+                    .withCouponCode("LATE2023")
+                .then().shouldFail()
+                    .errorMessage("The request contains one or more validation errors")
+                    .fieldErrorMessage("couponCode", "Coupon code LATE2023 has expired");
     }
 
     @Tag("UC-001.14")

@@ -7,6 +7,7 @@ namespace SystemTests.Latest.AcceptanceTests;
 [Trait("Category", "isolated")]
 public class PlaceOrderPositiveIsolatedTest : BaseAcceptanceTest
 {
+    private const string ClockReason = "mutates the shared wall clock to year-end and coupon-validity times; parallel runs would clash on the clock";
     private const string CouponListReason = "the UI reads the coupon back from the coupon list, newest first with no paging; coupons published in parallel would push it off the page";
 
     [Theory]
@@ -65,5 +66,59 @@ public class PlaceOrderPositiveIsolatedTest : BaseAcceptanceTest
             .Then().ShouldSucceed()
             .And().Order()
             .HasTotalPrice(50.00m);
+    }
+
+    [Theory]
+    [Isolated(ClockReason)]
+    [ChannelData(ChannelType.UI, ChannelType.API)]
+    [Trait("tag", "UC-001.13")]
+    public async Task ShouldPlaceOrderOneSecondBeforeYearEndClosing(Channel channel)
+    {
+        await Scenario(channel)
+            .Given().Clock().WithTime("2026-12-31T23:58:59Z")
+            .When().PlaceOrder()
+            .Then().ShouldSucceed();
+    }
+
+    [Theory]
+    [Isolated(ClockReason)]
+    [ChannelData(ChannelType.UI, ChannelType.API)]
+    [Trait("tag", "UC-001.13")]
+    public async Task ShouldPlaceOrderWhenYearEndClosingIsOver(Channel channel)
+    {
+        await Scenario(channel)
+            .Given().Clock().WithTime("2027-01-01T00:00:00Z")
+            .When().PlaceOrder()
+            .Then().ShouldSucceed();
+    }
+
+    [Theory]
+    [Isolated(ClockReason)]
+    [ChannelData(ChannelType.UI, ChannelType.API)]
+    [Trait("tag", "UC-001.11")]
+    public async Task ShouldPlaceOrderWithCouponOnFirstSecondOfItsValidity(Channel channel)
+    {
+        await Scenario(channel)
+            .Given().Clock().WithTime("2023-06-01T00:00:00Z")
+            .And().Coupon().WithCouponCode("VALIDFROM2023").WithValidFrom("2023-06-01T00:00:00Z").WithValidTo("2023-08-31T23:59:59Z")
+            .When().PlaceOrder().WithCouponCode("VALIDFROM2023")
+            .Then().ShouldSucceed()
+            .And().Order()
+            .HasAppliedCoupon("VALIDFROM2023");
+    }
+
+    [Theory]
+    [Isolated(ClockReason)]
+    [ChannelData(ChannelType.UI, ChannelType.API)]
+    [Trait("tag", "UC-001.11")]
+    public async Task ShouldPlaceOrderWithCouponOnLastSecondOfItsValidity(Channel channel)
+    {
+        await Scenario(channel)
+            .Given().Clock().WithTime("2023-08-31T23:59:59Z")
+            .And().Coupon().WithCouponCode("VALIDTO2023").WithValidFrom("2023-06-01T00:00:00Z").WithValidTo("2023-08-31T23:59:59Z")
+            .When().PlaceOrder().WithCouponCode("VALIDTO2023")
+            .Then().ShouldSucceed()
+            .And().Order()
+            .HasAppliedCoupon("VALIDTO2023");
     }
 }

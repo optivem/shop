@@ -249,6 +249,53 @@ class PlaceOrderPositiveTest extends BaseAcceptanceTest {
                     .hasTotalPrice("21.60");
     }
 
+    // Each amount is computed exactly and rounded once, half up, when stored: the total is rounded from the exact
+    // subtotal plus tax (8.7125 + 1.7425 = 10.455 -> 10.46), not added up from the rounded 8.71 and 1.74.
+    @Tag("UC-001.17")
+    @TestTemplate
+    @Channel({ChannelType.UI, ChannelType.API})
+    void shouldRoundEachAmountOnceHalfUp() {
+        scenario
+                .given().product()
+                    .withUnitPrice("10.25")
+                .and().coupon()
+                    .withCouponCode("ROUND15")
+                    .withDiscountRate("0.15")
+                .and().country()
+                    .withCode("GB")
+                    .withTaxRate("0.20")
+                .when().placeOrder()
+                    .withQuantity(1)
+                    .withCountry("GB")
+                    .withCouponCode("ROUND15")
+                .then().shouldSucceed()
+                .and().order()
+                    .hasBasePrice("10.25")
+                    .hasDiscountAmount("1.54")
+                    .hasSubtotalPrice("8.71")
+                    .hasTaxAmount("1.74")
+                    .hasTotalPrice("10.46");
+    }
+
+    @Tag("UC-001.11")
+    @TestTemplate
+    @Channel({ChannelType.UI, ChannelType.API})
+    void shouldPlaceOrderWithCouponOneUseUnderItsUsageLimit() {
+        scenario
+                .given().coupon()
+                    .withCouponCode("LIMITED2025")
+                    .withUsageLimit(2)
+                .and().order()
+                    .withOrderNumber("ORD-1")
+                    .withCouponCode("LIMITED2025")
+                .when().placeOrder()
+                    .withOrderNumber("ORD-2")
+                    .withCouponCode("LIMITED2025")
+                .then().shouldSucceed()
+                .and().order()
+                    .hasAppliedCoupon("LIMITED2025");
+    }
+
     @TestTemplate
     @Channel(ChannelType.API)
     void replayingAnOrderWithTheSameIdempotencyKeyShouldReturnTheOriginalOrder() {

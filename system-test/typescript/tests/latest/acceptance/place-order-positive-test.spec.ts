@@ -214,6 +214,60 @@ forChannels(ChannelType.UI, ChannelType.API)(() => {
                 .hasTotalPrice(expectedTotalPrice);
         },
     );
+
+    // Each amount is computed exactly and rounded once, half up, when stored: the total is rounded from the exact
+    // subtotal plus tax (8.7125 + 1.7425 = 10.455 -> 10.46), not added up from the rounded 8.71 and 1.74.
+    test('shouldRoundEachAmountOnceHalfUp', criteria('UC-001.17'), async ({ scenario }) => {
+        const couponCode = 'ROUND15';
+        await scenario
+            .given()
+            .product()
+            .withUnitPrice('10.25')
+            .and()
+            .coupon()
+            .withCouponCode(couponCode)
+            .withDiscountRate(0.15)
+            .and()
+            .country()
+            .withCode('GB')
+            .withTaxRate('0.20')
+            .when()
+            .placeOrder()
+            .withQuantity(1)
+            .withCountry('GB')
+            .withCouponCode(couponCode)
+            .then()
+            .shouldSucceed()
+            .and()
+            .order()
+            .hasBasePrice('10.25')
+            .hasDiscountAmount('1.54')
+            .hasSubtotalPrice('8.71')
+            .hasTaxAmount('1.74')
+            .hasTotalPrice('10.46');
+    });
+
+    test('shouldPlaceOrderWithCouponOneUseUnderItsUsageLimit', criteria('UC-001.11'), async ({ scenario }) => {
+        const couponCode = 'LIMITED2025';
+        await scenario
+            .given()
+            .coupon()
+            .withCouponCode(couponCode)
+            .withUsageLimit(2)
+            .and()
+            .order()
+            .withOrderNumber('ORD-1')
+            .withCouponCode(couponCode)
+            .when()
+            .placeOrder()
+            .withOrderNumber('ORD-2')
+            .withCouponCode(couponCode)
+            .then()
+            .shouldSucceed()
+            .and()
+            .order()
+            .hasAppliedCoupon(couponCode);
+    });
 });
 
 forChannels(ChannelType.API)(() => {

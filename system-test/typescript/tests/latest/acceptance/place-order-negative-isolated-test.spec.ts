@@ -10,6 +10,30 @@ const ERP_SLOW_FAIL_FAST_SECONDS = 12;
 test.describe('@isolated', () => {
     test.describe.configure({ mode: 'serial' });
     forChannels(ChannelType.UI, ChannelType.API)(() => {
+        test('shouldRejectOrderPlacedAtStartOfYearEndClosing', criteria('UC-001.13'), async ({ scenario }) => {
+            await scenario
+                .given()
+                .clock()
+                .withTime('2026-12-31T23:59:00Z')
+                .when()
+                .placeOrder()
+                .then()
+                .shouldFail()
+                .errorMessage('Orders cannot be placed between 23:59 and 00:00 on December 31st');
+        });
+
+        test('shouldRejectOrderPlacedAtLastSecondOfYearEndClosing', criteria('UC-001.13'), async ({ scenario }) => {
+            await scenario
+                .given()
+                .clock()
+                .withTime('2026-12-31T23:59:59Z')
+                .when()
+                .placeOrder()
+                .then()
+                .shouldFail()
+                .errorMessage('Orders cannot be placed between 23:59 and 00:00 on December 31st');
+        });
+
         test('cannotPlaceOrderWithExpiredCoupon', criteria('UC-001.11'), async ({ scenario }) => {
             await scenario
                 .given()
@@ -39,6 +63,44 @@ test.describe('@isolated', () => {
                 .then()
                 .shouldFail()
                 .errorMessage('Orders cannot be placed between 23:59 and 00:00 on December 31st');
+        });
+
+        test('cannotPlaceOrderWithCouponOneSecondBeforeItsValidity', criteria('UC-001.11'), async ({ scenario }) => {
+            await scenario
+                .given()
+                .clock()
+                .withTime('2023-05-31T23:59:59Z')
+                .and()
+                .coupon()
+                .withCouponCode('EARLY2023')
+                .withValidFrom('2023-06-01T00:00:00Z')
+                .withValidTo('2023-08-31T23:59:59Z')
+                .when()
+                .placeOrder()
+                .withCouponCode('EARLY2023')
+                .then()
+                .shouldFail()
+                .errorMessage('The request contains one or more validation errors')
+                .fieldErrorMessage('couponCode', 'Coupon code EARLY2023 is not yet valid');
+        });
+
+        test('cannotPlaceOrderWithCouponOneSecondAfterItsValidity', criteria('UC-001.11'), async ({ scenario }) => {
+            await scenario
+                .given()
+                .clock()
+                .withTime('2023-09-01T00:00:00Z')
+                .and()
+                .coupon()
+                .withCouponCode('LATE2023')
+                .withValidFrom('2023-06-01T00:00:00Z')
+                .withValidTo('2023-08-31T23:59:59Z')
+                .when()
+                .placeOrder()
+                .withCouponCode('LATE2023')
+                .then()
+                .shouldFail()
+                .errorMessage('The request contains one or more validation errors')
+                .fieldErrorMessage('couponCode', 'Coupon code LATE2023 has expired');
         });
 
         test('shouldRejectOrderWhenErpIsUnavailable', criteria('UC-001.14'), async ({ scenario }) => {

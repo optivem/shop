@@ -177,6 +177,46 @@ Scenario: Should reject order with coupon that has reached its usage limit
   Then the order is rejected
   And the customer is told "Coupon code LIMITED2024 has exceeded its usage limit"
 
+@UC-001.11
+Scenario: Should place order with coupon that is one use under its usage limit
+  Given a coupon "LIMITED2025" with usage limit 2
+  And 1 order has already used coupon "LIMITED2025"
+  When the customer places an order with coupon "LIMITED2025"
+  Then the order is placed successfully
+  And the order has applied coupon "LIMITED2025"
+
+@UC-001.11 @narrative-6a
+Scenario: Should reject order with coupon one second before its validity period
+  Given the Clock time is 2023-05-31T23:59:59Z
+  And a coupon "EARLY2023" valid from 2023-06-01T00:00:00Z to 2023-08-31T23:59:59Z
+  When the customer places an order with coupon "EARLY2023"
+  Then the order is rejected
+  And the customer is told "Coupon code EARLY2023 is not yet valid"
+
+@UC-001.11
+Scenario: Should place order with coupon on the first second of its validity period
+  Given the Clock time is 2023-06-01T00:00:00Z
+  And a coupon "VALIDFROM2023" valid from 2023-06-01T00:00:00Z to 2023-08-31T23:59:59Z
+  When the customer places an order with coupon "VALIDFROM2023"
+  Then the order is placed successfully
+  And the order has applied coupon "VALIDFROM2023"
+
+@UC-001.11
+Scenario: Should place order with coupon on the last second of its validity period
+  Given the Clock time is 2023-08-31T23:59:59Z
+  And a coupon "VALIDTO2023" valid from 2023-06-01T00:00:00Z to 2023-08-31T23:59:59Z
+  When the customer places an order with coupon "VALIDTO2023"
+  Then the order is placed successfully
+  And the order has applied coupon "VALIDTO2023"
+
+@UC-001.11 @narrative-6a
+Scenario: Should reject order with coupon one second after its validity period
+  Given the Clock time is 2023-09-01T00:00:00Z
+  And a coupon "LATE2023" valid from 2023-06-01T00:00:00Z to 2023-08-31T23:59:59Z
+  When the customer places an order with coupon "LATE2023"
+  Then the order is rejected
+  And the customer is told "Coupon code LATE2023 has expired"
+
 @UC-001.12 @narrative-2a
 Scenario: Admin should not be able to place order
   Given the user is logged in as an admin
@@ -184,12 +224,38 @@ Scenario: Admin should not be able to place order
   Then the order is rejected
   And the user is told "You do not have permission to perform this action"
 
+@UC-001.13
+Scenario: Should place order one second before year-end closing
+  Given the Clock time is 2026-12-31T23:58:59Z
+  When the customer places an order
+  Then the order is placed successfully
+
+@UC-001.13 @narrative-3a
+Scenario: Should reject order placed at the start of year-end closing
+  Given the Clock time is 2026-12-31T23:59:00Z
+  When the customer places an order
+  Then the order is rejected
+  And the customer is told "Orders cannot be placed between 23:59 and 00:00 on December 31st"
+
 @UC-001.13 @narrative-3a
 Scenario: Should reject order placed at year end
   Given the Clock time is 2026-12-31T23:59:30Z
   When the customer places an order
   Then the order is rejected
   And the customer is told "Orders cannot be placed between 23:59 and 00:00 on December 31st"
+
+@UC-001.13 @narrative-3a
+Scenario: Should reject order placed at the last second of year-end closing
+  Given the Clock time is 2026-12-31T23:59:59Z
+  When the customer places an order
+  Then the order is rejected
+  And the customer is told "Orders cannot be placed between 23:59 and 00:00 on December 31st"
+
+@UC-001.13
+Scenario: Should place order when year-end closing is over
+  Given the Clock time is 2027-01-01T00:00:00Z
+  When the customer places an order
+  Then the order is placed successfully
 
 @UC-001.14 @narrative-5a
 Scenario: Should reject order when ERP is unavailable
@@ -241,4 +307,17 @@ Scenario: Should reject a Quick order with no country
   When the customer places a Quick order with no country
   Then the order is rejected
   And the customer is told "Country must not be empty"
+
+@UC-001.17
+Scenario: Should round each amount once, half up
+  Given a product with unit price 10.25
+  And a coupon "ROUND15" with discount rate 0.15
+  And country GB has tax rate 0.20
+  When the customer places an order with quantity 1 for country GB and coupon "ROUND15"
+  Then the order is placed successfully
+  And the base price is 10.25
+  And the discount amount is 1.54
+  And the subtotal is 8.71
+  And the tax amount is 1.74
+  And the total price is 10.46
 ```

@@ -78,5 +78,69 @@ test.describe('@isolated', () => {
                 .order()
                 .hasTotalPrice('50.00');
         });
+
+        test('shouldPlaceOrderOneSecondBeforeYearEndClosing', criteria('UC-001.13'), async ({ scenario }) => {
+            await scenario
+                .given()
+                .clock()
+                .withTime('2026-12-31T23:58:59Z')
+                .when()
+                .placeOrder()
+                .then()
+                .shouldSucceed();
+        });
+
+        test('shouldPlaceOrderWhenYearEndClosingIsOver', criteria('UC-001.13'), async ({ scenario }) => {
+            await scenario
+                .given()
+                .clock()
+                .withTime('2027-01-01T00:00:00Z')
+                .when()
+                .placeOrder()
+                .then()
+                .shouldSucceed();
+        });
+
+        test('shouldPlaceOrderWithCouponOnFirstSecondOfItsValidity', criteria('UC-001.11'), async ({ scenario }) => {
+            const code = 'VALIDFROM2023';
+            await scenario
+                .given()
+                .clock()
+                .withTime('2023-06-01T00:00:00Z')
+                .and()
+                .coupon()
+                .withCouponCode(code)
+                .withValidFrom('2023-06-01T00:00:00Z')
+                .withValidTo('2023-08-31T23:59:59Z')
+                .when()
+                .placeOrder()
+                .withCouponCode(code)
+                .then()
+                .shouldSucceed()
+                .and()
+                .order()
+                .hasAppliedCoupon(code);
+        });
+
+        test('shouldPlaceOrderWithCouponOnLastSecondOfItsValidity', criteria('UC-001.11'), async ({ scenario }) => {
+            const code = 'VALIDTO2023';
+            await scenario
+                .given()
+                .clock()
+                .withTime('2023-08-31T23:59:59Z')
+                .and()
+                .coupon()
+                .withCouponCode(code)
+                .withValidFrom('2023-06-01T00:00:00Z')
+                .withValidTo('2023-08-31T23:59:59Z')
+                .when()
+                .placeOrder()
+                .withCouponCode(code)
+                .then()
+                .shouldSucceed()
+                .and()
+                .order()
+                .hasAppliedCoupon(code);
+        });
     });
 });

@@ -221,6 +221,41 @@ public class PlaceOrderPositiveTest : BaseAcceptanceTest
             .HasTotalPrice(21.60m);
     }
 
+    // Each amount is computed exactly and rounded once, half up, when stored: the total is rounded from the exact
+    // subtotal plus tax (8.7125 + 1.7425 = 10.455 -> 10.46), not added up from the rounded 8.71 and 1.74.
+    [Theory]
+    [ChannelData(ChannelType.UI, ChannelType.API)]
+    [Trait("tag", "UC-001.17")]
+    public async Task ShouldRoundEachAmountOnceHalfUp(Channel channel)
+    {
+        await Scenario(channel)
+            .Given().Product().WithUnitPrice("10.25")
+            .And().Coupon().WithCouponCode("ROUND15").WithDiscountRate("0.15")
+            .And().Country().WithCode("GB").WithTaxRate("0.20")
+            .When().PlaceOrder().WithQuantity(1).WithCountry("GB").WithCouponCode("ROUND15")
+            .Then().ShouldSucceed()
+            .And().Order()
+            .HasBasePrice("10.25")
+            .HasDiscountAmount("1.54")
+            .HasSubtotalPrice("8.71")
+            .HasTaxAmount("1.74")
+            .HasTotalPrice("10.46");
+    }
+
+    [Theory]
+    [ChannelData(ChannelType.UI, ChannelType.API)]
+    [Trait("tag", "UC-001.11")]
+    public async Task ShouldPlaceOrderWithCouponOneUseUnderItsUsageLimit(Channel channel)
+    {
+        await Scenario(channel)
+            .Given().Coupon().WithCouponCode("LIMITED2025").WithUsageLimit(2)
+            .And().Order().WithOrderNumber("ORD-1").WithCouponCode("LIMITED2025")
+            .When().PlaceOrder().WithOrderNumber("ORD-2").WithCouponCode("LIMITED2025")
+            .Then().ShouldSucceed()
+            .And().Order()
+            .HasAppliedCoupon("LIMITED2025");
+    }
+
     [Theory]
     [ChannelData(ChannelType.API)]
     public async Task ReplayingAnOrderWithTheSameIdempotencyKeyShouldReturnTheOriginalOrder(Channel channel)
