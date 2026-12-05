@@ -19,6 +19,13 @@ export class GetProductVerification extends ResponseVerification<GetProductRespo
     return this;
   }
 
+  hasAvailableQuantity(): this {
+    const { sku, availableQuantity } = this.getResponse();
+    expect(availableQuantity, `Expected product '${sku}' to have an available quantity, but it had none`).toBeDefined();
+    expect(availableQuantity, `Expected product '${sku}' to have a non-negative available quantity`).toBeGreaterThanOrEqual(0);
+    return this;
+  }
+
   title(expectedTitle: string): this {
     expect(this.getResponse().title).toBe(expectedTitle);
     return this;

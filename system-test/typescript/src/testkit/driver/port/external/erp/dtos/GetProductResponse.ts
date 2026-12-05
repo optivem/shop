@@ -6,4 +6,6 @@ export interface GetProductResponse {
   brand: string;
   imageUrl?: string;
   price: number;
+  /** Stock the ERP reports; read-only, so a scenario cannot set it. */
+  availableQuantity?: number;
 }

@@ -7,4 +7,5 @@ export interface ExtProductDetailsResponse {
   category?: string;
   brand?: string;
   imageUrl?: string;
+  availableQuantity?: number;
 }

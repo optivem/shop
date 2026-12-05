@@ -66,6 +66,7 @@ export abstract class BaseErpDriver<TClient extends BaseErpClient> implements Er
       brand: product.brand ?? '',
       price: Number.parseFloat(String(product.price)),
       imageUrl: product.imageUrl,
+      availableQuantity: product.availableQuantity,
     };
   }
 

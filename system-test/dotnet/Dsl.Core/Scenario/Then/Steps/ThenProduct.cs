@@ -34,6 +34,12 @@ public class ThenProduct : BaseThenLookup<GetProductVerification>, IThenProduct
         return this;
     }
 
+    public IThenProduct HasAvailableQuantity()
+    {
+        AddVerification(v => v.HasAvailableQuantity());
+        return this;
+    }
+
     public IThenProduct HasTitle(string title)
     {
         AddVerification(v => v.Title(title));

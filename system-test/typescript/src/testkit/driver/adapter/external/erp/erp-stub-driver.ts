@@ -6,6 +6,7 @@ import type { ReturnsProductsRequest } from '../../../port/external/erp/dtos/Ret
 import type { ReturnsPromotionRequest } from '../../../port/external/erp/dtos/ReturnsPromotionRequest.js';
 import { BaseErpDriver } from './BaseErpDriver.js';
 import { ErpStubClient } from './client/ErpStubClient.js';
+import type { ExtProductDetailsResponse } from './client/dtos/ExtProductDetailsResponse.js';
 
 /**
  * How long to wait once an ERP outage (unavailable or slow) ends. The system's ERP circuit breaker may have opened
@@ -15,6 +16,12 @@ import { ErpStubClient } from './client/ErpStubClient.js';
  */
 const OUTAGE_RECOVERY_MILLISECONDS = 1_000;
 
+/**
+ * The stock the stub reports for every product. Available quantity is read-only in the real ERP (it reflects actual
+ * stock), so scenarios cannot set it; the stub just reports a fixed in-stock quantity.
+ */
+const STUB_AVAILABLE_QUANTITY = 100;
+
 export class ErpStubDriver extends BaseErpDriver<ErpStubClient> {
   private outage = false;
 
@@ -23,17 +30,21 @@ export class ErpStubDriver extends BaseErpDriver<ErpStubClient> {
   }
 
   async returnsProduct(request: ReturnsProductRequest): Promise<Result<void, ErpErrorResponse>> {
-    return this.client.configureProduct(BaseErpDriver.toExtProductDetails(request));
+    return this.client.configureProduct(ErpStubDriver.toStubProduct(request));
   }
 
   async returnsProducts(request: ReturnsProductsRequest): Promise<Result<void, ErpErrorResponse>> {
-    const extProducts = request.products.map((product) => BaseErpDriver.toExtProductDetails(product));
+    const extProducts = request.products.map((product) => ErpStubDriver.toStubProduct(product));
     // The ERP serves each listed product on its own as well (GET /api/products/{sku}), as the real ERP does.
     for (const extProduct of extProducts) {
       const result = await this.client.configureProduct(extProduct);
       if (!result.success) return result;
     }
     return this.client.configureGetProducts(extProducts);
+  }
+
+  private static toStubProduct(request: ReturnsProductRequest): ExtProductDetailsResponse {
+    return { ...BaseErpDriver.toExtProductDetails(request), availableQuantity: STUB_AVAILABLE_QUANTITY };
   }
 
   async returnsPromotion(request: ReturnsPromotionRequest): Promise<Result<void, ErpErrorResponse>> {

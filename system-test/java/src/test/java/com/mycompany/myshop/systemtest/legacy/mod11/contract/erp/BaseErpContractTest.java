@@ -10,7 +10,7 @@ public abstract class BaseErpContractTest extends BaseExternalSystemContractTest
     void shouldBeAbleToGetProduct() {
         assertDoesNotThrow(() -> scenario
                 .given().product().withSku("BOOK-123").withUnitPrice("12.00")
-                .then().product("BOOK-123").hasSku("BOOK-123").hasPrice("12.00"));
+                .then().product("BOOK-123").hasSku("BOOK-123").hasPrice("12.00").hasAvailableQuantity());
     }
 
 }

@@ -31,6 +31,12 @@ public class ThenProductImpl extends BaseThenStep<Void, VoidVerification> implem
     }
 
     @Override
+    public ThenProductImpl hasAvailableQuantity() {
+        verification.hasAvailableQuantity();
+        return this;
+    }
+
+    @Override
     public ThenProductImpl hasTitle(String title) {
         verification.title(title);
         return this;

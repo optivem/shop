@@ -7,6 +7,9 @@ public interface ThenProduct extends ThenStep<ThenProduct> {
 
     ThenProduct hasPrice(String price);
 
+    /** The ERP reports an available quantity, and it is not negative. The value itself is the ERP's (not configurable). */
+    ThenProduct hasAvailableQuantity();
+
     ThenProduct hasTitle(String title);
 
     ThenProduct hasDescription(String description);

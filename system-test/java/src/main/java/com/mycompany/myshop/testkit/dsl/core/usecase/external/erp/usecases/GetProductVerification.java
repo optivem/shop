@@ -35,6 +35,16 @@ public class GetProductVerification extends ResponseVerification<GetProductRespo
         return price(Converter.toBigDecimal(expectedPrice));
     }
 
+    public GetProductVerification hasAvailableQuantity() {
+        var actualAvailableQuantity = getResponse().getAvailableQuantity();
+        assertThat(actualAvailableQuantity)
+                .withFailMessage("Expected product '%s' to have a non-negative available quantity, but was %s",
+                        getResponse().getSku(), actualAvailableQuantity)
+                .isNotNull()
+                .isGreaterThanOrEqualTo(0);
+        return this;
+    }
+
     public GetProductVerification title(String expectedTitle) {
         var actualTitle = getResponse().getTitle();
         assertThat(actualTitle)

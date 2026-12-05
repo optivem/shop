@@ -10,6 +10,7 @@ export function registerErpContractTests(test: ContractTest): void {
       .then()
       .product('BOOK-123')
       .hasSku('BOOK-123')
-      .hasPrice(12);
+      .hasPrice(12)
+      .hasAvailableQuantity();
   });
 }

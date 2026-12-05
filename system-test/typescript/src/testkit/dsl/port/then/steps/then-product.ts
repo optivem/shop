@@ -1,6 +1,8 @@
 export interface ThenProduct extends PromiseLike<void> {
   hasSku(sku: string): this;
   hasPrice(price: number): this;
+  /** The ERP reports an available quantity, and it is not negative. The value itself is the ERP's (not configurable). */
+  hasAvailableQuantity(): this;
   hasTitle(title: string): this;
   hasDescription(description: string): this;
   hasCategory(category: string): this;

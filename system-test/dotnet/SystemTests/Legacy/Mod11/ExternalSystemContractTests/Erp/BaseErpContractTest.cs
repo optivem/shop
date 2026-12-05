@@ -11,7 +11,8 @@ public abstract class BaseErpContractTest : BaseExternalSystemContractTest
             .Given().Product().WithSku("BOOK-123").WithUnitPrice(12.0m)
             .Then().Product("BOOK-123")
             .HasSku("BOOK-123")
-            .HasPrice(12.0m);
+            .HasPrice(12.0m)
+            .HasAvailableQuantity();
     }
 }
 

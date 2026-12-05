@@ -67,7 +67,8 @@ const erpRouter = jsonServer.router({
       price: 699.99,
       category: "Laptops",
       brand: "HP",
-      imageUrl: "/erp/images/HP-15.jpg"
+      imageUrl: "/erp/images/HP-15.jpg",
+      availableQuantity: 100
     },
     {
       id: "DELL-XPS",
@@ -76,7 +77,8 @@ const erpRouter = jsonServer.router({
       price: 1299.99,
       category: "Laptops",
       brand: "Dell",
-      imageUrl: "/erp/images/DELL-XPS.jpg"
+      imageUrl: "/erp/images/DELL-XPS.jpg",
+      availableQuantity: 100
     },
     {
       id: "LENOVO-T14",
@@ -85,7 +87,8 @@ const erpRouter = jsonServer.router({
       price: 999.99,
       category: "Laptops",
       brand: "Lenovo",
-      imageUrl: "/erp/images/LENOVO-T14.jpg"
+      imageUrl: "/erp/images/LENOVO-T14.jpg",
+      availableQuantity: 100
     },
     {
       id: "ASUS-ZENBOOK-14",
@@ -94,7 +97,8 @@ const erpRouter = jsonServer.router({
       price: 899.99,
       category: "Laptops",
       brand: "ASUS",
-      imageUrl: "/erp/images/ASUS-ZENBOOK-14.jpg"
+      imageUrl: "/erp/images/ASUS-ZENBOOK-14.jpg",
+      availableQuantity: 100
     },
     {
       id: "DELL-U2723QE",
@@ -103,7 +107,8 @@ const erpRouter = jsonServer.router({
       price: 579.99,
       category: "Monitors",
       brand: "Dell",
-      imageUrl: "/erp/images/DELL-U2723QE.jpg"
+      imageUrl: "/erp/images/DELL-U2723QE.jpg",
+      availableQuantity: 100
     },
     {
       id: "LG-27UL500",
@@ -112,7 +117,8 @@ const erpRouter = jsonServer.router({
       price: 299.99,
       category: "Monitors",
       brand: "LG",
-      imageUrl: "/erp/images/LG-27UL500.jpg"
+      imageUrl: "/erp/images/LG-27UL500.jpg",
+      availableQuantity: 100
     },
     {
       id: "SAMSUNG-S24",
@@ -121,7 +127,8 @@ const erpRouter = jsonServer.router({
       price: 149.99,
       category: "Monitors",
       brand: "Samsung",
-      imageUrl: "/erp/images/SAMSUNG-S24.jpg"
+      imageUrl: "/erp/images/SAMSUNG-S24.jpg",
+      availableQuantity: 100
     },
     {
       id: "LOGI-MX3S",
@@ -130,7 +137,8 @@ const erpRouter = jsonServer.router({
       price: 99.99,
       category: "Accessories",
       brand: "Logitech",
-      imageUrl: "/erp/images/LOGI-MX3S.jpg"
+      imageUrl: "/erp/images/LOGI-MX3S.jpg",
+      availableQuantity: 100
     },
     {
       id: "LOGI-MXKEYS",
@@ -139,7 +147,8 @@ const erpRouter = jsonServer.router({
       price: 109.99,
       category: "Accessories",
       brand: "Logitech",
-      imageUrl: "/erp/images/LOGI-MXKEYS.jpg"
+      imageUrl: "/erp/images/LOGI-MXKEYS.jpg",
+      availableQuantity: 100
     },
     {
       id: "ANKER-HUB-7",
@@ -148,15 +157,23 @@ const erpRouter = jsonServer.router({
       price: 39.99,
       category: "Accessories",
       brand: "Anker",
-      imageUrl: "/erp/images/ANKER-HUB-7.jpg"
+      imageUrl: "/erp/images/ANKER-HUB-7.jpg",
+      availableQuantity: 100
     }
   ]
 });
 
-// Coerce string prices to numbers on product creation
+// Stock a newly created product gets. Available quantity reflects the ERP's own stock, so it is read-only for
+// clients: whatever a create request sends is replaced with this.
+const NEW_PRODUCT_AVAILABLE_QUANTITY = 100;
+
+// Coerce string prices to numbers on product creation, and give the product its stock level
 server.post('/erp/api/products', (req, res, next) => {
   if (req.body && typeof req.body.price === 'string') {
     req.body.price = parseFloat(req.body.price);
+  }
+  if (req.body) {
+    req.body.availableQuantity = NEW_PRODUCT_AVAILABLE_QUANTITY;
   }
   next();
 });

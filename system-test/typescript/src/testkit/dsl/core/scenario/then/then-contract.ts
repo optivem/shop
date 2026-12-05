@@ -233,6 +233,13 @@ export class ThenContractProduct implements PromiseLike<void> {
     return this;
   }
 
+  hasAvailableQuantity(): this {
+    this.stage._addProductAssertion(this.sku, (p) => {
+      new GetProductVerification(p, this.stage.useCaseContext).hasAvailableQuantity();
+    });
+    return this;
+  }
+
   hasTitle(title: string): this {
     this.stage._addProductAssertion(this.sku, (p) => {
       expect(p.title).toBe(title);

@@ -95,7 +95,8 @@ public abstract class BaseErpDriver<TClient> : IErpDriver
             Category = productDetails.Category,
             Brand = productDetails.Brand,
             Price = productDetails.Price,
-            ImageUrl = productDetails.ImageUrl
+            ImageUrl = productDetails.ImageUrl,
+            AvailableQuantity = productDetails.AvailableQuantity
         };
 
     protected static ErpErrorResponse MapError(ExtErpErrorResponse extError)

@@ -24,6 +24,12 @@ public class ErpStubDriver extends BaseErpDriver<ErpStubClient> {
      */
     private static final long OUTAGE_RECOVERY_MILLISECONDS = 1_000;
 
+    /**
+     * The stock the stub reports for every product. Available quantity is read-only in the real ERP (it reflects
+     * actual stock), so scenarios cannot set it; the stub just reports a fixed in-stock quantity.
+     */
+    private static final int STUB_AVAILABLE_QUANTITY = 100;
+
     private boolean outage;
 
     public ErpStubDriver(String baseUrl) {
@@ -76,6 +82,7 @@ public class ErpStubDriver extends BaseErpDriver<ErpStubClient> {
                 .category(orDefault(request.getCategory(), DEFAULT_CATEGORY))
                 .brand(orDefault(request.getBrand(), DEFAULT_BRAND))
                 .imageUrl(request.getImageUrl())
+                .availableQuantity(STUB_AVAILABLE_QUANTITY)
                 .build();
     }
 

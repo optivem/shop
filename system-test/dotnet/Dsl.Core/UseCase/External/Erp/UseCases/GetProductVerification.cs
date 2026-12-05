@@ -31,6 +31,14 @@ public class GetProductVerification : ResponseVerification<GetProductResponse>
         return Price(decimal.Parse(expectedPrice));
     }
 
+    public GetProductVerification HasAvailableQuantity()
+    {
+        var actualAvailableQuantity = Response.AvailableQuantity;
+        actualAvailableQuantity.ShouldNotBeNull($"Expected product '{Response.Sku}' to have an available quantity, but it had none");
+        actualAvailableQuantity.Value.ShouldBeGreaterThanOrEqualTo(0, $"Expected product '{Response.Sku}' to have a non-negative available quantity, but was {actualAvailableQuantity}");
+        return this;
+    }
+
     public GetProductVerification Title(string expectedTitle)
     {
         var actualTitle = Response.Title;

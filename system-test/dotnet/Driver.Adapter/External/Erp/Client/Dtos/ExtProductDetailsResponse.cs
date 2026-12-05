@@ -9,5 +9,6 @@ public class ExtProductDetailsResponse
     public required string Category { get; set; }
     public required string Brand { get; set; }
     public string? ImageUrl { get; set; }
+    public int? AvailableQuantity { get; set; }
 }
 

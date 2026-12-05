@@ -8,6 +8,9 @@ public interface IThenProduct
 
     IThenProduct HasPrice(decimal price);
 
+    /// <summary>The ERP reports an available quantity, and it is not negative. The value itself is the ERP's (not configurable).</summary>
+    IThenProduct HasAvailableQuantity();
+
     IThenProduct HasTitle(string title);
 
     IThenProduct HasDescription(string description);
