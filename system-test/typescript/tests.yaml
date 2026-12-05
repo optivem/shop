@@ -37,6 +37,12 @@
 # typically the build / dependency install. `test system` does not run it
 # implicitly; chain `test setup` before the first `test system` call.
 #
+# testCountPath: each suite writes its own JSON report via
+# PLAYWRIGHT_JSON_OUTPUT_NAME. Exception: the three contract suites share
+# playwright-report/results.json, which is per run, not per suite (each run
+# overwrites it), so their counts are only valid when read right after that
+# suite's run.
+#
 # YAML conventions: indent with spaces only (yaml.v3 rejects tabs). Quote
 # strings that could parse as a YAML scalar (`yes`, `no`, country codes).
 
@@ -61,8 +67,10 @@ suites:
     env:
       EXTERNAL_SYSTEM_MODE: stub
       PLAYWRIGHT_JUNIT_OUTPUT_NAME: smoke-stub.xml
+      PLAYWRIGHT_JSON_OUTPUT_NAME: playwright-report/smoke-stub.json
     path: .
     testReportPath: playwright-report/index.html
+    testCountPath: playwright-report/smoke-stub.json
     sampleTest: shouldBeAbleToGoToMyShop
   - id: smoke-real
     name: latest - Smoke (real)
@@ -70,8 +78,10 @@ suites:
     env:
       EXTERNAL_SYSTEM_MODE: real
       PLAYWRIGHT_JUNIT_OUTPUT_NAME: smoke-real.xml
+      PLAYWRIGHT_JSON_OUTPUT_NAME: playwright-report/smoke-real.json
     path: .
     testReportPath: playwright-report/index.html
+    testCountPath: playwright-report/smoke-real.json
     sampleTest: shouldBeAbleToGoToMyShop
   - id: acceptance-parallel-api
     name: latest - Acceptance Parallel (stub) - API
@@ -162,8 +172,10 @@ suites:
     env:
       CHANNEL: API
       PLAYWRIGHT_JUNIT_OUTPUT_NAME: e2e-api.xml
+      PLAYWRIGHT_JSON_OUTPUT_NAME: playwright-report/e2e-api.json
     path: .
     testReportPath: playwright-report/index.html
+    testCountPath: playwright-report/e2e-api.json
     sampleTest: shouldPlaceOrder
   - id: e2e-ui
     name: latest - E2E (real) - UI
@@ -172,6 +184,8 @@ suites:
       CHANNEL: UI
       CHANNEL_MODE: static
       PLAYWRIGHT_JUNIT_OUTPUT_NAME: e2e-ui.xml
+      PLAYWRIGHT_JSON_OUTPUT_NAME: playwright-report/e2e-ui.json
     path: .
     testReportPath: playwright-report/index.html
+    testCountPath: playwright-report/e2e-ui.json
     sampleTest: shouldPlaceOrder

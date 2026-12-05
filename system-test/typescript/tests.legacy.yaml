@@ -35,109 +35,137 @@ suites:
     command: npx --no-install playwright test --project=smoke-test tests/legacy/mod02/smoke
     env:
       EXTERNAL_SYSTEM_MODE: real
+      PLAYWRIGHT_JSON_OUTPUT_NAME: playwright-report/mod02-smoke.json
     path: .
     testReportPath: playwright-report/index.html
+    testCountPath: playwright-report/mod02-smoke.json
     sampleTest: shouldBeAbleToGoToMyShop
   - id: mod03-e2e
     name: mod03 - E2E
     command: npx --no-install playwright test --project=e2e-test tests/legacy/mod03/e2e
-    env: {}
+    env:
+      PLAYWRIGHT_JSON_OUTPUT_NAME: playwright-report/mod03-e2e.json
     path: .
     testReportPath: playwright-report/index.html
+    testCountPath: playwright-report/mod03-e2e.json
     sampleTest: shouldPlaceOrder
   - id: mod04-smoke
     name: mod04 - Smoke (real)
     command: npx --no-install playwright test --project=smoke-test tests/legacy/mod04/smoke
     env:
       EXTERNAL_SYSTEM_MODE: real
+      PLAYWRIGHT_JSON_OUTPUT_NAME: playwright-report/mod04-smoke.json
     path: .
     testReportPath: playwright-report/index.html
+    testCountPath: playwright-report/mod04-smoke.json
     sampleTest: shouldBeAbleToGoToMyShop
   - id: mod04-e2e
     name: mod04 - E2E
     command: npx --no-install playwright test --project=e2e-test tests/legacy/mod04/e2e
-    env: {}
+    env:
+      PLAYWRIGHT_JSON_OUTPUT_NAME: playwright-report/mod04-e2e.json
     path: .
     testReportPath: playwright-report/index.html
+    testCountPath: playwright-report/mod04-e2e.json
     sampleTest: shouldPlaceOrder
   - id: mod05-smoke
     name: mod05 - Smoke (real)
     command: npx --no-install playwright test --project=smoke-test tests/legacy/mod05/smoke
     env:
       EXTERNAL_SYSTEM_MODE: real
+      PLAYWRIGHT_JSON_OUTPUT_NAME: playwright-report/mod05-smoke.json
     path: .
     testReportPath: playwright-report/index.html
+    testCountPath: playwright-report/mod05-smoke.json
     sampleTest: shouldBeAbleToGoToMyShop
   - id: mod05-e2e
     name: mod05 - E2E
     command: npx --no-install playwright test --project=e2e-test tests/legacy/mod05/e2e
-    env: {}
+    env:
+      PLAYWRIGHT_JSON_OUTPUT_NAME: playwright-report/mod05-e2e.json
     path: .
     testReportPath: playwright-report/index.html
+    testCountPath: playwright-report/mod05-e2e.json
     sampleTest: shouldPlaceOrder
   - id: mod06-smoke
     name: mod06 - Smoke (real)
     command: npx --no-install playwright test --project=smoke-test tests/legacy/mod06/smoke
     env:
       EXTERNAL_SYSTEM_MODE: real
+      PLAYWRIGHT_JSON_OUTPUT_NAME: playwright-report/mod06-smoke.json
     path: .
     testReportPath: playwright-report/index.html
+    testCountPath: playwright-report/mod06-smoke.json
     sampleTest: shouldBeAbleToGoToMyShop
   - id: mod06-e2e-api
     name: mod06 - E2E - API
     command: npx --no-install playwright test --project=e2e-test tests/legacy/mod06/e2e
     env:
       CHANNEL: API
+      PLAYWRIGHT_JSON_OUTPUT_NAME: playwright-report/mod06-e2e-api.json
     path: .
     testReportPath: playwright-report/index.html
+    testCountPath: playwright-report/mod06-e2e-api.json
     sampleTest: shouldPlaceOrder
   - id: mod06-e2e-ui
     name: mod06 - E2E - UI
     command: npx --no-install playwright test --project=e2e-test tests/legacy/mod06/e2e
     env:
       CHANNEL: UI
+      PLAYWRIGHT_JSON_OUTPUT_NAME: playwright-report/mod06-e2e-ui.json
     path: .
     testReportPath: playwright-report/index.html
+    testCountPath: playwright-report/mod06-e2e-ui.json
     sampleTest: shouldPlaceOrder
   - id: mod07-smoke
     name: mod07 - Smoke (real)
     command: npx --no-install playwright test --project=smoke-test tests/legacy/mod07/smoke
     env:
       EXTERNAL_SYSTEM_MODE: real
+      PLAYWRIGHT_JSON_OUTPUT_NAME: playwright-report/mod07-smoke.json
     path: .
     testReportPath: playwright-report/index.html
+    testCountPath: playwright-report/mod07-smoke.json
     sampleTest: shouldBeAbleToGoToMyShop
   - id: mod07-e2e-api
     name: mod07 - E2E - API
     command: npx --no-install playwright test --project=e2e-test tests/legacy/mod07/e2e
     env:
       CHANNEL: API
+      PLAYWRIGHT_JSON_OUTPUT_NAME: playwright-report/mod07-e2e-api.json
     path: .
     testReportPath: playwright-report/index.html
+    testCountPath: playwright-report/mod07-e2e-api.json
     sampleTest: shouldPlaceOrder
   - id: mod07-e2e-ui
     name: mod07 - E2E - UI
     command: npx --no-install playwright test --project=e2e-test tests/legacy/mod07/e2e
     env:
       CHANNEL: UI
+      PLAYWRIGHT_JSON_OUTPUT_NAME: playwright-report/mod07-e2e-ui.json
     path: .
     testReportPath: playwright-report/index.html
+    testCountPath: playwright-report/mod07-e2e-ui.json
     sampleTest: shouldPlaceOrder
   - id: mod08-smoke
     name: mod08 - Smoke (real)
     command: npx --no-install playwright test --project=smoke-test tests/legacy/mod08/smoke
     env:
       EXTERNAL_SYSTEM_MODE: real
+      PLAYWRIGHT_JSON_OUTPUT_NAME: playwright-report/mod08-smoke.json
     path: .
     testReportPath: playwright-report/index.html
+    testCountPath: playwright-report/mod08-smoke.json
     sampleTest: shouldBeAbleToGoToMyShop
   - id: mod08-e2e-api
     name: mod08 - E2E - API
     command: npx --no-install playwright test --project=e2e-test tests/legacy/mod08/e2e
     env:
       CHANNEL: API
+      PLAYWRIGHT_JSON_OUTPUT_NAME: playwright-report/mod08-e2e-api.json
     path: .
     testReportPath: playwright-report/index.html
+    testCountPath: playwright-report/mod08-e2e-api.json
     sampleTest: shouldPlaceOrder
   - id: mod08-e2e-ui
     name: mod08 - E2E - UI
@@ -145,24 +173,30 @@ suites:
     env:
       CHANNEL: UI
       CHANNEL_MODE: static
+      PLAYWRIGHT_JSON_OUTPUT_NAME: playwright-report/mod08-e2e-ui.json
     path: .
     testReportPath: playwright-report/index.html
+    testCountPath: playwright-report/mod08-e2e-ui.json
     sampleTest: shouldPlaceOrder
   - id: mod09-smoke-stub
     name: mod09 - Smoke (stub)
     command: npx --no-install playwright test --project=smoke-test tests/legacy/mod09/smoke
     env:
       EXTERNAL_SYSTEM_MODE: stub
+      PLAYWRIGHT_JSON_OUTPUT_NAME: playwright-report/mod09-smoke-stub.json
     path: .
     testReportPath: playwright-report/index.html
+    testCountPath: playwright-report/mod09-smoke-stub.json
     sampleTest: shouldBeAbleToGoToMyShop
   - id: mod09-smoke-real
     name: mod09 - Smoke (real)
     command: npx --no-install playwright test --project=smoke-test tests/legacy/mod09/smoke
     env:
       EXTERNAL_SYSTEM_MODE: real
+      PLAYWRIGHT_JSON_OUTPUT_NAME: playwright-report/mod09-smoke-real.json
     path: .
     testReportPath: playwright-report/index.html
+    testCountPath: playwright-report/mod09-smoke-real.json
     sampleTest: shouldBeAbleToGoToMyShop
   - id: mod10-acceptance-api
     name: mod10 - Acceptance (stub) - API
@@ -170,8 +204,10 @@ suites:
     env:
       CHANNEL: API
       EXTERNAL_SYSTEM_MODE: stub
+      PLAYWRIGHT_JSON_OUTPUT_NAME: playwright-report/mod10-acceptance-api.json
     path: .
     testReportPath: playwright-report/index.html
+    testCountPath: playwright-report/mod10-acceptance-api.json
     sampleTest: orderNumberShouldStartWithORD
   - id: mod10-acceptance-ui
     name: mod10 - Acceptance (stub) - UI
@@ -180,8 +216,10 @@ suites:
       CHANNEL: UI
       CHANNEL_MODE: static
       EXTERNAL_SYSTEM_MODE: stub
+      PLAYWRIGHT_JSON_OUTPUT_NAME: playwright-report/mod10-acceptance-ui.json
     path: .
     testReportPath: playwright-report/index.html
+    testCountPath: playwright-report/mod10-acceptance-ui.json
     sampleTest: orderNumberShouldStartWithORD
   - id: mod10-acceptance-isolated-api
     name: mod10 - Acceptance Isolated (stub) - API
@@ -189,8 +227,10 @@ suites:
     env:
       CHANNEL: API
       EXTERNAL_SYSTEM_MODE: stub
+      PLAYWRIGHT_JSON_OUTPUT_NAME: playwright-report/mod10-acceptance-isolated-api.json
     path: .
     testReportPath: playwright-report/index.html
+    testCountPath: playwright-report/mod10-acceptance-isolated-api.json
     sampleTest: shouldRecordPlacementTimestamp
   - id: mod10-acceptance-isolated-ui
     name: mod10 - Acceptance Isolated (stub) - UI
@@ -199,40 +239,50 @@ suites:
       CHANNEL: UI
       CHANNEL_MODE: static
       EXTERNAL_SYSTEM_MODE: stub
+      PLAYWRIGHT_JSON_OUTPUT_NAME: playwright-report/mod10-acceptance-isolated-ui.json
     path: .
     testReportPath: playwright-report/index.html
+    testCountPath: playwright-report/mod10-acceptance-isolated-ui.json
     sampleTest: shouldRecordPlacementTimestamp
   - id: mod11-contract-stub
     name: mod11 - Contract (stub)
     command: npx --no-install playwright test --project=external-system-contract-test --workers=1 --grep-invert '@isolated' 'tests/legacy/mod11/contract/.*-stub-.*\.spec\.ts'
     env:
       EXTERNAL_SYSTEM_MODE: stub
+      PLAYWRIGHT_JSON_OUTPUT_NAME: playwright-report/mod11-contract-stub.json
     path: .
     testReportPath: playwright-report/index.html
+    testCountPath: playwright-report/mod11-contract-stub.json
     sampleTest: shouldBeAbleToGetTime
   - id: mod11-contract-stub-isolated
     name: mod11 - Contract Isolated (stub)
     command: npx --no-install playwright test --project=external-system-contract-test --workers=1 --grep '@isolated' 'tests/legacy/mod11/contract/.*-stub-.*\.spec\.ts'
     env:
       EXTERNAL_SYSTEM_MODE: stub
+      PLAYWRIGHT_JSON_OUTPUT_NAME: playwright-report/mod11-contract-stub-isolated.json
     path: .
     testReportPath: playwright-report/index.html
+    testCountPath: playwright-report/mod11-contract-stub-isolated.json
     sampleTest: shouldBeAbleToGetTime
   - id: mod11-contract-real
     name: mod11 - Contract (real)
     command: npx --no-install playwright test --project=external-system-contract-test --workers=1 'tests/legacy/mod11/contract/.*-real-.*\.spec\.ts'
     env:
       EXTERNAL_SYSTEM_MODE: real
+      PLAYWRIGHT_JSON_OUTPUT_NAME: playwright-report/mod11-contract-real.json
     path: .
     testReportPath: playwright-report/index.html
+    testCountPath: playwright-report/mod11-contract-real.json
     sampleTest: shouldBeAbleToGetTime
   - id: mod11-e2e-api
     name: mod11 - E2E - API
     command: npx --no-install playwright test --project=e2e-test tests/legacy/mod11/e2e
     env:
       CHANNEL: API
+      PLAYWRIGHT_JSON_OUTPUT_NAME: playwright-report/mod11-e2e-api.json
     path: .
     testReportPath: playwright-report/index.html
+    testCountPath: playwright-report/mod11-e2e-api.json
     sampleTest: shouldPlaceOrder
   - id: mod11-e2e-ui
     name: mod11 - E2E - UI
@@ -240,6 +290,8 @@ suites:
     env:
       CHANNEL: UI
       CHANNEL_MODE: static
+      PLAYWRIGHT_JSON_OUTPUT_NAME: playwright-report/mod11-e2e-ui.json
     path: .
     testReportPath: playwright-report/index.html
+    testCountPath: playwright-report/mod11-e2e-ui.json
     sampleTest: shouldPlaceOrder

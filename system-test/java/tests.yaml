@@ -52,15 +52,17 @@ suiteGroups:
 suites:
   - id: smoke-stub
     name: latest - Smoke (stub)
-    command: .\gradlew.bat test --warning-mode none -Dversion=latest -Dtype=smoke -DexternalSystemMode=stub
+    command: .\gradlew.bat test --warning-mode none -Dversion=latest -Dtype=smoke -DexternalSystemMode=stub -PtestResultsDir=test-results/smoke-stub
     path: .
     testReportPath: build/reports/tests/test/index.html
+    testCountPath: build/test-results/smoke-stub
     sampleTest: shouldBeAbleToGoToClock
   - id: smoke-real
     name: latest - Smoke (real)
-    command: .\gradlew.bat test --warning-mode none -Dversion=latest -Dtype=smoke -DexternalSystemMode=real
+    command: .\gradlew.bat test --warning-mode none -Dversion=latest -Dtype=smoke -DexternalSystemMode=real -PtestResultsDir=test-results/smoke-real
     path: .
     testReportPath: build/reports/tests/test/index.html
+    testCountPath: build/test-results/smoke-real
     sampleTest: shouldBeAbleToGoToClock
   - id: acceptance-parallel-api
     name: latest - Acceptance Parallel (stub) - API
@@ -113,13 +115,15 @@ suites:
     sampleTest: shouldBeAbleToGetProduct
   - id: e2e-api
     name: latest - E2E (real) - API
-    command: .\gradlew.bat test --warning-mode none -Dversion=latest -Dtype=e2e -Dchannel=API
+    command: .\gradlew.bat test --warning-mode none -Dversion=latest -Dtype=e2e -Dchannel=API -PtestResultsDir=test-results/e2e-api
     path: .
     testReportPath: build/reports/tests/test/index.html
+    testCountPath: build/test-results/e2e-api
     sampleTest: shouldPlaceOrder
   - id: e2e-ui
     name: latest - E2E (real) - UI
-    command: .\gradlew.bat test --warning-mode none -Dversion=latest -Dtype=e2e -Dchannel=UI -DchannelMode=static
+    command: .\gradlew.bat test --warning-mode none -Dversion=latest -Dtype=e2e -Dchannel=UI -DchannelMode=static -PtestResultsDir=test-results/e2e-ui
     path: .
     testReportPath: build/reports/tests/test/index.html
+    testCountPath: build/test-results/e2e-ui
     sampleTest: shouldPlaceOrder

@@ -10,11 +10,12 @@
 #     ambient environment
 #   - path: cwd for the test process, relative to this file's directory
 #   - testReportPath: where the language runner drops the HTML report
-#   - testCountPath: machine-readable report (TRX) parsed ONLY to count
+#   - testCountPath: machine-readable report parsed ONLY to count
 #     executed tests; arms the empty-selection guard for dotnet, which exits
 #     0 on a zero-match filter (so a pass-verify would otherwise green on
-#     zero tests). The TRX is already emitted by each command's
-#     `--logger 'trx;...'`; this just points the guard at it.
+#     zero tests). Each suite has its own report file (the per-suite JUnit
+#     XML emitted by `--logger 'junit;...'`, or its own TRX), never the
+#     shared testResults.trx that every suite overwrites.
 #   - sampleTest: the canonical test name passed to `command` when the user
 #     runs with `--sample` — NOT "the test that always runs", just a
 #     known-good example for smoke-checking the pipeline plumbing
@@ -64,7 +65,7 @@ suites:
     command: dotnet test --filter 'FullyQualifiedName~.Latest.SmokeTests' -e EXTERNAL_SYSTEM_MODE=stub --logger 'trx;LogFileName=testResults.trx' --logger 'junit;LogFilePath=TestResults/junit/smoke-stub.xml' --logger 'html;LogFileName=testResults.html' --logger 'console;verbosity=detailed'
     path: SystemTests
     testReportPath: SystemTests/TestResults/testResults.html
-    testCountPath: TestResults/testResults.trx
+    testCountPath: TestResults/junit/smoke-stub.xml
     sampleTest: ShouldBeAbleToGoToMyShop
     testInstallCommands:
       - pwsh bin/Debug/net11.0/playwright.ps1 install
@@ -73,7 +74,7 @@ suites:
     command: dotnet test --filter 'FullyQualifiedName~.Latest.SmokeTests' -e EXTERNAL_SYSTEM_MODE=real --logger 'trx;LogFileName=testResults.trx' --logger 'junit;LogFilePath=TestResults/junit/smoke-real.xml' --logger 'html;LogFileName=testResults.html' --logger 'console;verbosity=detailed'
     path: SystemTests
     testReportPath: SystemTests/TestResults/testResults.html
-    testCountPath: TestResults/testResults.trx
+    testCountPath: TestResults/junit/smoke-real.xml
     sampleTest: ShouldBeAbleToGoToMyShop
     testInstallCommands:
       - pwsh bin/Debug/net11.0/playwright.ps1 install
@@ -114,28 +115,28 @@ suites:
     command: dotnet test --filter 'FullyQualifiedName~.Latest.ExternalSystemContractTests&FullyQualifiedName~Stub&Category!=isolated' --logger 'trx;LogFileName=testResults.trx' --logger 'junit;LogFilePath=TestResults/junit/contract-stub.xml' --logger 'html;LogFileName=testResults.html' --logger 'console;verbosity=detailed'
     path: SystemTests
     testReportPath: SystemTests/TestResults/testResults.html
-    testCountPath: TestResults/testResults.trx
+    testCountPath: TestResults/junit/contract-stub.xml
     sampleTest: ShouldBeAbleToGetTime
   - id: contract-stub-isolated
     name: latest - Contract Isolated (stub)
     command: dotnet test --filter 'FullyQualifiedName~.Latest.ExternalSystemContractTests&FullyQualifiedName~Stub&Category=isolated' --logger 'trx;LogFileName=testResults.trx' --logger 'junit;LogFilePath=TestResults/junit/contract-stub-isolated.xml' --logger 'html;LogFileName=testResults.html' --logger 'console;verbosity=detailed'
     path: SystemTests
     testReportPath: SystemTests/TestResults/testResults.html
-    testCountPath: TestResults/testResults.trx
+    testCountPath: TestResults/junit/contract-stub-isolated.xml
     sampleTest: ShouldBeAbleToGetConfiguredTime
   - id: contract-real
     name: latest - Contract (real)
     command: dotnet test --filter 'FullyQualifiedName~.Latest.ExternalSystemContractTests&FullyQualifiedName~Real' --logger 'trx;LogFileName=testResults.trx' --logger 'junit;LogFilePath=TestResults/junit/contract-real.xml' --logger 'html;LogFileName=testResults.html' --logger 'console;verbosity=detailed'
     path: SystemTests
     testReportPath: SystemTests/TestResults/testResults.html
-    testCountPath: TestResults/testResults.trx
+    testCountPath: TestResults/junit/contract-real.xml
     sampleTest: ShouldBeAbleToGetTime
   - id: e2e-api
     name: latest - E2E (real) - API
     command: dotnet test --filter 'FullyQualifiedName~.Latest.E2eTests' -e CHANNEL=API --logger 'trx;LogFileName=testResults.trx' --logger 'junit;LogFilePath=TestResults/junit/e2e-api.xml' --logger 'html;LogFileName=testResults.html' --logger 'console;verbosity=detailed'
     path: SystemTests
     testReportPath: SystemTests/TestResults/testResults.html
-    testCountPath: TestResults/testResults.trx
+    testCountPath: TestResults/junit/e2e-api.xml
     sampleTest: ShouldPlaceOrder
     testInstallCommands:
       - pwsh bin/Debug/net11.0/playwright.ps1 install
@@ -144,7 +145,7 @@ suites:
     command: dotnet test --filter 'FullyQualifiedName~.Latest.E2eTests' -e CHANNEL=UI -e CHANNEL_MODE=static --logger 'trx;LogFileName=testResults.trx' --logger 'junit;LogFilePath=TestResults/junit/e2e-ui.xml' --logger 'html;LogFileName=testResults.html' --logger 'console;verbosity=detailed'
     path: SystemTests
     testReportPath: SystemTests/TestResults/testResults.html
-    testCountPath: TestResults/testResults.trx
+    testCountPath: TestResults/junit/e2e-ui.xml
     sampleTest: ShouldPlaceOrder
     testInstallCommands:
       - pwsh bin/Debug/net11.0/playwright.ps1 install
