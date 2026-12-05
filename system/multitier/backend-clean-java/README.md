@@ -55,7 +55,7 @@ Do not deploy it anywhere reachable: it is a teaching variant, not a production 
 
 The refactor is complete. `src/main` is organised by the dependency rule rather than by technical
 layer, and the evidence that behaviour survived is that the component suite was never edited to
-accommodate any of it: **62 component tests, the same 62, green at every commit.**
+accommodate any of it: **62 component tests, the same 62, green at every commit** (64 today, after later features).
 
 | Suite | Tests | Needs Docker |
 |---|---|---|
