@@ -319,7 +319,7 @@ The change lives in `MyShopUiClient` (Java), its .NET and TS equivalents, and `K
 
 ## 8. Customer profile and tax country
 
-Decided 2026-11-07 and built as a domain change: UC-001 takes the tax country from the shipping address (BR-3).
+Decided 2026-11-07 and built as a domain change: UC-001 takes the tax country from the shipping address (BR-5).
 
 - **Profile fields:** first name, last name, email (read-only, from Keycloak), and a shipping address of street, postal code, city and country.
 - **Where it's edited:** `/account` ("My account › Profile & address"). The selectors are `First Name`, `Last Name`, `Street`, `Postal Code`, `City`, `Profile Country` and `Save Profile`.
