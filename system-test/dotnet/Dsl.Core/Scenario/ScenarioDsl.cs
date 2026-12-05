@@ -1,9 +1,11 @@
 using Dsl.Core.Scenario.Assume;
 using Dsl.Core.Scenario.Given;
+using Dsl.Core.Scenario.Then;
 using Dsl.Core.Scenario.When;
 using Dsl.Port;
 using Dsl.Port.Assume;
 using Dsl.Port.Given;
+using Dsl.Port.Then;
 using Dsl.Port.When;
 using Driver.Adapter;
 using Optivem.Testing;
@@ -48,6 +50,13 @@ public class ScenarioDsl : IScenarioDsl
     }
 
     IWhenStage IScenarioDsl.When() => When();
+
+    public ThenStageBase Then()
+    {
+        return Given().Then();
+    }
+
+    IThenStage IScenarioDsl.Then() => Then();
 
     public void MarkAsExecuted()
     {

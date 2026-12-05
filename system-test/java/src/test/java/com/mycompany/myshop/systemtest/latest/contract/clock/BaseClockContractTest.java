@@ -9,7 +9,6 @@ public abstract class BaseClockContractTest extends BaseExternalSystemContractTe
     @Test
     void shouldBeAbleToGetTime() {
         assertDoesNotThrow(() -> scenario
-                .given()
                 .then().clock().hasTime());
     }
 }

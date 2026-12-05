@@ -9,7 +9,6 @@ public abstract class BaseTaxContractTest extends BaseExternalSystemContractTest
     @Test
     void shouldBeAbleToGetTaxRate() {
         assertDoesNotThrow(() -> scenario
-                .given()
                 .then().country("US").hasTaxRateIsPositive());
     }
 }

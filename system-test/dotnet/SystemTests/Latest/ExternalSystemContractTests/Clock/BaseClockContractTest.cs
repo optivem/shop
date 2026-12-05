@@ -8,7 +8,6 @@ public abstract class BaseClockContractTest : BaseExternalSystemContractTest
     public async Task ShouldBeAbleToGetTime()
     {
         await Scenario()
-            .Given()
             .Then().Clock()
             .HasTime();
     }

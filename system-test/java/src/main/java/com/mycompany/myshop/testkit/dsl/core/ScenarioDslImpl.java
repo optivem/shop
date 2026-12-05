@@ -5,6 +5,7 @@ import com.mycompany.myshop.testkit.dsl.core.scenario.assume.AssumeImpl;
 import com.mycompany.myshop.testkit.dsl.port.ScenarioDsl;
 import com.mycompany.myshop.testkit.dsl.core.scenario.given.GivenImpl;
 import com.mycompany.myshop.testkit.dsl.core.scenario.when.WhenImpl;
+import com.mycompany.myshop.testkit.dsl.port.then.ThenStage;
 
 public class ScenarioDslImpl implements ScenarioDsl {
     private final UseCaseDsl app;
@@ -26,6 +27,10 @@ public class ScenarioDslImpl implements ScenarioDsl {
     public WhenImpl when() {
         ensureNotExecuted();
         return new WhenImpl(app, this);
+    }
+
+    public ThenStage then() {
+        return given().then();
     }
 
     public void markAsExecuted() {

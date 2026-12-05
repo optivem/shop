@@ -4,6 +4,8 @@ import type { UseCaseContext } from '../shared/use-case-context.js';
 import { AssumeStage } from './assume/assume-stage.js';
 import { GivenStage } from './given/given-stage.js';
 import { WhenStage } from './when/when-stage.js';
+import type { ThenContractStage } from './then/then-contract.js';
+import { assertNotAwaited } from './assert-not-awaited.js';
 export class ScenarioDsl {
   private readonly useCaseContext: UseCaseContext;
   private executed = false;
@@ -24,6 +26,12 @@ export class ScenarioDsl {
   when(): WhenStage {
     this.ensureNotExecuted();
     return new WhenStage(this.app, new ScenarioContext(() => this.markAsExecuted()), this.useCaseContext);
+  }
+
+  then(): ThenContractStage;
+  then(...args: unknown[]): ThenContractStage {
+    assertNotAwaited(args);
+    return this.given().then();
   }
 
   markAsExecuted(): void {

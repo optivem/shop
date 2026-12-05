@@ -8,7 +8,6 @@ public abstract class BaseTaxContractTest : BaseExternalSystemContractTest
     public async Task ShouldBeAbleToGetTaxRate()
     {
         await Scenario()
-            .Given()
             .Then().Country("US")
             .HasTaxRateIsPositive();
     }
