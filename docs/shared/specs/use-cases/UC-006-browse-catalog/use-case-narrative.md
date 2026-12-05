@@ -27,6 +27,14 @@ Steps 4 to 7 can repeat, in any order, until the visitor finds a product.
     - The system tells the visitor no products match and offers to clear the filters.
     - The visitor clears the filters. Resume at step 3.
 
+## Dependencies
+
+What this use case's acceptance tests run to set a scenario up (Given) and to check its outcome (Then) ([how these are derived](../README.md#dependencies)).
+
+- **Use cases (Given):** none
+- **Use cases (Then):** none
+- **External systems (stubbed):** ERP
+
 ## Acceptance criteria
 
 See [acceptance-criteria.md](acceptance-criteria.md).

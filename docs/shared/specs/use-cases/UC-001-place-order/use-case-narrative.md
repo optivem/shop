@@ -37,6 +37,14 @@ title: Place Order
 - 6a. The coupon doesn't exist, has expired or has reached its usage limit:
     - The system tells the customer the coupon can't be used. Resume at step 1.
 
+## Dependencies
+
+What this use case's acceptance tests run to set a scenario up (Given) and to check its outcome (Then) ([how these are derived](../README.md#dependencies)).
+
+- **Use cases (Given):** [UC-014 Create Admin](../UC-014-create-admin/use-case-narrative.md) (the scenario's admin publishes the coupons), [UC-004 Publish Coupon](../UC-004-publish-coupon/use-case-narrative.md), [UC-001 Place Order](../UC-001-place-order/use-case-narrative.md) (orders placed earlier)
+- **Use cases (Then):** [UC-002 View Order](../UC-002-view-order/use-case-narrative.md) (the placed order), [UC-005 Browse Coupons](../UC-005-browse-coupons/use-case-narrative.md) (the coupon's usage count)
+- **External systems (stubbed):** ERP, Tax, Clock
+
 ## Acceptance criteria
 
 See [acceptance-criteria.md](acceptance-criteria.md).

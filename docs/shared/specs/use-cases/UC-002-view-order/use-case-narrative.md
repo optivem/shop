@@ -31,6 +31,14 @@ Steps 3 and 4 are optional and can repeat.
 - 5b. The visitor opens a link to an order's details while not signed in:
     - The system asks the visitor to sign in. After signing in, the customer comes back to that order's details. Resume at step 6.
 
+## Dependencies
+
+What this use case's acceptance tests run to set a scenario up (Given) and to check its outcome (Then) ([how these are derived](../README.md#dependencies)).
+
+- **Use cases (Given):** [UC-013 Create Customer](../UC-013-create-customer/use-case-narrative.md) (a new customer's order history), [UC-014 Create Admin](../UC-014-create-admin/use-case-narrative.md), [UC-004 Publish Coupon](../UC-004-publish-coupon/use-case-narrative.md), [UC-001 Place Order](../UC-001-place-order/use-case-narrative.md), [UC-003 Cancel Order](../UC-003-cancel-order/use-case-narrative.md) (a cancelled order), [UC-012 Deliver Order](../UC-012-deliver-order/use-case-narrative.md) (a delivered order)
+- **Use cases (Then):** none
+- **External systems (stubbed):** ERP, Tax, Clock
+
 ## Acceptance criteria
 
 See [acceptance-criteria.md](acceptance-criteria.md).

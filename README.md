@@ -77,6 +77,53 @@ graph LR
     PlaceOrder --> Clock
 ```
 
+### Use case dependencies
+
+An acceptance test of one use case often runs others: to set the scenario up (Given) or to check its outcome (Then). The tree reads leaves first: no Given of Create Admin or Create Customer runs another use case, and every arrow points from a use case to the use cases whose tests run it. Solid arrows are Givens, dotted arrows are Thens. Arrows implied by others are left out (Create Admin → Place Order goes through Publish Coupon), and so are a use case's runs of itself. Each use case's narrative lists its full **Dependencies**, including the external systems it stubs; see [how they are derived](docs/shared/specs/use-cases/README.md#dependencies).
+
+```mermaid
+graph LR
+    CreateAdmin(UC-014 Create Admin)
+    CreateCustomer(UC-013 Create Customer)
+    PublishCoupon(UC-004 Publish Coupon)
+    PlaceOrder(UC-001 Place Order)
+    ViewOrder(UC-002 View Order)
+    CancelOrder(UC-003 Cancel Order)
+    DeliverOrder(UC-012 Deliver Order)
+    BrowseCoupons(UC-005 Browse Coupons)
+    ViewAllOrders(UC-011 View All Orders)
+    ManageProfile(UC-010 Manage Profile)
+    CheckOut(UC-009 Check Out)
+
+    CreateAdmin --> PublishCoupon
+    CreateCustomer --> ManageProfile
+    CreateCustomer --> ViewOrder
+    CreateCustomer --> ViewAllOrders
+    PublishCoupon --> PlaceOrder
+    PublishCoupon --> CheckOut
+    PlaceOrder --> ViewOrder
+    PlaceOrder --> CancelOrder
+    PlaceOrder --> DeliverOrder
+    PlaceOrder --> BrowseCoupons
+    PlaceOrder --> ViewAllOrders
+    CancelOrder <--> DeliverOrder
+    CancelOrder --> ViewOrder
+    DeliverOrder --> ViewOrder
+    ManageProfile --> CheckOut
+
+    ViewOrder -.-> PlaceOrder
+    ViewOrder -.-> CancelOrder
+    ViewOrder -.-> DeliverOrder
+    ViewOrder -.-> CheckOut
+    ViewOrder -.-> ManageProfile
+    ViewOrder -.-> CreateCustomer
+    BrowseCoupons -.-> PlaceOrder
+    BrowseCoupons -.-> PublishCoupon
+    BrowseCoupons -.-> CheckOut
+```
+
+Browse Catalog (UC-006), View Product (UC-007) and Manage Cart (UC-008) run no other use case; their tests stub only the ERP.
+
 ## UX
 
 The four UIs share one storefront UX spec: [Storefront UX](docs/design/shared/storefront-ux.md). It covers routes, page wireframes, visual tokens, and the selector contract the system-test UI drivers depend on.

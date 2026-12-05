@@ -21,6 +21,16 @@ title: Create Admin
 ## Notes
 - The shop has no page for this: admins are managed in the identity provider. The system tests create a fresh admin per scenario through the identity provider's admin API.
 
+## Dependencies
+
+What this use case's acceptance tests run to set a scenario up (Given) and to check its outcome (Then) ([how these are derived](../README.md#dependencies)).
+
+- **Use cases (Given):** none
+- **Use cases (Then):** none
+- **External systems (stubbed):** none
+
+Create Admin is a leaf: it has no acceptance tests yet, and the scenarios of the other use cases run it to get their own admin.
+
 ## Acceptance criteria
 
 See [acceptance-criteria.md](acceptance-criteria.md).

@@ -28,6 +28,14 @@ title: Publish Coupon
 - 4a. A coupon with this code already exists:
     - The system tells the admin the coupon code already exists. Resume at step 1.
 
+## Dependencies
+
+What this use case's acceptance tests run to set a scenario up (Given) and to check its outcome (Then) ([how these are derived](../README.md#dependencies)).
+
+- **Use cases (Given):** [UC-014 Create Admin](../UC-014-create-admin/use-case-narrative.md) (the scenario's admin publishes the coupon), [UC-004 Publish Coupon](../UC-004-publish-coupon/use-case-narrative.md) (a coupon that already exists)
+- **Use cases (Then):** [UC-005 Browse Coupons](../UC-005-browse-coupons/use-case-narrative.md) (the published coupon)
+- **External systems (stubbed):** none
+
 ## Acceptance criteria
 
 See [acceptance-criteria.md](acceptance-criteria.md).

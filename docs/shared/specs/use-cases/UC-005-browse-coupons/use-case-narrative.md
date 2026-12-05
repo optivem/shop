@@ -23,6 +23,14 @@ title: Browse Coupons
 - 3b. No coupon has been published yet:
     - The system tells the admin no coupons were found. The admin can publish one (UC-004 Publish Coupon).
 
+## Dependencies
+
+What this use case's acceptance tests run to set a scenario up (Given) and to check its outcome (Then) ([how these are derived](../README.md#dependencies)).
+
+- **Use cases (Given):** [UC-014 Create Admin](../UC-014-create-admin/use-case-narrative.md), [UC-004 Publish Coupon](../UC-004-publish-coupon/use-case-narrative.md), [UC-001 Place Order](../UC-001-place-order/use-case-narrative.md) (orders that used a coupon)
+- **Use cases (Then):** none
+- **External systems (stubbed):** ERP, Tax
+
 ## Acceptance criteria
 
 See [acceptance-criteria.md](acceptance-criteria.md).

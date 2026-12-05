@@ -29,6 +29,14 @@ Steps 1 to 8 can repeat, in any order. The cart is kept while the visitor moves 
 - 5a. The new quantity is not a whole number from 1 to 99:
     - The system tells the visitor the quantity must be a whole number from 1 to 99 and keeps the line's previous quantity. Resume at step 5.
 
+## Dependencies
+
+What this use case's acceptance tests run to set a scenario up (Given) and to check its outcome (Then) ([how these are derived](../README.md#dependencies)).
+
+- **Use cases (Given):** none
+- **Use cases (Then):** none
+- **External systems (stubbed):** ERP
+
 ## Acceptance criteria
 
 See [acceptance-criteria.md](acceptance-criteria.md).

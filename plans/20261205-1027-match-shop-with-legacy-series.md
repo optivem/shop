@@ -20,13 +20,12 @@
 
 ## ▶ Next executable step (resume here)
 
-Run `/optivem:solve-issues optivem/shop#208`: add a **Dependencies** section to each use case doc (use cases run in Given/Then, external systems stubbed — derive from `system-test/java/.../dsl/core/scenario/given|then/steps/`: `GivenCouponImpl`→Publish Coupon, `ThenOrderImpl`→View Order, `GivenProductImpl`/`GivenPromotionImpl`→ERP stub, `GivenCountryImpl`→Tax stub, `GivenClockImpl`→Clock stub, `GivenNewCustomerImpl`→identity provider) and the dependency tree in the README. Docs only, so the gate is that README links resolve; no compile needed. Done when #208 is closed; this unblocks #209 (Create Admin becomes a listed dependency) and #210.
+Run `/optivem:solve-issues optivem/shop#209`: every test that needs an admin creates its own through UC-014 (Create Admin) in the Given, in Java, .NET and TypeScript; the pre-seeded `UserIdentity.ADMIN` is no longer used by acceptance tests. Gate: `./compile-all.sh`, then `gh optivem system-test run --sample` per language (java, dotnet, typescript). Done when #209 is closed and the pipeline run on its commit is green. Note from #208: the Java, .NET and TypeScript test kits already create a fresh admin per scenario through the identity provider's admin API (Java `UseCaseDsl.admin()`, .NET `NewAdminAsync`, TypeScript `scenarioAdmin()`, wired in through `useScenarioAdmin`); check what #209 still needs (remaining uses of the pre-seeded admin, going through UC-014) before changing code.
 
 ## Steps
 
 Each step is its own issue, worked with `/optivem:solve-issues optivem/shop#<N>`. Run them **one at a time, in this order** (#212: "one at a time"). Every code step follows the repo `CLAUDE.md` gate: `./compile-all.sh` passes, then `gh optivem system-test run --sample` per language (java, dotnet, typescript) passes, before commit. A step is done when its issue is closed and the pipeline run on its commit is green.
 
-- [ ] Step 1: #208 — Dependencies section per use case + README dependency tree (docs only).
 - [ ] Step 2: #209 — Tests create their own admin via UC-014 in the Given (Java, .NET, TypeScript); the pre-seeded `UserIdentity.ADMIN` is unused by acceptance tests. Depends on Step 1 (docs list Create Admin as a dependency).
 - [ ] Step 3: #210 + #80 together — renumber Place Order BRs (BR-1 base price … BR-9 year-end closing, BR-10 shipping address, BR-11 order keeps its address) and update every reference; add rounding, BR-9 pair + far edge, and BR-8 pairs (valid-from, valid-to last second, usage limit) as criteria and tests in all three languages; narrative mentions promotion and rounding, keeps Shop's steps and extension numbering and `@UC-001.n` tags. Close #80 with #210.
 - [ ] Step 4: #194 — empty Given in `BaseTaxContractTest` (latest suites, three languages), keep `hasTaxRateIsPositive()`; `TaxStubContractTest` unchanged.

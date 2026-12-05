@@ -27,6 +27,14 @@ Steps 4 and 5 can repeat, in any order, until the admin finds the order.
     - The system tells the admin no orders were found.
     - The admin sets the customer filter back to "All customers" and clears the order number. Resume at step 3.
 
+## Dependencies
+
+What this use case's acceptance tests run to set a scenario up (Given) and to check its outcome (Then) ([how these are derived](../README.md#dependencies)).
+
+- **Use cases (Given):** [UC-013 Create Customer](../UC-013-create-customer/use-case-narrative.md) (a new customer's orders), [UC-014 Create Admin](../UC-014-create-admin/use-case-narrative.md), [UC-004 Publish Coupon](../UC-004-publish-coupon/use-case-narrative.md), [UC-001 Place Order](../UC-001-place-order/use-case-narrative.md)
+- **Use cases (Then):** none
+- **External systems (stubbed):** ERP, Tax, Clock
+
 ## Acceptance criteria
 
 See [acceptance-criteria.md](acceptance-criteria.md).

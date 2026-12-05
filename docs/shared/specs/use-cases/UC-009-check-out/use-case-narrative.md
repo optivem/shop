@@ -39,6 +39,14 @@ title: Check Out
 - 8b. Place Order rejects every cart line (for example the coupon doesn't exist):
     - No order is placed. The system keeps the customer on the checkout with the cart unchanged and tells them, per SKU, why it was rejected. Resume at step 4.
 
+## Dependencies
+
+What this use case's acceptance tests run to set a scenario up (Given) and to check its outcome (Then) ([how these are derived](../README.md#dependencies)).
+
+- **Use cases (Given):** [UC-013 Create Customer](../UC-013-create-customer/use-case-narrative.md) (a new customer with no saved address), [UC-014 Create Admin](../UC-014-create-admin/use-case-narrative.md), [UC-004 Publish Coupon](../UC-004-publish-coupon/use-case-narrative.md), [UC-010 Manage Profile](../UC-010-manage-profile/use-case-narrative.md) (the saved shipping address)
+- **Use cases (Then):** [UC-002 View Order](../UC-002-view-order/use-case-narrative.md) (each order the checkout placed), [UC-010 Manage Profile](../UC-010-manage-profile/use-case-narrative.md) (the profile after checkout), [UC-005 Browse Coupons](../UC-005-browse-coupons/use-case-narrative.md) (the coupon's usage count)
+- **External systems (stubbed):** ERP, Tax (the stub's own US, DE and GB rates)
+
 ## Acceptance criteria
 
 See [acceptance-criteria.md](acceptance-criteria.md).
