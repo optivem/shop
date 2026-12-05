@@ -4,7 +4,7 @@
 # Per-suite fields:
 #   - id, name: how the user / CI selects and labels this run
 #   - command: the language-native test-runner invocation (gradle / dotnet /
-#     npx playwright) that runs the suite
+#     npx --no-install playwright) that runs the suite
 #   - env (optional): env vars added to the suite's process (CHANNEL,
 #     EXTERNAL_SYSTEM_MODE, etc.) — the runner injects these on top of the
 #     ambient environment
@@ -48,7 +48,7 @@ setupCommands:
   - name: Install Dependencies
     command: npm ci --fetch-retries=5 --fetch-retry-mintimeout=20000 --fetch-retry-maxtimeout=120000
   - name: Install Playwright Browsers
-    command: npx playwright install chromium
+    command: npx --no-install playwright install chromium
 testFilter: --grep '<test>'
 suiteGroups:
   acceptance: [acceptance-parallel-api, acceptance-isolated-api, acceptance-parallel-ui, acceptance-isolated-ui]
@@ -57,7 +57,7 @@ suiteGroups:
 suites:
   - id: smoke-stub
     name: latest - Smoke (stub)
-    command: npx playwright test --project=smoke-test tests/latest/smoke
+    command: npx --no-install playwright test --project=smoke-test tests/latest/smoke
     env:
       EXTERNAL_SYSTEM_MODE: stub
       PLAYWRIGHT_JUNIT_OUTPUT_NAME: smoke-stub.xml
@@ -66,7 +66,7 @@ suites:
     sampleTest: shouldBeAbleToGoToMyShop
   - id: smoke-real
     name: latest - Smoke (real)
-    command: npx playwright test --project=smoke-test tests/latest/smoke
+    command: npx --no-install playwright test --project=smoke-test tests/latest/smoke
     env:
       EXTERNAL_SYSTEM_MODE: real
       PLAYWRIGHT_JUNIT_OUTPUT_NAME: smoke-real.xml
@@ -75,7 +75,7 @@ suites:
     sampleTest: shouldBeAbleToGoToMyShop
   - id: acceptance-parallel-api
     name: latest - Acceptance Parallel (stub) - API
-    command: npx playwright test --pass-with-no-tests --project=acceptance-test --grep-invert '@isolated' tests/latest/acceptance
+    command: npx --no-install playwright test --pass-with-no-tests --project=acceptance-test --grep-invert '@isolated' tests/latest/acceptance
     env:
       CHANNEL: API
       EXTERNAL_SYSTEM_MODE: stub
@@ -87,7 +87,7 @@ suites:
     sampleTest: shouldBeAbleToBrowseCoupons
   - id: acceptance-parallel-ui
     name: latest - Acceptance Parallel (stub) - UI
-    command: npx playwright test --pass-with-no-tests --project=acceptance-test --grep-invert '@isolated' tests/latest/acceptance
+    command: npx --no-install playwright test --pass-with-no-tests --project=acceptance-test --grep-invert '@isolated' tests/latest/acceptance
     env:
       CHANNEL: UI
       CHANNEL_MODE: static
@@ -100,7 +100,7 @@ suites:
     sampleTest: shouldBeAbleToBrowseCoupons
   - id: acceptance-isolated-api
     name: latest - Acceptance Isolated (stub) - API
-    command: npx playwright test --pass-with-no-tests --project=acceptance-test --workers=1 --grep '@isolated' tests/latest/acceptance
+    command: npx --no-install playwright test --pass-with-no-tests --project=acceptance-test --workers=1 --grep '@isolated' tests/latest/acceptance
     env:
       CHANNEL: API
       EXTERNAL_SYSTEM_MODE: stub
@@ -112,7 +112,7 @@ suites:
     sampleTest: shouldBeAbleToCancelOrder
   - id: acceptance-isolated-ui
     name: latest - Acceptance Isolated (stub) - UI
-    command: npx playwright test --pass-with-no-tests --project=acceptance-test --workers=1 --grep '@isolated' tests/latest/acceptance
+    command: npx --no-install playwright test --pass-with-no-tests --project=acceptance-test --workers=1 --grep '@isolated' tests/latest/acceptance
     env:
       CHANNEL: UI
       CHANNEL_MODE: static
@@ -125,7 +125,7 @@ suites:
     sampleTest: shouldBeAbleToCancelOrder
   - id: contract-stub
     name: latest - Contract (stub)
-    command: npx playwright test --pass-with-no-tests --project=external-system-contract-test --workers=1 --grep-invert '@isolated' 'tests/latest/contract/.*-stub-.*\.spec\.ts'
+    command: npx --no-install playwright test --pass-with-no-tests --project=external-system-contract-test --workers=1 --grep-invert '@isolated' 'tests/latest/contract/.*-stub-.*\.spec\.ts'
     env:
       EXTERNAL_SYSTEM_MODE: stub
       PLAYWRIGHT_JSON_OUTPUT_NAME: playwright-report/results.json
@@ -136,7 +136,7 @@ suites:
     sampleTest: shouldBeAbleToGetTime
   - id: contract-stub-isolated
     name: latest - Contract Isolated (stub)
-    command: npx playwright test --pass-with-no-tests --project=external-system-contract-test --workers=1 --grep '@isolated' 'tests/latest/contract/.*-stub-.*\.spec\.ts'
+    command: npx --no-install playwright test --pass-with-no-tests --project=external-system-contract-test --workers=1 --grep '@isolated' 'tests/latest/contract/.*-stub-.*\.spec\.ts'
     env:
       EXTERNAL_SYSTEM_MODE: stub
       PLAYWRIGHT_JSON_OUTPUT_NAME: playwright-report/results.json
@@ -147,7 +147,7 @@ suites:
     sampleTest: shouldBeAbleToGetConfiguredTime
   - id: contract-real
     name: latest - Contract (real)
-    command: npx playwright test --pass-with-no-tests --project=external-system-contract-test --workers=1 'tests/latest/contract/.*-real-.*\.spec\.ts'
+    command: npx --no-install playwright test --pass-with-no-tests --project=external-system-contract-test --workers=1 'tests/latest/contract/.*-real-.*\.spec\.ts'
     env:
       EXTERNAL_SYSTEM_MODE: real
       PLAYWRIGHT_JSON_OUTPUT_NAME: playwright-report/results.json
@@ -158,7 +158,7 @@ suites:
     sampleTest: shouldBeAbleToGetTime
   - id: e2e-api
     name: latest - E2E (real) - API
-    command: npx playwright test --project=e2e-test tests/latest/e2e
+    command: npx --no-install playwright test --project=e2e-test tests/latest/e2e
     env:
       CHANNEL: API
       PLAYWRIGHT_JUNIT_OUTPUT_NAME: e2e-api.xml
@@ -167,7 +167,7 @@ suites:
     sampleTest: shouldPlaceOrder
   - id: e2e-ui
     name: latest - E2E (real) - UI
-    command: npx playwright test --project=e2e-test tests/latest/e2e
+    command: npx --no-install playwright test --project=e2e-test tests/latest/e2e
     env:
       CHANNEL: UI
       CHANNEL_MODE: static
