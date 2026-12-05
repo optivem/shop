@@ -203,7 +203,6 @@ suites:
     command: npx --no-install playwright test --project=acceptance-test --grep-invert '@isolated' tests/legacy/mod10/acceptance
     env:
       CHANNEL: API
-      EXTERNAL_SYSTEM_MODE: stub
       PLAYWRIGHT_JSON_OUTPUT_NAME: playwright-report/mod10-acceptance-api.json
     path: .
     testReportPath: playwright-report/index.html
@@ -215,7 +214,6 @@ suites:
     env:
       CHANNEL: UI
       CHANNEL_MODE: static
-      EXTERNAL_SYSTEM_MODE: stub
       PLAYWRIGHT_JSON_OUTPUT_NAME: playwright-report/mod10-acceptance-ui.json
     path: .
     testReportPath: playwright-report/index.html
@@ -226,7 +224,6 @@ suites:
     command: npx --no-install playwright test --project=acceptance-test --workers=1 --grep '@isolated' tests/legacy/mod10/acceptance
     env:
       CHANNEL: API
-      EXTERNAL_SYSTEM_MODE: stub
       PLAYWRIGHT_JSON_OUTPUT_NAME: playwright-report/mod10-acceptance-isolated-api.json
     path: .
     testReportPath: playwright-report/index.html
@@ -238,7 +235,6 @@ suites:
     env:
       CHANNEL: UI
       CHANNEL_MODE: static
-      EXTERNAL_SYSTEM_MODE: stub
       PLAYWRIGHT_JSON_OUTPUT_NAME: playwright-report/mod10-acceptance-isolated-ui.json
     path: .
     testReportPath: playwright-report/index.html

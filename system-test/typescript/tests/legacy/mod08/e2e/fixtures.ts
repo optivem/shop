@@ -1,8 +1,8 @@
 import { bindChannels } from '@optivem/optivem-testing';
 import { bindTestEach } from '../../../../src/testkit/fixtures/bindTestEach.js';
-import { withApp } from '../../../../src/testkit/fixtures/withApp.js';
+import { withAppAt } from '../../../../src/testkit/fixtures/withApp.js';
 
-const _test = withApp();
+const _test = withAppAt('e2e');
 const test = Object.assign(_test, { each: bindTestEach(_test) });
 const { forChannels } = bindChannels(test);
 export { test, forChannels };

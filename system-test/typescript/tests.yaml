@@ -88,7 +88,6 @@ suites:
     command: npx --no-install playwright test --pass-with-no-tests --project=acceptance-test --grep-invert '@isolated' tests/latest/acceptance
     env:
       CHANNEL: API
-      EXTERNAL_SYSTEM_MODE: stub
       PLAYWRIGHT_JSON_OUTPUT_NAME: playwright-report/parallel-api.json
       PLAYWRIGHT_JUNIT_OUTPUT_NAME: acceptance-parallel-api.xml
     path: .
@@ -101,7 +100,6 @@ suites:
     env:
       CHANNEL: UI
       CHANNEL_MODE: static
-      EXTERNAL_SYSTEM_MODE: stub
       PLAYWRIGHT_JSON_OUTPUT_NAME: playwright-report/parallel-ui.json
       PLAYWRIGHT_JUNIT_OUTPUT_NAME: acceptance-parallel-ui.xml
     path: .
@@ -113,7 +111,6 @@ suites:
     command: npx --no-install playwright test --pass-with-no-tests --project=acceptance-test --workers=1 --grep '@isolated' tests/latest/acceptance
     env:
       CHANNEL: API
-      EXTERNAL_SYSTEM_MODE: stub
       PLAYWRIGHT_JSON_OUTPUT_NAME: playwright-report/isolated-api.json
       PLAYWRIGHT_JUNIT_OUTPUT_NAME: acceptance-isolated-api.xml
     path: .
@@ -126,7 +123,6 @@ suites:
     env:
       CHANNEL: UI
       CHANNEL_MODE: static
-      EXTERNAL_SYSTEM_MODE: stub
       PLAYWRIGHT_JSON_OUTPUT_NAME: playwright-report/isolated-ui.json
       PLAYWRIGHT_JUNIT_OUTPUT_NAME: acceptance-isolated-ui.xml
     path: .

@@ -27,3 +27,16 @@ export function channelModeFromEnv(): ChannelMode {
 export function externalSystemModeFromEnv(defaultValue: ExternalSystemMode = 'real'): ExternalSystemMode {
     return envChoice<ExternalSystemMode>('EXTERNAL_SYSTEM_MODE', ['real', 'stub'], defaultValue, (value) => value.toLowerCase());
 }
+
+// For a test level whose mode is fixed in code (acceptance: stub, e2e: real): an unset EXTERNAL_SYSTEM_MODE
+// is fine, a matching one is redundant, and a conflicting one fails fast rather than being silently ignored.
+export function requireExternalSystemMode(required: ExternalSystemMode, usedBy: string): ExternalSystemMode {
+    const mode = externalSystemModeFromEnv(required);
+    if (mode !== required) {
+        throw new Error(
+            `EXTERNAL_SYSTEM_MODE='${process.env.EXTERNAL_SYSTEM_MODE}' conflicts with ${usedBy}, which always run in ${required} mode: ` +
+                `remove EXTERNAL_SYSTEM_MODE or set it to '${required}'`,
+        );
+    }
+    return mode;
+}
