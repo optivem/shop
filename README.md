@@ -30,15 +30,15 @@ A Claude Code cloud session (claude.ai/code) runs in a container whose network i
 | TypeScript | Yes | Nothing. The image ships Node 22, and npm is an allowed package registry, so `npm ci && npm run typecheck` works. |
 | .NET | No | The image has no .NET SDK, and the SDK download host is not a package registry. Allow it, then install the SDK (below). NuGet restores need no extra host. |
 
-**.NET setup**: in the environment's settings (claude.ai/code, the environment's network access), add the allowed hosts `dot.net` and `builds.dotnet.microsoft.com`. Then add this to the environment's setup script, so every new session gets the SDK:
+**.NET setup**: in the environment's settings (claude.ai/code, the environment's network access), add the allowed hosts `dot.net` and `builds.dotnet.microsoft.com`. Then add this line to the environment's setup script, so every new session gets the SDK:
 
 ```bash
-curl -sSL -o /tmp/dotnet-install.sh https://dot.net/v1/dotnet-install.sh
-bash /tmp/dotnet-install.sh --channel 11.0 --install-dir "$HOME/.dotnet"
-ln -sf "$HOME/.dotnet/dotnet" /usr/local/bin/dotnet
+curl -fsSL https://dot.net/v1/dotnet-install.sh | bash -s -- --channel 11.0 --install-dir /usr/local/dotnet && ln -sf /usr/local/dotnet/dotnet /usr/local/bin/dotnet || true
 ```
 
-**All languages**: a cloud session has no Docker daemon, so `gh optivem system start` and the system tests (`./test-all.sh`, `system-test run --sample`) can't run there. Cloud sessions can compile and run unit tests; the system tests run locally or in CI.
+**System tests (all languages)**: the image ships Docker, but its daemon isn't running at start; run `dockerd > /tmp/dockerd.log 2>&1 &` once per session. Docker Hub images pull out of the box. Keycloak's image comes from quay.io, so also allow `quay.io`, `cdn01.quay.io`, `cdn02.quay.io` and `cdn03.quay.io`; without them the stack can't start and the system tests (`./test-all.sh`, `system-test run --sample`) run only locally or in CI. The `gh optivem` extension isn't preinstalled either.
+
+The full environment then looks like this: allowed hosts `dot.net`, `builds.dotnet.microsoft.com`, `quay.io`, `cdn01.quay.io`, `cdn02.quay.io`, `cdn03.quay.io` (package registries stay allowed), and the setup script ends with the .NET line above.
 
 ## Test Users
 
