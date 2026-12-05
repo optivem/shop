@@ -1,8 +1,14 @@
 import { test, forChannels, ChannelType } from './base/fixtures.js';
 import { criteria } from '../../commons/criteria.js';
 import { ErrorMessages } from '../../commons/constants/error-messages.js';
-import { DELL_XPS, HP_15, LOGI_MX3S, givenTheCatalog } from './base/browse-catalog-background.js';
-import { ANA_NOVAK_BERLIN, JANE_BROWN_LONDON, MARIE_DUPONT_PARIS, givenTheCatalogAndSavedAddress } from './base/check-out-background.js';
+import { DELL_XPS, HP_15, LOGI_MX3S } from './base/browse-catalog-background.js';
+import {
+    ANA_NOVAK_BERLIN,
+    JANE_BROWN_LONDON,
+    MARIE_DUPONT_PARIS,
+    givenTheCatalogAndSavedAddress,
+    givenTheCatalogAndTaxRates,
+} from './base/check-out-background.js';
 
 // Isolated: stages the shared ERP stub's product list and saves the shared test customer's profile.
 // The cart lives in the browser and only the UI checks it out; there is no checkout API.
@@ -28,7 +34,7 @@ test.describe('@isolated', () => {
 
     forChannels(ChannelType.UI)(() => {
         test('shouldAskAnAnonymousVisitorToSignInBeforeCheckout', criteria('UC-009.7'), async ({ scenario }) => {
-            await givenTheCatalog(scenario)
+            await givenTheCatalogAndTaxRates(scenario)
                 .and()
                 .notLoggedIn()
                 .when()
@@ -41,7 +47,7 @@ test.describe('@isolated', () => {
         });
 
         test('shouldReturnToTheCheckoutWithTheCartUnchangedAfterSignIn', criteria('UC-009.7'), async ({ scenario }) => {
-            await givenTheCatalog(scenario)
+            await givenTheCatalogAndTaxRates(scenario)
                 .and()
                 .notLoggedIn()
                 .when()
@@ -59,7 +65,7 @@ test.describe('@isolated', () => {
         });
 
         test('adminShouldNotBeAbleToCheckOut', criteria('UC-009.8'), async ({ scenario }) => {
-            await givenTheCatalog(scenario)
+            await givenTheCatalogAndTaxRates(scenario)
                 .and()
                 .loggedInAsAdmin()
                 .when()
@@ -70,7 +76,7 @@ test.describe('@isolated', () => {
         });
 
         test('shouldSendTheCustomerToTheCartWhenTheCartIsEmpty', criteria('UC-009.9'), async ({ scenario }) => {
-            await givenTheCatalog(scenario)
+            await givenTheCatalogAndTaxRates(scenario)
                 .and()
                 .loggedInAsCustomer()
                 .when()
@@ -83,7 +89,7 @@ test.describe('@isolated', () => {
         });
 
         test('shouldOpenTheAddressFormOnAFirstOrder', criteria('UC-009.10'), async ({ scenario }) => {
-            await givenTheCatalog(scenario)
+            await givenTheCatalogAndTaxRates(scenario)
                 .and()
                 .newCustomer()
                 .withFirstName('Ana')
@@ -103,7 +109,7 @@ test.describe('@isolated', () => {
 
         test('shouldSaveTheAddressToTheProfileWhenSaveAsDefaultIsTicked', criteria('UC-009.10'), async ({ scenario }) => {
             const address = ANA_NOVAK_BERLIN;
-            await givenTheCatalog(scenario)
+            await givenTheCatalogAndTaxRates(scenario)
                 .and()
                 .newCustomer()
                 .and()
@@ -129,7 +135,7 @@ test.describe('@isolated', () => {
 
         test('shouldNotSaveTheAddressWhenSaveAsDefaultIsUnticked', criteria('UC-009.10'), async ({ scenario }) => {
             const address = ANA_NOVAK_BERLIN;
-            await givenTheCatalog(scenario)
+            await givenTheCatalogAndTaxRates(scenario)
                 .and()
                 .newCustomer()
                 .and()

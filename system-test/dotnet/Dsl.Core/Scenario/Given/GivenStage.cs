@@ -86,6 +86,7 @@ namespace Dsl.Core.Scenario.Given
 
         public GivenClock Clock()
         {
+            _defaults.MarkClock();
             _clock = new GivenClock(this);
             return _clock;
         }

@@ -119,6 +119,7 @@ public class ManageProfilePositiveIsolatedTest : BaseAcceptanceTest
     {
         await Scenario(channel)
             .Given().Profile().WithCountry("GB").SavedByCustomer()
+            .And().Country().WithLiteralCode("GB").WithTaxRate("0.20")
             .And().LoggedInAsCustomer()
             .When().PlaceOrder().WithPrefilledCountry()
             .Then().ShouldSucceed()

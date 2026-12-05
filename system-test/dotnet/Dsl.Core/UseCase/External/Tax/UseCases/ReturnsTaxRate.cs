@@ -11,6 +11,7 @@ public class ReturnsTaxRate : BaseTaxUseCase<VoidValue, VoidVerification>
 {
     private string? countryAlias;
     private string? taxRate;
+    private bool literal;
 
     public ReturnsTaxRate(ITaxDriver driver, UseCaseContext context)
         : base(driver, context)
@@ -20,6 +21,15 @@ public class ReturnsTaxRate : BaseTaxUseCase<VoidValue, VoidVerification>
     public ReturnsTaxRate Country(string? countryAlias)
     {
         this.countryAlias = countryAlias;
+        literal = false;
+        return this;
+    }
+
+    /// <summary>A country code used as it is, never resolved as an alias (e.g. checkout's US, DE or GB).</summary>
+    public ReturnsTaxRate LiteralCountry(string? country)
+    {
+        countryAlias = country;
+        literal = true;
         return this;
     }
 
@@ -36,7 +46,7 @@ public class ReturnsTaxRate : BaseTaxUseCase<VoidValue, VoidVerification>
 
     public override async Task<TaxUseCaseResult<VoidValue, VoidVerification>> Execute()
     {
-        var country = _context.GetParamValueOrLiteral(countryAlias);
+        var country = literal ? countryAlias : _context.GetParamValueOrLiteral(countryAlias);
 
         var request = new ReturnsTaxRateRequest
         {

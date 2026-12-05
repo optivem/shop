@@ -1,11 +1,12 @@
 package com.mycompany.myshop.systemtest.latest.acceptance.base;
 
 import com.mycompany.myshop.testkit.dsl.port.given.GivenStage;
+import com.mycompany.myshop.testkit.dsl.port.given.steps.GivenCountry;
 
 /**
  * UC-009's Background: the same ERP product list as UC-006's, and the countries' tax rates US 0.00, DE 0.19 and
- * GB 0.20. Checkout offers only those real country codes (no aliases), so their rates are the tax stub's own
- * mappings for US, DE and GB rather than staged per scenario.
+ * GB 0.20. Checkout offers only those real country codes (no aliases), so their rates are staged under the literal
+ * codes; that is one more reason these tests are isolated.
  */
 public abstract class BaseCheckOutTest extends BaseManageCartTest {
     protected static final Address ANA_NOVAK_BERLIN = new Address("Ana", "Novak", "Main St 1", "10115", "Berlin", "DE");
@@ -13,9 +14,17 @@ public abstract class BaseCheckOutTest extends BaseManageCartTest {
     protected static final Address JANE_BROWN_LONDON = new Address("Jane", "Brown", "1 High St", "SW1A 1AA", "London", "GB");
     protected static final Address MARIE_DUPONT_PARIS = new Address("Marie", "Dupont", "1 Rue de Rivoli", "75001", "Paris", "FR");
 
-    /** Given the catalog, the user is logged in as a customer whose saved shipping address is this one. */
-    protected GivenStage givenTheCatalogAndSavedAddress(Address address) {
+    /** UC-009's Background: the catalog, and the tax rates of the countries checkout offers. */
+    protected GivenCountry givenTheCatalogAndTaxRates() {
         return givenTheCatalog()
+                .and().country().withLiteralCode("US").withTaxRate("0.00")
+                .and().country().withLiteralCode("DE").withTaxRate("0.19")
+                .and().country().withLiteralCode("GB").withTaxRate("0.20");
+    }
+
+    /** Given the background, the user is logged in as a customer whose saved shipping address is this one. */
+    protected GivenStage givenTheCatalogAndSavedAddress(Address address) {
+        return givenTheCatalogAndTaxRates()
                 .and().profile()
                     .withFirstName(address.firstName())
                     .withLastName(address.lastName())

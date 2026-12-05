@@ -43,6 +43,8 @@ public final class ScenarioDefaults {
     public static final String DEFAULT_USAGE_LIMIT = "1000";
 
     // Clock defaults
+    /** The time the clock gives a scenario that doesn't set it (a given clock without a time is DEFAULT_TIME). */
+    public static final String DEFAULT_NOW = "2024-01-15T10:30:00Z";
     public static final String DEFAULT_TIME = "2025-12-24T10:00:00Z";
     public static final String WEEKDAY_TIME = "2026-01-15T10:30:00Z";
     public static final String WEEKEND_TIME = "2026-01-17T10:30:00Z";

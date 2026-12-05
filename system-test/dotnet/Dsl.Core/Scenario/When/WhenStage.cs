@@ -56,6 +56,7 @@ namespace Dsl.Core.Scenario.When
             }
 
             await _defaults.EnsureAsync(whenStepRuns: false);
+            await _defaults.EnsureClockAsync();
         }
 
         public PlaceOrder PlaceOrder()

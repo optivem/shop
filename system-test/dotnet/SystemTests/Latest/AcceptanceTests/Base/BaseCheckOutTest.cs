@@ -1,11 +1,12 @@
 using Dsl.Port.Given;
+using Dsl.Port.Given.Steps;
 
 namespace SystemTests.Latest.AcceptanceTests.Base;
 
 /// <summary>
 /// UC-009's Background: the same ERP product list as UC-006's, and the countries' tax rates US 0.00, DE 0.19 and
-/// GB 0.20. Checkout offers only those real country codes (no aliases), so their rates are the tax stub's own
-/// mappings for US, DE and GB rather than staged per scenario.
+/// GB 0.20. Checkout offers only those real country codes (no aliases), so their rates are staged under the literal
+/// codes; that is one more reason these tests are isolated.
 /// </summary>
 public abstract class BaseCheckOutTest : BaseManageCartTest
 {
@@ -14,9 +15,16 @@ public abstract class BaseCheckOutTest : BaseManageCartTest
     protected static readonly Address JaneBrownLondon = new("Jane", "Brown", "1 High St", "SW1A 1AA", "London", "GB");
     protected static readonly Address MarieDupontParis = new("Marie", "Dupont", "1 Rue de Rivoli", "75001", "Paris", "FR");
 
-    /// <summary>Given the catalog, the user is logged in as a customer whose saved shipping address is this one.</summary>
-    protected IGivenStage GivenTheCatalogAndSavedAddress(Channel channel, Address address)
+    /// <summary>UC-009's Background: the catalog, and the tax rates of the countries checkout offers.</summary>
+    protected IGivenCountry GivenTheCatalogAndTaxRates(Channel channel)
         => GivenTheCatalog(channel)
+            .And().Country().WithLiteralCode("US").WithTaxRate("0.00")
+            .And().Country().WithLiteralCode("DE").WithTaxRate("0.19")
+            .And().Country().WithLiteralCode("GB").WithTaxRate("0.20");
+
+    /// <summary>Given the background, the user is logged in as a customer whose saved shipping address is this one.</summary>
+    protected IGivenStage GivenTheCatalogAndSavedAddress(Channel channel, Address address)
+        => GivenTheCatalogAndTaxRates(channel)
             .And().Profile()
             .WithFirstName(address.FirstName)
             .WithLastName(address.LastName)

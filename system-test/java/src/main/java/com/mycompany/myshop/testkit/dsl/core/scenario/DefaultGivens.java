@@ -15,6 +15,7 @@ public class DefaultGivens {
     private boolean hasPromotion;
     private boolean hasCoupon;
     private boolean hasOrder;
+    private boolean hasClock;
 
     public DefaultGivens(UseCaseDsl app) {
         this.app = app;
@@ -40,8 +41,30 @@ public class DefaultGivens {
         hasOrder = true;
     }
 
+    public void markClock() {
+        hasClock = true;
+    }
+
+    /**
+     * Creates the default clock, which the system reads "now" from when it places or cancels an order or publishes
+     * a coupon: every When step and every given order or coupon needs it, as the clock stub has no time of its own.
+     */
+    public void ensureClock() {
+        if (!hasClock) {
+            app.clock().returnsTime()
+                    .time(DEFAULT_NOW)
+                    .execute()
+                    .shouldSucceed();
+            hasClock = true;
+        }
+    }
+
     /** Creates the missing defaults that something depends on: orders, or a When step that acts. */
     public void ensure(boolean whenStepRuns) {
+        if (whenStepRuns || hasOrder || hasCoupon) {
+            ensureClock();
+        }
+
         if (whenStepRuns && !hasPromotion) {
             app.erp().returnsPromotion()
                     .withActive(DEFAULT_PROMOTION_ACTIVE)

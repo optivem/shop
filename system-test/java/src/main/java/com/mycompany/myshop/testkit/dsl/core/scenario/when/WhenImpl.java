@@ -57,6 +57,7 @@ public class WhenImpl implements WhenStage {
     /** Profile steps don't touch the ERP or tax service, so only the givens' own dependents are created. */
     private void ensureDefaultsForProfile() {
         defaults.ensure(false);
+        defaults.ensureClock();
     }
 
     public WhenPlaceOrderImpl placeOrder() {
@@ -112,24 +113,28 @@ public class WhenImpl implements WhenStage {
     /** The catalog lists only the products the scenario staged, so no default product or tax rate is created. */
     public WhenBrowseCatalogImpl browseCatalog() {
         defaults.ensure(false);
+        defaults.ensureClock();
         return new WhenBrowseCatalogImpl(app, scenario);
     }
 
     /** The product page shows only the products the scenario staged, so no default product or tax rate is created. */
     public WhenViewProductImpl viewProduct() {
         defaults.ensure(false);
+        defaults.ensureClock();
         return new WhenViewProductImpl(app, scenario);
     }
 
     /** The cart shows only the products the scenario staged, so no default product or tax rate is created. */
     public WhenManageCartImpl manageCart() {
         defaults.ensure(false);
+        defaults.ensureClock();
         return new WhenManageCartImpl(app, scenario, stagedProducts);
     }
 
     /** The checkout shows only the products the scenario staged, so no default product or tax rate is created. */
     public WhenCheckOutImpl checkOut() {
         defaults.ensure(false);
+        defaults.ensureClock();
         return new WhenCheckOutImpl(app, scenario, stagedProducts);
     }
 

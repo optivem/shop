@@ -28,7 +28,7 @@ class CheckOutNegativeIsolatedTest extends BaseCheckOutTest {
     @TestTemplate
     @Channel(ChannelType.UI)
     void shouldAskAnAnonymousVisitorToSignInBeforeCheckout() {
-        givenTheCatalog()
+        givenTheCatalogAndTaxRates()
                 .and().notLoggedIn()
                 .when().checkOut()
                     .withCartContaining(HP_15, 1)
@@ -41,7 +41,7 @@ class CheckOutNegativeIsolatedTest extends BaseCheckOutTest {
     @TestTemplate
     @Channel(ChannelType.UI)
     void shouldReturnToTheCheckoutWithTheCartUnchangedAfterSignIn() {
-        givenTheCatalog()
+        givenTheCatalogAndTaxRates()
                 .and().notLoggedIn()
                 .when().checkOut()
                     .withCartContaining(HP_15, 2)
@@ -59,7 +59,7 @@ class CheckOutNegativeIsolatedTest extends BaseCheckOutTest {
     @TestTemplate
     @Channel(ChannelType.UI)
     void adminShouldNotBeAbleToCheckOut() {
-        givenTheCatalog()
+        givenTheCatalogAndTaxRates()
                 .and().loggedInAsAdmin()
                 .when().checkOut()
                 .then().shouldFail()
@@ -70,7 +70,7 @@ class CheckOutNegativeIsolatedTest extends BaseCheckOutTest {
     @TestTemplate
     @Channel(ChannelType.UI)
     void shouldSendTheCustomerToTheCartWhenTheCartIsEmpty() {
-        givenTheCatalog()
+        givenTheCatalogAndTaxRates()
                 .and().loggedInAsCustomer()
                 .when().checkOut()
                 .then().shouldSucceed()
@@ -83,7 +83,7 @@ class CheckOutNegativeIsolatedTest extends BaseCheckOutTest {
     @TestTemplate
     @Channel(ChannelType.UI)
     void shouldOpenTheAddressFormOnAFirstOrder() {
-        givenTheCatalog()
+        givenTheCatalogAndTaxRates()
                 .and().newCustomer()
                     .withFirstName("Ana")
                     .withLastName("Novak")
@@ -102,7 +102,7 @@ class CheckOutNegativeIsolatedTest extends BaseCheckOutTest {
     @Channel(ChannelType.UI)
     void shouldSaveTheAddressToTheProfileWhenSaveAsDefaultIsTicked() {
         var address = ANA_NOVAK_BERLIN;
-        givenTheCatalog()
+        givenTheCatalogAndTaxRates()
                 .and().newCustomer()
                 .and().loggedInAsCustomer()
                 .when().checkOut()
@@ -127,7 +127,7 @@ class CheckOutNegativeIsolatedTest extends BaseCheckOutTest {
     @Channel(ChannelType.UI)
     void shouldNotSaveTheAddressWhenSaveAsDefaultIsUnticked() {
         var address = ANA_NOVAK_BERLIN;
-        givenTheCatalog()
+        givenTheCatalogAndTaxRates()
                 .and().newCustomer()
                 .and().loggedInAsCustomer()
                 .when().checkOut()

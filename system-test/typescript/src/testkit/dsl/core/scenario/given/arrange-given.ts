@@ -32,12 +32,10 @@ export async function arrangeGiven(
   // Profile actions never touch the ERP or tax service: without given orders, only what was declared is staged.
   const declaredOnly = options.declaredOnly === true && ctx.orderConfigs.length === 0;
 
-  if (ctx.clockConfig) {
-    await app.clockDriver.returnsTime({ time: ctx.clockConfig.time });
-  }
+  await app.clockDriver.returnsTime({ time: DefaultGivens.clockFor(ctx).time });
 
   for (const countryConfig of declaredOnly ? ctx.countryConfigs : DefaultGivens.countriesFor(ctx)) {
-    const country = useCaseContext.getParamValueOrLiteral(countryConfig.country);
+    const country = countryConfig.literal ? countryConfig.country : useCaseContext.getParamValueOrLiteral(countryConfig.country);
     await app.taxDriver.returnsTaxRate({ country, taxRate: countryConfig.taxRate });
   }
 

@@ -37,6 +37,7 @@ public class CreateCustomerPositiveTest : BaseAcceptanceTest
             .Given().NewCustomer()
             .WithCountry("GB")
             .SignedUpThroughTheShop()
+            .And().Country().WithLiteralCode("GB").WithTaxRate("0.20")
             .And().LoggedInAsCustomer()
             .When().PlaceOrder().WithPrefilledCountry()
             .Then().ShouldSucceed()

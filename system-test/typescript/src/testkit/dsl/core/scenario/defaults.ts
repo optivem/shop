@@ -7,6 +7,8 @@ export const DEFAULTS = {
   UNIT_PRICE: '20.00',
   ORDER_NUMBER: 'DEFAULT-ORDER',
   ORDER_STATUS: OrderStatus.PLACED,
+  /** The time the clock gives a scenario that doesn't set it (a given clock without a time is CLOCK_TIME). */
+  NOW: '2024-01-15T10:30:00Z',
   CLOCK_TIME: '2025-12-24T10:00:00Z',
   WEEKDAY_TIME: '2026-01-15T10:30:00Z',
   WEEKEND_TIME: '2026-01-17T10:30:00Z',

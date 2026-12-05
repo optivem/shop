@@ -84,6 +84,7 @@ public class GivenImpl implements GivenStage {
     }
 
     public GivenClockImpl clock() {
+        defaults.markClock();
         clock = new GivenClockImpl(this);
         return clock;
     }

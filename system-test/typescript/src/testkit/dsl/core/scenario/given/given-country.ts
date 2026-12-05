@@ -13,6 +13,13 @@ export class GivenCountry implements IGivenCountry {
 
   withCode(country: string): this {
     this.config.country = country;
+    this.config.literal = false;
+    return this;
+  }
+
+  withLiteralCode(country: string): this {
+    this.config.country = country;
+    this.config.literal = true;
     return this;
   }
 

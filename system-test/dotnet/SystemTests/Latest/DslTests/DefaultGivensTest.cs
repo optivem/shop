@@ -3,6 +3,8 @@ using Common;
 using Driver.Port;
 using Driver.Port.Dtos;
 using Driver.Port.Dtos.Error;
+using Driver.Port.External.Clock;
+using Driver.Port.External.Clock.Dtos;
 using Driver.Port.External.Erp;
 using Driver.Port.External.Erp.Dtos;
 using Driver.Port.External.Erp.Dtos.Error;
@@ -10,6 +12,7 @@ using Driver.Port.External.Tax;
 using Driver.Port.External.Tax.Dtos;
 using Driver.Port.External.Tax.Dtos.Error;
 using Dsl.Core;
+using Dsl.Core.External.Clock;
 using Dsl.Core.External.Erp;
 using Dsl.Core.External.Tax;
 using Dsl.Core.Scenario;
@@ -28,17 +31,33 @@ public class DefaultGivensTest
     {
         var erp = new RecordingErpDriver();
         var tax = new RecordingTaxDriver();
-        await using var app = CreateApp(erp, tax, new FakeMyShopDriver());
+        var clock = new RecordingClockDriver();
+        await using var app = CreateApp(erp, tax, clock, new FakeMyShopDriver());
 
         await new ScenarioDsl(channel, app)
             .Given().Order()
             .When().PlaceOrder().WithOrderNumber("WHEN-ORDER")
             .Then().ShouldSucceed();
 
-        Assert.Equal((1, 1), (erp.ProductCalls.Count, tax.TaxRateCalls.Count));
+        Assert.Equal((1, 1, 1), (erp.ProductCalls.Count, tax.TaxRateCalls.Count, clock.TimeCalls.Count));
     }
 
-    private static UseCaseDsl CreateApp(IErpDriver erp, ITaxDriver tax, IMyShopDriver shop)
+    [Theory]
+    [ChannelData(ChannelType.API)]
+    public async Task DeclaredClockShouldReplaceTheDefaultClock(Channel channel)
+    {
+        var clock = new RecordingClockDriver();
+        await using var app = CreateApp(new RecordingErpDriver(), new RecordingTaxDriver(), clock, new FakeMyShopDriver());
+
+        await new ScenarioDsl(channel, app)
+            .Given().Clock().WithTime("2024-01-02T09:00:00Z")
+            .When().PlaceOrder()
+            .Then().ShouldSucceed();
+
+        Assert.Equal("2024-01-02T09:00:00Z", Assert.Single(clock.TimeCalls).Time);
+    }
+
+    private static UseCaseDsl CreateApp(IErpDriver erp, ITaxDriver tax, IClockDriver clock, IMyShopDriver shop)
     {
         var configuration = new Configuration("http://ui", "http://api", "http://erp", "http://tax", "http://clock",
             null, ExternalSystemMode.Stub, ChannelMode.Static);
@@ -47,6 +66,7 @@ public class DefaultGivensTest
         var context = (UseCaseContext)Field("_context").GetValue(app)!;
         Field("_erp").SetValue(app, new ErpDsl(erp, context));
         Field("_tax").SetValue(app, new TaxDsl(tax, context));
+        Field("_clock").SetValue(app, new ClockDsl(clock, context));
 
         var shops = (Dictionary<string, MyShopDsl>)Field("_shops").GetValue(app)!;
         shops["API"] = MyShopDsl.CreateAsync(shop, context).Result;
@@ -113,6 +133,28 @@ public class DefaultGivensTest
 
         private static Task<Result<VoidValue, TaxErrorResponse>> Ok() =>
             Task.FromResult(Result<VoidValue, TaxErrorResponse>.Success(VoidValue.Empty));
+
+        public void Dispose() { }
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+    }
+
+    private sealed class RecordingClockDriver : IClockDriver
+    {
+        public List<ReturnsTimeRequest> TimeCalls { get; } = new();
+
+        public Task<Result<VoidValue, ClockErrorResponse>> GoToClockAsync() => Ok();
+
+        public Task<Result<GetTimeResponse, ClockErrorResponse>> GetTimeAsync() =>
+            throw new NotSupportedException();
+
+        public Task<Result<VoidValue, ClockErrorResponse>> ReturnsTimeAsync(ReturnsTimeRequest request)
+        {
+            TimeCalls.Add(request);
+            return Ok();
+        }
+
+        private static Task<Result<VoidValue, ClockErrorResponse>> Ok() =>
+            Task.FromResult(Result<VoidValue, ClockErrorResponse>.Success(VoidValue.Empty));
 
         public void Dispose() { }
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;

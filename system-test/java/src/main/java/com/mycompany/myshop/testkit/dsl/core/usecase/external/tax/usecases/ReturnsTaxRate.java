@@ -11,6 +11,7 @@ import com.mycompany.myshop.testkit.driver.port.external.tax.dtos.ReturnsTaxRate
 public class ReturnsTaxRate extends BaseTaxUseCase<Void, VoidVerification> {
     private String countryAlias;
     private String taxRate;
+    private boolean literal;
 
     public ReturnsTaxRate(TaxDriver driver, UseCaseContext context) {
         super(driver, context);
@@ -18,6 +19,14 @@ public class ReturnsTaxRate extends BaseTaxUseCase<Void, VoidVerification> {
 
     public ReturnsTaxRate country(String countryAlias) {
         this.countryAlias = countryAlias;
+        this.literal = false;
+        return this;
+    }
+
+    /** A country code used as it is, never resolved as an alias (e.g. checkout's US, DE or GB). */
+    public ReturnsTaxRate literalCountry(String country) {
+        this.countryAlias = country;
+        this.literal = true;
         return this;
     }
 
@@ -28,7 +37,7 @@ public class ReturnsTaxRate extends BaseTaxUseCase<Void, VoidVerification> {
 
     @Override
     public UseCaseResult<Void, VoidVerification> execute() {
-        var country = context.getParamValueOrLiteral(countryAlias);
+        var country = literal ? countryAlias : context.getParamValueOrLiteral(countryAlias);
 
         var request = ReturnsTaxRateRequest.builder()
                 .country(country)

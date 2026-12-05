@@ -291,16 +291,17 @@ cannot be configured); only `returnsProduct` does real work, by POSTing to the s
 `backend-typescript` still keep their stub-consumability tests inside the `component`
 suite; porting them is a follow-up, not a gap in the model.
 
-### Known gap: the static stub mappings are unverified
+### Known gap: the demo stub mappings are unverified
 
-`external-systems/stubs/mappings/erp-products-*.json` is bind-mounted into the WireMock
-container by all twelve `docker-compose.*.stub.yml` files, so it is what every stub-mode
-*deployment* serves — but no test loads it. All three ERP stub definitions (the static
-mappings, `ErpStubDriver`'s runtime registration, and `ErpStubParityContractTest`'s
-inline stub) currently agree — same `{id, price}` shape, same 404-on-unknown — but the
-agreement is hand-maintained: renaming `price` in the JSON turns nothing red.
+`external-systems/stubs/demo-mappings/erp-products-*.json` is demo data for hand-driven stub
+stacks (the k6 load test, the ZAP scan; loaded by `load-demo-mappings.sh`). WireMock loads only
+`mappings/` (health checks and product images), so no test run serves it: a call no test stubbed
+gets WireMock's 404. All three ERP stub definitions (the demo mappings, `ErpStubDriver`'s runtime
+registration, and `ErpStubParityContractTest`'s inline stub) currently agree — same
+`{id, price}` shape, same 404-on-unknown — but the agreement is hand-maintained: renaming
+`price` in the JSON turns nothing red.
 
-This is drift risk, not a live defect. Closing it would mean having the parity test
+This is drift risk for the demo runs only, not a live defect. Closing it would mean having the parity test
 arrange through `ErpStubDriver` so one artifact serves both roles, the way the pact does
 structurally on the frontend side.
 

@@ -9,6 +9,7 @@ import static com.mycompany.myshop.testkit.dsl.core.scenario.ScenarioDefaults.*;
 public class GivenCountryImpl extends BaseGivenStep implements GivenCountry {
     private String country;
     private String taxRate;
+    private boolean literal;
 
     public GivenCountryImpl(GivenImpl given) {
         super(given);
@@ -19,6 +20,14 @@ public class GivenCountryImpl extends BaseGivenStep implements GivenCountry {
     @Override
     public GivenCountryImpl withCode(String country) {
         this.country = country;
+        this.literal = false;
+        return this;
+    }
+
+    @Override
+    public GivenCountryImpl withLiteralCode(String country) {
+        this.country = country;
+        this.literal = true;
         return this;
     }
 
@@ -30,8 +39,13 @@ public class GivenCountryImpl extends BaseGivenStep implements GivenCountry {
 
     @Override
     public void execute(UseCaseDsl app) {
-        app.tax().returnsTaxRate()
-                .country(country)
+        var returnsTaxRate = app.tax().returnsTaxRate();
+        if (literal) {
+            returnsTaxRate.literalCountry(country);
+        } else {
+            returnsTaxRate.country(country);
+        }
+        returnsTaxRate
                 .taxRate(taxRate)
                 .execute()
                 .shouldSucceed();

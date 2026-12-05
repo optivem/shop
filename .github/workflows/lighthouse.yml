@@ -53,6 +53,12 @@ jobs:
         shell: bash
         run: docker compose -f "$COMPOSE_FILE" up -d --build --wait
 
+      # The stub serves no business data on its own (tests stage their own); load the demo products,
+      # promotion, tax rates and clock time the audited pages show. Port 9112: the stubs in docker/java/multitier.
+      - name: Load Stub Demo Data
+        shell: bash
+        run: bash external-systems/stubs/load-demo-mappings.sh http://localhost:9112
+
       - name: Wait for the Storefront
         shell: bash
         run: |

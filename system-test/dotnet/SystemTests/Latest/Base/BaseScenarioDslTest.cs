@@ -11,6 +11,9 @@ public abstract class BaseScenarioDslTest : BaseConfigurableTest, IAsyncLifetime
 {
     private UseCaseDsl _app = null!;
 
+    /// <summary>The use-case DSL behind the scenarios, for stub-only setup a shared test leaves out.</summary>
+    protected UseCaseDsl App => _app;
+
     public virtual async Task InitializeAsync()
     {
         var configuration = LoadConfiguration();

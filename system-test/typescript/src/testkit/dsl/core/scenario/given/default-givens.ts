@@ -1,5 +1,5 @@
 import { DEFAULTS } from '../defaults.js';
-import type { CountryConfig, CouponConfig, ProductConfig, ProfileConfig, ScenarioContext } from '../scenario-context.js';
+import type { ClockConfig, CountryConfig, CouponConfig, ProductConfig, ProfileConfig, ScenarioContext } from '../scenario-context.js';
 
 /** Single owner of which default givens a scenario gets; values come only from DEFAULTS. */
 export const DefaultGivens = {
@@ -24,6 +24,18 @@ export const DefaultGivens = {
 
   coupon(): CouponConfig {
     return { code: DEFAULTS.COUPON_CODE, discountRate: Number(DEFAULTS.DISCOUNT_RATE) };
+  },
+
+  clock(): ClockConfig {
+    return { time: DEFAULTS.NOW };
+  },
+
+  /**
+   * The clock to set up: the declared one, else the default. The system reads "now" from it when it places or
+   * cancels an order or publishes a coupon, and the clock stub has no time of its own.
+   */
+  clockFor(ctx: ScenarioContext): ClockConfig {
+    return ctx.clockConfig ?? DefaultGivens.clock();
   },
 
   /** The products to set up: those declared, else the default one. */

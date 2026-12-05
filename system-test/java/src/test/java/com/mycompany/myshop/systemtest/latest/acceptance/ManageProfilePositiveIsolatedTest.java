@@ -122,6 +122,7 @@ class ManageProfilePositiveIsolatedTest extends BaseAcceptanceTest {
                 .given().profile()
                     .withCountry("GB")
                     .savedByCustomer()
+                .and().country().withLiteralCode("GB").withTaxRate("0.20")
                 .and().loggedInAsCustomer()
                 .when().placeOrder()
                     .withPrefilledCountry()

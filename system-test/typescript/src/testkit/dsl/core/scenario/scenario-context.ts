@@ -39,6 +39,8 @@ export interface CouponConfig {
 export interface CountryConfig {
   country: string;
   taxRate: string;
+  /** The code is used as it is, never resolved as an alias (checkout's and the profile's US, DE or GB). */
+  literal?: boolean;
 }
 
 export interface OrderConfig {

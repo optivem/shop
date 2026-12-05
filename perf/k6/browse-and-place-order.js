@@ -1,9 +1,10 @@
 // k6 load test: a customer browses the catalog, views a product and places an order.
 //
-// Runs against a local docker stack in stub mode (the WireMock ERP/Clock/Tax stubs ship with seeded
-// products and tax rates, so nothing needs staging). Start one first, e.g. the Java monolith:
+// Runs against a local docker stack in stub mode, with the stubs' demo data (products, promotion, tax rates,
+// clock time) loaded, since the stubs serve none on their own. Start one first, e.g. the Java monolith:
 //
 //   docker compose -f docker/java/monolith/docker-compose.local.stub.yml up -d --build --wait
+//   external-systems/stubs/load-demo-mappings.sh http://localhost:9112
 //   k6 run perf/k6/browse-and-place-order.js
 //
 // Without a local k6, run it from the pinned image (as load-test.yml does). On Linux use --network host.
@@ -20,8 +21,8 @@
 // Env vars (all optional):
 //   BASE_URL      backend API base URL                 (default http://localhost:8112)
 //   KEYCLOAK_URL  Keycloak base URL                    (default http://localhost:8192)
-//   SKU           product to view and order            (default HP-15, a seeded stub product)
-//   COUNTRY       Quick order tax country              (default DE, a seeded stub country)
+//   SKU           product to view and order            (default HP-15, a demo stub product)
+//   COUNTRY       Quick order tax country              (default DE, a demo stub country)
 //   VUS           concurrent virtual users             (default 5)
 //   DURATION      how long to hold the load            (default 1m)
 //   SUMMARY_DIR   where handleSummary writes its files (default the current directory)

@@ -16,6 +16,7 @@ public sealed class DefaultGivens
     private bool _hasPromotion;
     private bool _hasCoupon;
     private bool _hasOrder;
+    private bool _hasClock;
 
     public DefaultGivens(UseCaseDsl app, Channel? channel)
     {
@@ -33,9 +34,32 @@ public sealed class DefaultGivens
 
     public void MarkOrder() => _hasOrder = true;
 
+    public void MarkClock() => _hasClock = true;
+
+    /// <summary>
+    /// Creates the default clock, which the system reads "now" from when it places or cancels an order or publishes
+    /// a coupon: every When step and every given order or coupon needs it, as the clock stub has no time of its own.
+    /// </summary>
+    public async Task EnsureClockAsync()
+    {
+        if (!_hasClock)
+        {
+            (await _app.Clock().ReturnsTime()
+                .Time(DefaultNow)
+                .Execute())
+                .ShouldSucceed();
+            _hasClock = true;
+        }
+    }
+
     /// <summary>Creates the missing defaults that something depends on: orders, or a When step that acts.</summary>
     public async Task EnsureAsync(bool whenStepRuns)
     {
+        if (whenStepRuns || _hasOrder || _hasCoupon)
+        {
+            await EnsureClockAsync();
+        }
+
         if (whenStepRuns && !_hasPromotion)
         {
             (await _app.Erp().ReturnsPromotion()

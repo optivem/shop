@@ -23,7 +23,7 @@ public class CheckOutNegativeIsolatedTest : BaseCheckOutTest
     [Trait("tag", "UC-009.7")]
     public async Task ShouldAskAnAnonymousVisitorToSignInBeforeCheckout(Channel channel)
     {
-        await GivenTheCatalog(channel)
+        await GivenTheCatalogAndTaxRates(channel)
             .And().NotLoggedIn()
             .When().CheckOut()
             .WithCartContaining(Hp15, 1)
@@ -37,7 +37,7 @@ public class CheckOutNegativeIsolatedTest : BaseCheckOutTest
     [Trait("tag", "UC-009.7")]
     public async Task ShouldReturnToTheCheckoutWithTheCartUnchangedAfterSignIn(Channel channel)
     {
-        await GivenTheCatalog(channel)
+        await GivenTheCatalogAndTaxRates(channel)
             .And().NotLoggedIn()
             .When().CheckOut()
             .WithCartContaining(Hp15, 2)
@@ -56,7 +56,7 @@ public class CheckOutNegativeIsolatedTest : BaseCheckOutTest
     [Trait("tag", "UC-009.8")]
     public async Task AdminShouldNotBeAbleToCheckOut(Channel channel)
     {
-        await GivenTheCatalog(channel)
+        await GivenTheCatalogAndTaxRates(channel)
             .And().LoggedInAsAdmin()
             .When().CheckOut()
             .Then().ShouldFail()
@@ -68,7 +68,7 @@ public class CheckOutNegativeIsolatedTest : BaseCheckOutTest
     [Trait("tag", "UC-009.9")]
     public async Task ShouldSendTheCustomerToTheCartWhenTheCartIsEmpty(Channel channel)
     {
-        await GivenTheCatalog(channel)
+        await GivenTheCatalogAndTaxRates(channel)
             .And().LoggedInAsCustomer()
             .When().CheckOut()
             .Then().ShouldSucceed()
@@ -82,7 +82,7 @@ public class CheckOutNegativeIsolatedTest : BaseCheckOutTest
     [Trait("tag", "UC-009.10")]
     public async Task ShouldOpenTheAddressFormOnAFirstOrder(Channel channel)
     {
-        await GivenTheCatalog(channel)
+        await GivenTheCatalogAndTaxRates(channel)
             .And().NewCustomer()
             .WithFirstName("Ana")
             .WithLastName("Novak")
@@ -102,7 +102,7 @@ public class CheckOutNegativeIsolatedTest : BaseCheckOutTest
     public async Task ShouldSaveTheAddressToTheProfileWhenSaveAsDefaultIsTicked(Channel channel)
     {
         var address = AnaNovakBerlin;
-        var then = GivenTheCatalog(channel)
+        var then = GivenTheCatalogAndTaxRates(channel)
             .And().NewCustomer()
             .And().LoggedInAsCustomer()
             .When().CheckOut()
@@ -132,7 +132,7 @@ public class CheckOutNegativeIsolatedTest : BaseCheckOutTest
     public async Task ShouldNotSaveTheAddressWhenSaveAsDefaultIsUnticked(Channel channel)
     {
         var address = AnaNovakBerlin;
-        var then = GivenTheCatalog(channel)
+        var then = GivenTheCatalogAndTaxRates(channel)
             .And().NewCustomer()
             .And().LoggedInAsCustomer()
             .When().CheckOut()

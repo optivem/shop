@@ -104,7 +104,7 @@ export class ThenContractStage implements PromiseLike<void>, IThenStage {
     }
 
     for (const cc of this.ctx.countryConfigs) {
-      const resolvedCountry = this.useCaseContext.getParamValueOrLiteral(cc.country);
+      const resolvedCountry = cc.literal ? cc.country : this.useCaseContext.getParamValueOrLiteral(cc.country);
       await this.app.taxDriver.returnsTaxRate({ country: resolvedCountry, taxRate: cc.taxRate });
     }
   }

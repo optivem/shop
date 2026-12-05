@@ -24,6 +24,8 @@ public static class ScenarioDefaults
     public const string DefaultPromotionDiscount = "1.00";
 
     // Clock defaults
+    /// <summary>The time the clock gives a scenario that doesn't set it (a given clock without a time is DefaultTime).</summary>
+    public const string DefaultNow = "2024-01-15T10:30:00Z";
     public const string DefaultTime = "2025-12-24T10:00:00Z";
     public const string WeekdayTime = "2026-01-15T10:30:00Z";
     public const string WeekendTime = "2026-01-17T10:30:00Z";

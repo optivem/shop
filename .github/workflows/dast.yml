@@ -40,7 +40,7 @@ jobs:
       contents: read
     env:
       COMPOSE_FILE: docker/${{ inputs.language }}/monolith/docker-compose.local.stub.yml
-      # Host-port digit per language (docker/<language>/monolith): API 8d12.
+      # Host-port digit per language (docker/<language>/monolith): API 8d12, stubs 9d12.
       PORT_DIGIT: ${{ inputs.language == 'java' && '1' || inputs.language == 'dotnet' && '2' || '3' }}
     steps:
       - name: Checkout Repository
@@ -53,6 +53,12 @@ jobs:
       - name: Start Stack (stub mode)
         shell: bash
         run: docker compose -f "$COMPOSE_FILE" up -d --build --wait
+
+      # The stub serves no business data on its own (tests stage their own); load the demo products,
+      # promotion, tax rates and clock time this run drives.
+      - name: Load Stub Demo Data
+        shell: bash
+        run: bash external-systems/stubs/load-demo-mappings.sh "http://localhost:9${PORT_DIGIT}12"
 
       - name: Wait for the Storefront
         shell: bash
