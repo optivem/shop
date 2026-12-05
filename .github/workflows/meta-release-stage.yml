@@ -292,36 +292,6 @@ jobs:
     uses: ./.github/workflows/bump-patch-version-meta.yml
     secrets: inherit
 
-  # Fire-and-forget: kick off post-release acceptance testing in optivem/gh-optivem
-  # against the just-published meta-v* tag. We do not wait for it to finish —
-  # gh-acceptance-stage verifies the release, it does not gate it. The target
-  # workflow idempotently skips already-verified SHAs, so re-dispatches are safe.
-  trigger-gh-acceptance:
-    needs: [check, tag-meta-release]
-    if: ${{ needs.tag-meta-release.result == 'success' }}
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - name: Dispatch gh-acceptance-stage in optivem/gh-optivem
-        uses: optivem/actions/retry@v1
-        env:
-          GH_TOKEN: ${{ secrets.REPO_TOKEN }}
-        with:
-          command: >-
-            gh workflow run gh-acceptance-stage.yml
-            --repo optivem/gh-optivem
-            -f shop-tag=${{ needs.check.outputs.release_tag }}
-            -f acceptance-mode=condensed
-      - name: Summarize dispatch
-        shell: bash
-        env:
-          SHOP_TAG: ${{ needs.check.outputs.release_tag }}
-        run: |
-          {
-            echo "## Dispatched gh-acceptance-stage"
-            echo ""
-            echo "- Target repo: [optivem/gh-optivem](https://github.com/optivem/gh-optivem/actions/workflows/gh-acceptance-stage.yml)"
-            echo "- shop-tag: \`${SHOP_TAG}\`"
-            echo "- acceptance-mode: \`condensed\`"
-          } >> "$GITHUB_STEP_SUMMARY"
+  # No per-release dispatch of gh-acceptance-stage: shop releases are picked up
+  # by gh-optivem's nightly scheduled acceptance stage (an explicit `shop-tag`
+  # would force a multi-hour full run per release).
