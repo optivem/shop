@@ -49,20 +49,39 @@ GitHub renders Mermaid without clickable links, so use the table below to open e
 
 ## Use cases
 
+The use cases are grouped by area; the IDs keep their original numbering, so they aren't consecutive within a group.
+
+### Orders
+
 | ID | Name | Primary actor | Status (spec gate) |
 |---|---|---|---|
 | UC-001 | [Place Order](UC-001-place-order/use-case-narrative.md) | Customer | implemented |
 | UC-002 | [View Order](UC-002-view-order/use-case-narrative.md) | Customer | implemented |
 | UC-003 | [Cancel Order](UC-003-cancel-order/use-case-narrative.md) | Customer | implemented |
+| UC-011 | [View All Orders](UC-011-view-all-orders/use-case-narrative.md) | Admin | implemented |
+| UC-012 | [Deliver Order](UC-012-deliver-order/use-case-narrative.md) | Admin | implemented |
+
+### Coupons
+
+| ID | Name | Primary actor | Status (spec gate) |
+|---|---|---|---|
 | UC-004 | [Publish Coupon](UC-004-publish-coupon/use-case-narrative.md) | Admin | implemented |
 | UC-005 | [Browse Coupons](UC-005-browse-coupons/use-case-narrative.md) | Admin | implemented |
+
+### Catalog and cart
+
+| ID | Name | Primary actor | Status (spec gate) |
+|---|---|---|---|
 | UC-006 | [Browse Catalog](UC-006-browse-catalog/use-case-narrative.md) | Visitor | implemented |
 | UC-007 | [View Product](UC-007-view-product/use-case-narrative.md) | Visitor | implemented |
 | UC-008 | [Manage Cart](UC-008-manage-cart/use-case-narrative.md) | Visitor | implemented |
 | UC-009 | [Check Out](UC-009-check-out/use-case-narrative.md) | Customer | implemented |
+
+### Accounts
+
+| ID | Name | Primary actor | Status (spec gate) |
+|---|---|---|---|
 | UC-010 | [Manage Profile](UC-010-manage-profile/use-case-narrative.md) | Customer | implemented |
-| UC-011 | [View All Orders](UC-011-view-all-orders/use-case-narrative.md) | Admin | implemented |
-| UC-012 | [Deliver Order](UC-012-deliver-order/use-case-narrative.md) | Admin | implemented |
 | UC-013 | [Create Customer](UC-013-create-customer/use-case-narrative.md) | Visitor | implemented |
 | UC-014 | [Create Admin](UC-014-create-admin/use-case-narrative.md) | Admin | planned |
 
