@@ -12,17 +12,11 @@ public interface IThenOrder
 
     IThenOrder HasCountry(string expectedCountry);
 
-    IThenOrder HasUnitPrice(decimal expectedUnitPrice);
-
-    IThenOrder HasBasePrice(decimal expectedBasePrice);
+    IThenOrder HasUnitPrice(string expectedUnitPrice);
 
     IThenOrder HasBasePrice(string basePrice);
 
-    IThenOrder HasSubtotalPrice(decimal expectedSubtotalPrice);
-
     IThenOrder HasSubtotalPrice(string expectedSubtotalPrice);
-
-    IThenOrder HasTotalPrice(decimal expectedTotalPrice);
 
     IThenOrder HasTotalPrice(string expectedTotalPrice);
 
@@ -30,9 +24,7 @@ public interface IThenOrder
 
     IThenOrder HasDiscountRateGreaterThanOrEqualToZero();
 
-    IThenOrder HasDiscountRate(decimal expectedDiscountRate);
-
-    IThenOrder HasDiscountAmount(decimal expectedDiscountAmount);
+    IThenOrder HasDiscountRate(string expectedDiscountRate);
 
     IThenOrder HasDiscountAmount(string expectedDiscountAmount);
 
@@ -58,8 +50,6 @@ public interface IThenOrder
     IThenOrder HasDiscountAmountGreaterThanOrEqualToZero();
 
     IThenOrder HasSubtotalPriceGreaterThanZero();
-
-    IThenOrder HasTaxRate(decimal expectedTaxRate);
 
     IThenOrder HasTaxRate(string expectedTaxRate);
 

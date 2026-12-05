@@ -14,14 +14,14 @@ public class PlaceOrderPositiveIsolatedTest : BaseAcceptanceTest
     public async Task ShouldApplyFullPriceOnWeekday(Channel channel)
     {
         await Scenario(channel)
-            .Given().Product().WithUnitPrice(20.00m)
+            .Given().Product().WithUnitPrice("20.00")
             .And().Promotion().WithActive(false)
             .And().Country().WithTaxRate("0.00")
             .And().Clock().WithWeekday()
             .When().PlaceOrder().WithQuantity(5)
             .Then().ShouldSucceed()
             .And().Order()
-                .HasTotalPrice(100.00m);
+                .HasTotalPrice("100.00");
     }
 
     [Theory]
@@ -29,13 +29,13 @@ public class PlaceOrderPositiveIsolatedTest : BaseAcceptanceTest
     public async Task ShouldApplyDiscountWhenPromotionIsActive(Channel channel)
     {
         await Scenario(channel)
-            .Given().Product().WithUnitPrice(20.00m)
+            .Given().Product().WithUnitPrice("20.00")
             .And().Promotion().WithActive(true).WithDiscount("0.5")
             .And().Country().WithTaxRate("0.00")
             .When().PlaceOrder().WithQuantity(5)
             .Then().ShouldSucceed()
             .And().Order()
-                .HasTotalPrice(50.00m);
+                .HasTotalPrice("50.00");
     }
 
     [Theory]

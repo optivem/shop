@@ -24,15 +24,12 @@ public class GivenPromotion : BaseGiven, IGivenPromotion
 
     IGivenPromotion IGivenPromotion.WithActive(bool promotionActive) => WithActive(promotionActive);
 
-    public GivenPromotion WithDiscount(decimal discount) => WithDiscount(discount.ToString());
-
     public GivenPromotion WithDiscount(string? discount)
     {
         _discount = discount;
         return this;
     }
 
-    IGivenPromotion IGivenPromotion.WithDiscount(decimal discount) => WithDiscount(discount);
     IGivenPromotion IGivenPromotion.WithDiscount(string? discount) => WithDiscount(discount);
 
     internal override async Task Execute(UseCaseDsl app)

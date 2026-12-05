@@ -8,10 +8,10 @@ public abstract class BaseErpContractTest : BaseExternalSystemContractTest
     public async Task ShouldBeAbleToGetProduct()
     {
         await Scenario()
-            .Given().Product().WithSku("BOOK-123").WithUnitPrice(12.0m)
+            .Given().Product().WithSku("BOOK-123").WithUnitPrice("12.00")
             .Then().Product("BOOK-123")
             .HasSku("BOOK-123")
-            .HasPrice(12.0m)
+            .HasPrice("12.00")
             .HasAvailableQuantity();
     }
 }

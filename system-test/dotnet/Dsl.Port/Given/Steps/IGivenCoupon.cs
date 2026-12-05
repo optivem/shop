@@ -8,8 +8,6 @@ public interface IGivenCoupon : IGivenStep
 
     IGivenCoupon WithDiscountRate(string? discountRate);
 
-    IGivenCoupon WithDiscountRate(decimal? discountRate);
-
     IGivenCoupon WithValidFrom(string? validFrom);
 
     IGivenCoupon WithValidTo(string? validTo);

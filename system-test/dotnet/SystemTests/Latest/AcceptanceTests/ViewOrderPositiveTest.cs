@@ -14,9 +14,9 @@ public class ViewOrderPositiveTest : BaseAcceptanceTest
     public async Task ShouldBeAbleToViewOrder(Channel channel)
     {
         await Scenario(channel)
-            .Given().Product().WithSku("BOOK-123").WithUnitPrice(20.00m)
-            .And().Country().WithCode("US").WithTaxRate(0.10m)
-            .And().Coupon().WithCouponCode("SUMMER2025").WithDiscountRate(0.10m)
+            .Given().Product().WithSku("BOOK-123").WithUnitPrice("20.00")
+            .And().Country().WithCode("US").WithTaxRate("0.10")
+            .And().Coupon().WithCouponCode("SUMMER2025").WithDiscountRate("0.10")
             .And().Order().WithSku("BOOK-123").WithQuantity(5).WithCountry("US").WithCouponCode("SUMMER2025")
             .When().ViewOrder()
             .Then().ShouldSucceed()
@@ -25,10 +25,10 @@ public class ViewOrderPositiveTest : BaseAcceptanceTest
             .HasSku("BOOK-123")
             .HasQuantity(5)
             .HasCountry("US")
-            .HasUnitPrice(20.00m)
+            .HasUnitPrice("20.00")
             .HasAppliedCoupon("SUMMER2025")
-            .HasDiscountRate(0.10m)
-            .HasTaxRate(0.10m)
+            .HasDiscountRate("0.10")
+            .HasTaxRate("0.10")
             .HasStatus(OrderStatus.Placed);
     }
 

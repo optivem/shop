@@ -382,25 +382,25 @@ export class ThenCheckedOutOrder extends BaseThenCheckoutStep {
     });
   }
 
-  hasUnitPrice(expectedUnitPrice: string | number): this {
+  hasUnitPrice(expectedUnitPrice: string): this {
     return this.add((order) => {
       expect(Converter.normalizeDecimalOrNull(order.unitPrice), 'Order unit price').toBe(Converter.normalizeDecimal(expectedUnitPrice));
     });
   }
 
-  hasTaxRate(expectedTaxRate: string | number): this {
+  hasTaxRate(expectedTaxRate: string): this {
     return this.add((order) => {
       expect(Converter.normalizeDecimalOrNull(order.taxRate), 'Order tax rate').toBe(Converter.normalizeDecimal(expectedTaxRate));
     });
   }
 
-  hasDiscountRate(expectedDiscountRate: string | number): this {
+  hasDiscountRate(expectedDiscountRate: string): this {
     return this.add((order) => {
       expect(Converter.normalizeDecimalOrNull(order.discountRate), 'Order discount rate').toBe(Converter.normalizeDecimal(expectedDiscountRate));
     });
   }
 
-  hasDiscountAmount(expectedDiscountAmount: string | number): this {
+  hasDiscountAmount(expectedDiscountAmount: string): this {
     return this.add((order) => {
       expect(Converter.normalizeDecimalOrNull(order.discountAmount), 'Order discount amount').toBe(
         Converter.normalizeDecimal(expectedDiscountAmount),

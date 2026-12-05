@@ -30,7 +30,7 @@ export interface PromotionConfig {
 
 export interface CouponConfig {
   code: string;
-  discountRate: number;
+  discountRate: string;
   validFrom?: string;
   validTo?: string;
   usageLimit?: number | string;

@@ -13,18 +13,18 @@ test.describe('@isolated', () => {
                 .given()
                 .coupon()
                 .withCouponCode(dupCode)
-                .withDiscountRate(0.1)
+                .withDiscountRate('0.10')
                 .when()
                 .publishCoupon()
                 .withCouponCode(dupCode)
-                .withDiscountRate(0.2)
+                .withDiscountRate('0.20')
                 .then()
                 .shouldFail()
                 .errorMessage('The request contains one or more validation errors')
                 .fieldErrorMessage('couponCode', `Coupon code ${dupCode} already exists`)
                 .and()
                 .coupon(dupCode)
-                .hasDiscountRate(0.1);
+                .hasDiscountRate('0.10');
         });
     });
 });

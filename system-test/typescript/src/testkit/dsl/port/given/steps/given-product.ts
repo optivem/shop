@@ -4,7 +4,7 @@ import type { ThenStage } from '../../then/then-stage.js';
 
 export interface GivenProduct {
   withSku(sku: string): GivenProduct;
-  withUnitPrice(unitPrice: string | number): GivenProduct;
+  withUnitPrice(unitPrice: string): GivenProduct;
   withTitle(title: string): GivenProduct;
   withDescription(description: string): GivenProduct;
   withCategory(category: string): GivenProduct;

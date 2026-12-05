@@ -18,7 +18,7 @@ export class ThenPublishCouponResultStage implements PromiseLike<void> {
     private readonly ctx: ScenarioContext,
     private readonly useCaseContext: UseCaseContext,
     private readonly code: string,
-    private readonly discountRate: number | string,
+    private readonly discountRate: string,
     private readonly validFrom?: string,
     private readonly validTo?: string,
     private readonly usageLimit?: number | string,
@@ -74,7 +74,7 @@ export class ThenPublishCouponResultStage implements PromiseLike<void> {
     const resolvedCode = this.useCaseContext.getParamValue(this.code);
     const result = await this.app.myShop('dynamic').publishCoupon({
       code: resolvedCode,
-      discountRate: String(this.discountRate),
+      discountRate: this.discountRate,
       validFrom: this.validFrom,
       validTo: this.validTo,
       usageLimit: this.usageLimit === undefined ? undefined : String(this.usageLimit),
@@ -125,7 +125,7 @@ export class ThenPublishCouponCoupon implements PromiseLike<void> {
     private readonly code: string,
   ) {}
 
-  hasDiscountRate(rate: string | number): this {
+  hasDiscountRate(rate: string): this {
     this.stage._addCouponAssertion(this.code, (coupon) => {
       expect(Converter.normalizeDecimalOrNull(coupon.discountRate)).toBe(Converter.normalizeDecimal(rate));
     });

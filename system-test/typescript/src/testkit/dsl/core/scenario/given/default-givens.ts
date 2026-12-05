@@ -23,7 +23,7 @@ export const DefaultGivens = {
   },
 
   coupon(): CouponConfig {
-    return { code: DEFAULTS.COUPON_CODE, discountRate: Number(DEFAULTS.DISCOUNT_RATE) };
+    return { code: DEFAULTS.COUPON_CODE, discountRate: DEFAULTS.DISCOUNT_RATE };
   },
 
   clock(): ClockConfig {

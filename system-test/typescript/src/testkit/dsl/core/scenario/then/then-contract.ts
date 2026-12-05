@@ -226,9 +226,9 @@ export class ThenContractProduct implements PromiseLike<void> {
     return this;
   }
 
-  hasPrice(price: number): this {
+  hasPrice(price: string): this {
     this.stage._addProductAssertion(this.sku, (p) => {
-      expect(p.price).toBe(price);
+      new GetProductVerification(p, this.stage.useCaseContext).price(price);
     });
     return this;
   }
@@ -300,7 +300,7 @@ export class ThenContractProducts implements PromiseLike<void> {
   constructor(private readonly stage: ThenContractStage) {}
 
   /** Finds the SKU in the ERP product list and checks its price; the list's size is not asserted (the real ERP lists other products too). */
-  containsProduct(skuAlias: string, price: number | string): this {
+  containsProduct(skuAlias: string, price: string): this {
     this.stage._addProductListAssertion((response) => {
       new GetProductsVerification(response, this.stage.useCaseContext).containsProduct(skuAlias, price);
     });
@@ -329,9 +329,9 @@ export class ThenContractCountry implements PromiseLike<void> {
     return this;
   }
 
-  hasTaxRate(rate: number): this {
+  hasTaxRate(rate: string): this {
     this.stage._addCountryAssertion(this.countryCode, (t) => {
-      expect(t.taxRate).toBe(rate);
+      expect(t.taxRate).toBe(Number(rate));
     });
     return this;
   }

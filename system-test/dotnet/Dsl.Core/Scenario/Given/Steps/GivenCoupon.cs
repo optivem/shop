@@ -38,14 +38,6 @@ public class GivenCoupon : BaseGiven, IGivenCoupon
 
     IGivenCoupon IGivenCoupon.WithDiscountRate(string? discountRate) => WithDiscountRate(discountRate);
 
-    public GivenCoupon WithDiscountRate(decimal? discountRate)
-    {
-        _discountRate = Converter.FromDecimal(discountRate);
-        return this;
-    }
-
-    IGivenCoupon IGivenCoupon.WithDiscountRate(decimal? discountRate) => WithDiscountRate(discountRate);
-
     public GivenCoupon WithValidFrom(string? validFrom)
     {
         _validFrom = validFrom;

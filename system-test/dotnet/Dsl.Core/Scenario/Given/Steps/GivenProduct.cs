@@ -38,13 +38,6 @@ public class GivenProduct : BaseGiven, IGivenProduct
 
     IGivenProduct IGivenProduct.WithUnitPrice(string? unitPrice) => WithUnitPrice(unitPrice);
 
-    public GivenProduct WithUnitPrice(decimal? unitPrice)
-    {
-        return WithUnitPrice(Converter.FromDecimal(unitPrice));
-    }
-
-    IGivenProduct IGivenProduct.WithUnitPrice(decimal? unitPrice) => WithUnitPrice(unitPrice);
-
     public GivenProduct WithTitle(string? title)
     {
         _title = title;
@@ -99,5 +92,4 @@ public class GivenProduct : BaseGiven, IGivenProduct
             .ShouldSucceed();
     }
 }
-
 

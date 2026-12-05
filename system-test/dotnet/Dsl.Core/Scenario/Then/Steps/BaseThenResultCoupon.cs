@@ -29,13 +29,13 @@ public abstract class BaseThenResultCoupon<TSuccessResponse, TSuccessVerificatio
 
     protected TDerived Self => (TDerived)this;
 
-    public TDerived HasDiscountRate(decimal discountRate)
+    public TDerived HasDiscountRate(string discountRate)
     {
         _verifications.Add((v, code) => v.CouponHasDiscountRate(code, discountRate));
         return Self;
     }
 
-    IThenCoupon IThenCoupon.HasDiscountRate(decimal discountRate) => HasDiscountRate(discountRate);
+    IThenCoupon IThenCoupon.HasDiscountRate(string discountRate) => HasDiscountRate(discountRate);
 
     public TDerived IsValidFrom(string validFrom)
     {

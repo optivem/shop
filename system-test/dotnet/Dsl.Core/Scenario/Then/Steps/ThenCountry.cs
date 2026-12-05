@@ -24,7 +24,7 @@ public class ThenCountry : BaseThenLookup<GetTaxVerification>, IThenCountry
         return this;
     }
 
-    public IThenCountry HasTaxRate(decimal taxRate)
+    public IThenCountry HasTaxRate(string taxRate)
     {
         AddVerification(v => v.TaxRate(taxRate));
         return this;

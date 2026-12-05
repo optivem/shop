@@ -16,8 +16,8 @@ export class GivenProduct implements IGivenProduct {
     return this;
   }
 
-  withUnitPrice(price: number | string): this {
-    this.config.price = typeof price === 'number' ? price.toFixed(2) : price;
+  withUnitPrice(price: string): this {
+    this.config.price = price;
     return this;
   }
 

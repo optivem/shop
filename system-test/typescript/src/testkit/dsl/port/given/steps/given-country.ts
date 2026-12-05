@@ -9,7 +9,7 @@ export interface GivenCountry {
    * alias. Every scenario that stages the same code shares its stub, so only one test at a time may use it.
    */
   withLiteralCode(country: string): GivenCountry;
-  withTaxRate(taxRate: string | number): GivenCountry;
+  withTaxRate(taxRate: string): GivenCountry;
   and(): GivenStage;
   when(): WhenStage;
   then(): ThenStage;

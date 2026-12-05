@@ -15,12 +15,6 @@ public class ThenProducts : BaseThenLookup<GetProductsVerification>, IThenProduc
         return (await _app.Erp().GetProducts().Execute()).ShouldSucceed();
     }
 
-    public IThenProducts ContainsProduct(string skuAlias, decimal price)
-    {
-        AddVerification(v => v.ContainsProduct(skuAlias, price));
-        return this;
-    }
-
     public IThenProducts ContainsProduct(string skuAlias, string price)
     {
         AddVerification(v => v.ContainsProduct(skuAlias, price));

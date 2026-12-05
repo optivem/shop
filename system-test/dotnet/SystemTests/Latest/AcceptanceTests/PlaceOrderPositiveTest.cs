@@ -16,8 +16,8 @@ public class PlaceOrderPositiveTest : BaseAcceptanceTest
     public async Task ShouldBeAbleToPlaceOrderForValidInput(Channel channel)
     {
         await Scenario(channel)
-            .Given().Product().WithSku("BOOK-123").WithUnitPrice(20.00m)
-            .And().Country().WithCode("US").WithTaxRate(0.10m)
+            .Given().Product().WithSku("BOOK-123").WithUnitPrice("20.00")
+            .And().Country().WithCode("US").WithTaxRate("0.10")
             .When().PlaceOrder().WithSku("BOOK-123").WithQuantity(5).WithCountry("US")
             .Then().ShouldSucceed();
     }
@@ -40,11 +40,11 @@ public class PlaceOrderPositiveTest : BaseAcceptanceTest
     public async Task ShouldCalculateBasePriceAsProductOfUnitPriceAndQuantity(Channel channel)
     {
         await Scenario(channel)
-            .Given().Product().WithUnitPrice(20.00m)
+            .Given().Product().WithUnitPrice("20.00")
             .When().PlaceOrder().WithQuantity(5)
             .Then().ShouldSucceed()
             .And().Order()
-            .HasBasePrice(100.00m);
+            .HasBasePrice("100.00");
     }
 
     [Theory]
@@ -82,12 +82,12 @@ public class PlaceOrderPositiveTest : BaseAcceptanceTest
     public async Task DiscountRateShouldBeAppliedForCoupon(Channel channel)
     {
         await Scenario(channel)
-            .Given().Coupon().WithCouponCode("SUMMER2025").WithDiscountRate(0.15m)
+            .Given().Coupon().WithCouponCode("SUMMER2025").WithDiscountRate("0.15")
             .When().PlaceOrder().WithCouponCode("SUMMER2025")
             .Then().ShouldSucceed()
             .And().Order()
             .HasAppliedCoupon("SUMMER2025")
-            .HasDiscountRate(0.15m);
+            .HasDiscountRate("0.15");
     }
 
     [Theory]
@@ -100,8 +100,8 @@ public class PlaceOrderPositiveTest : BaseAcceptanceTest
             .Then().ShouldSucceed()
             .And().Order()
             .HasAppliedCoupon(null!)
-            .HasDiscountRate(0.00m)
-            .HasDiscountAmount(0.00m);
+            .HasDiscountRate("0.00")
+            .HasDiscountAmount("0.00");
     }
 
     [Theory]
@@ -110,16 +110,16 @@ public class PlaceOrderPositiveTest : BaseAcceptanceTest
     public async Task SubtotalPriceShouldBeCalculatedAsTheBasePriceMinusDiscountAmountWhenWeHaveCoupon(Channel channel)
     {
         await Scenario(channel)
-            .Given().Coupon().WithDiscountRate(0.15m)
-            .And().Product().WithUnitPrice(20.00m)
+            .Given().Coupon().WithDiscountRate("0.15")
+            .And().Product().WithUnitPrice("20.00")
             .When().PlaceOrder().WithCouponCode().WithQuantity(5)
             .Then().ShouldSucceed()
             .And().Order()
             .HasAppliedCoupon()
-            .HasDiscountRate(0.15m)
-            .HasBasePrice(100.00m)
-            .HasDiscountAmount(15.00m)
-            .HasSubtotalPrice(85.00m);
+            .HasDiscountRate("0.15")
+            .HasBasePrice("100.00")
+            .HasDiscountAmount("15.00")
+            .HasSubtotalPrice("85.00");
     }
 
     [Theory]
@@ -128,13 +128,13 @@ public class PlaceOrderPositiveTest : BaseAcceptanceTest
     public async Task SubtotalPriceShouldBeSameAsBasePriceWhenNoCoupon(Channel channel)
     {
         await Scenario(channel)
-            .Given().Product().WithUnitPrice(20.00m)
+            .Given().Product().WithUnitPrice("20.00")
             .When().PlaceOrder().WithQuantity(5)
             .Then().ShouldSucceed()
             .And().Order()
-            .HasBasePrice(100.00m)
-            .HasDiscountAmount(0.00m)
-            .HasSubtotalPrice(100.00m);
+            .HasBasePrice("100.00")
+            .HasDiscountAmount("0.00")
+            .HasSubtotalPrice("100.00");
     }
 
     [Theory]
@@ -177,13 +177,13 @@ public class PlaceOrderPositiveTest : BaseAcceptanceTest
     public async Task OrderTotalShouldIncludeTax(Channel channel)
     {
         await Scenario(channel)
-            .Given().Country().WithCode("DE").WithTaxRate(0.19m)
+            .Given().Country().WithCode("DE").WithTaxRate("0.19")
             .When().PlaceOrder().WithCountry("DE")
             .Then().ShouldSucceed()
             .And().Order()
-            .HasSubtotalPrice(20.00m)
-            .HasTaxRate(0.19m)
-            .HasTotalPrice(23.80m);
+            .HasSubtotalPrice("20.00")
+            .HasTaxRate("0.19")
+            .HasTotalPrice("23.80");
     }
 
     [Theory]
@@ -192,14 +192,14 @@ public class PlaceOrderPositiveTest : BaseAcceptanceTest
     public async Task OrderTotalShouldReflectCouponDiscount(Channel channel)
     {
         await Scenario(channel)
-            .Given().Coupon().WithCouponCode("DISC10").WithDiscountRate(0.10m)
+            .Given().Coupon().WithCouponCode("DISC10").WithDiscountRate("0.10")
             .When().PlaceOrder().WithCouponCode("DISC10")
             .Then().ShouldSucceed()
             .And().Order()
-            .HasSubtotalPrice(18.00m)
-            .HasDiscountRate(0.10m)
+            .HasSubtotalPrice("18.00")
+            .HasDiscountRate("0.10")
             .HasAppliedCoupon("DISC10")
-            .HasTotalPrice(19.26m);
+            .HasTotalPrice("19.26");
     }
 
     [Theory]
@@ -209,16 +209,16 @@ public class PlaceOrderPositiveTest : BaseAcceptanceTest
     public async Task OrderTotalShouldApplyCouponDiscountAndTax(Channel channel)
     {
         await Scenario(channel)
-            .Given().Coupon().WithCouponCode("COMBO10").WithDiscountRate(0.10m)
-            .And().Country().WithCode("GB").WithTaxRate(0.20m)
+            .Given().Coupon().WithCouponCode("COMBO10").WithDiscountRate("0.10")
+            .And().Country().WithCode("GB").WithTaxRate("0.20")
             .When().PlaceOrder().WithCountry("GB").WithCouponCode("COMBO10")
             .Then().ShouldSucceed()
             .And().Order()
-            .HasSubtotalPrice(18.00m)
-            .HasDiscountRate(0.10m)
-            .HasTaxRate(0.20m)
+            .HasSubtotalPrice("18.00")
+            .HasDiscountRate("0.10")
+            .HasTaxRate("0.20")
             .HasAppliedCoupon("COMBO10")
-            .HasTotalPrice(21.60m);
+            .HasTotalPrice("21.60");
     }
 
     // Each amount is computed exactly and rounded once, half up, when stored: the total is rounded from the exact

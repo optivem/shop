@@ -1,4 +1,3 @@
-using System.Globalization;
 using SystemTests.Latest.AcceptanceTests.Base;
 using Dsl.Core.UseCase;
 using Dsl.Port.Then.Steps;
@@ -17,7 +16,7 @@ public class PublishCouponPositiveTest : BaseAcceptanceTest
         await Scenario(channel)
             .When().PublishCoupon()
                 .WithCouponCode("SUMMER2025")
-                .WithDiscountRate(0.15m)
+                .WithDiscountRate("0.15")
                 .WithValidFrom("2024-06-01T00:00:00Z")
                 .WithValidTo("2024-08-31T23:59:59Z")
                 .WithUsageLimit(100)
@@ -34,7 +33,7 @@ public class PublishCouponPositiveTest : BaseAcceptanceTest
         await Scenario(channel)
             .When().PublishCoupon()
                 .WithCouponCode("SUMMER2025")
-                .WithDiscountRate(0.15m)
+                .WithDiscountRate("0.15")
                 .WithValidFrom(null)
                 .WithValidTo(null)
                 .WithUsageLimit(null)
@@ -56,13 +55,13 @@ public class PublishCouponPositiveTest : BaseAcceptanceTest
         await Scenario(channel)
             .When().PublishCoupon()
                 .WithCouponCode("SUMMER2025")
-                .WithDiscountRate(0.15m)
+                .WithDiscountRate("0.15")
                 .WithValidFrom("2024-06-01T00:00:00Z")
                 .WithValidTo("2024-08-31T23:59:00Z")
                 .WithUsageLimit(100)
             .Then().ShouldSucceed()
             .And().Coupon("SUMMER2025")
-            .HasDiscountRate(0.15m)
+            .HasDiscountRate("0.15")
             .IsValidFrom("2024-06-01T00:00:00Z")
             .IsValidTo("2024-08-31T23:59:00Z")
             .HasUsageLimit(100)
@@ -76,7 +75,7 @@ public class PublishCouponPositiveTest : BaseAcceptanceTest
         await Scenario(channel)
             .When().PublishCoupon()
                 .WithCouponCode("SAVE10")
-                .WithDiscountRate(0.10m)
+                .WithDiscountRate("0.10")
             .Then().ShouldSucceed();
     }
 
@@ -94,6 +93,6 @@ public class PublishCouponPositiveTest : BaseAcceptanceTest
                 .WithDiscountRate(discountRate)
             .Then().ShouldSucceed()
             .And().Coupon("SAVE")
-            .HasDiscountRate(decimal.Parse(discountRate, CultureInfo.InvariantCulture));
+            .HasDiscountRate(discountRate);
     }
 }

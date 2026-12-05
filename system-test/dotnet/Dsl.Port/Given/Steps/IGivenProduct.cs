@@ -8,8 +8,6 @@ public interface IGivenProduct : IGivenStep
 
     IGivenProduct WithUnitPrice(string? unitPrice);
 
-    IGivenProduct WithUnitPrice(decimal? unitPrice);
-
     IGivenProduct WithTitle(string? title);
 
     IGivenProduct WithDescription(string? description);

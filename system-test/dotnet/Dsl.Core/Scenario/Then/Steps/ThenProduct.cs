@@ -28,7 +28,7 @@ public class ThenProduct : BaseThenLookup<GetProductVerification>, IThenProduct
         return this;
     }
 
-    public IThenProduct HasPrice(decimal price)
+    public IThenProduct HasPrice(string price)
     {
         AddVerification(v => v.Price(price));
         return this;

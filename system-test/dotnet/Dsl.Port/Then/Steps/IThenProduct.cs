@@ -6,7 +6,7 @@ public interface IThenProduct
 {
     IThenProduct HasSku(string sku);
 
-    IThenProduct HasPrice(decimal price);
+    IThenProduct HasPrice(string price);
 
     /// <summary>The ERP reports an available quantity, and it is not negative. The value itself is the ERP's (not configurable).</summary>
     IThenProduct HasAvailableQuantity();

@@ -43,13 +43,6 @@ public class GivenCountry : BaseGiven, IGivenCountry
 
     IGivenCountry IGivenCountry.WithTaxRate(string taxRate) => WithTaxRate(taxRate);
 
-    public GivenCountry WithTaxRate(decimal taxRate)
-    {
-        return WithTaxRate(taxRate.ToString());
-    }
-
-    IGivenCountry IGivenCountry.WithTaxRate(decimal taxRate) => WithTaxRate(taxRate);
-
     internal override async Task Execute(UseCaseDsl app)
     {
         var returnsTaxRate = app.Tax().ReturnsTaxRate();

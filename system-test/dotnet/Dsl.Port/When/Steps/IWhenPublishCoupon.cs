@@ -8,8 +8,6 @@ public interface IWhenPublishCoupon : IWhenStep
 
     IWhenPublishCoupon WithDiscountRate(string? discountRate);
 
-    IWhenPublishCoupon WithDiscountRate(decimal discountRate);
-
     IWhenPublishCoupon WithValidFrom(string? validFrom);
 
     IWhenPublishCoupon WithValidTo(string? validTo);

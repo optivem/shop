@@ -25,6 +25,11 @@ public class BrowseCouponsVerification : ResponseVerification<BrowseCouponsRespo
         return this;
     }
 
+    public BrowseCouponsVerification CouponHasDiscountRate(string couponCodeAlias, string expectedDiscountRate)
+    {
+        return CouponHasDiscountRate(couponCodeAlias, Converter.ToDecimal(expectedDiscountRate)!.Value);
+    }
+
     public BrowseCouponsVerification CouponHasValidFrom(string couponCodeAlias, string? expectedValidFrom)
     {
         var coupon = FindCouponByCode(couponCodeAlias);

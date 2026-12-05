@@ -8,7 +8,7 @@ forChannels(ChannelType.UI, ChannelType.API)(() => {
             .given()
             .product()
             .withSku('BOOK-123')
-            .withUnitPrice(20)
+            .withUnitPrice('20.00')
             .and()
             .country()
             .withCode('US')
@@ -16,7 +16,7 @@ forChannels(ChannelType.UI, ChannelType.API)(() => {
             .and()
             .coupon()
             .withCouponCode('SUMMER2025')
-            .withDiscountRate(0.1)
+            .withDiscountRate('0.10')
             .and()
             .order()
             .withSku('BOOK-123')
@@ -33,10 +33,10 @@ forChannels(ChannelType.UI, ChannelType.API)(() => {
             .hasSku('BOOK-123')
             .hasQuantity(5)
             .hasCountry('US')
-            .hasUnitPrice(20)
+            .hasUnitPrice('20.00')
             .hasAppliedCoupon('SUMMER2025')
-            .hasDiscountRate(0.1)
-            .hasTaxRate(0.1)
+            .hasDiscountRate('0.10')
+            .hasTaxRate('0.10')
             .hasStatus(OrderStatus.PLACED);
     });
 

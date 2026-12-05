@@ -6,7 +6,7 @@ forChannels(ChannelType.UI, ChannelType.API)(() => {
         await scenario
             .given()
             .product()
-            .withUnitPrice(20)
+            .withUnitPrice('20.00')
             .when()
             .placeOrder()
             .withQuantity(5)
@@ -16,7 +16,7 @@ forChannels(ChannelType.UI, ChannelType.API)(() => {
             .order()
             .hasOrderNumberPrefix('ORD-')
             .hasQuantity(5)
-            .hasUnitPrice(20)
+            .hasUnitPrice('20.00')
             .hasStatus(OrderStatus.PLACED)
             .hasTotalPriceGreaterThanZero();
     });

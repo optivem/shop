@@ -16,8 +16,8 @@ export class GivenPromotion implements IGivenPromotion {
     return this;
   }
 
-  withDiscount(discount: number | string): this {
-    this.config.discount = typeof discount === 'number' ? discount.toFixed(2) : discount;
+  withDiscount(discount: string): this {
+    this.config.discount = discount;
     return this;
   }
 

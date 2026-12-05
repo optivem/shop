@@ -8,10 +8,10 @@ public abstract class BaseErpContractTest : BaseExternalSystemContractTest
     public async Task ShouldBeAbleToGetProduct()
     {
         await Scenario()
-            .Given().Product().WithSku("BOOK-123").WithUnitPrice(12.0m)
+            .Given().Product().WithSku("BOOK-123").WithUnitPrice("12.00")
             .Then().Product("BOOK-123")
             .HasSku("BOOK-123")
-            .HasPrice(12.0m)
+            .HasPrice("12.00")
             .HasAvailableQuantity();
     }
 
@@ -21,7 +21,7 @@ public abstract class BaseErpContractTest : BaseExternalSystemContractTest
         await Scenario()
             .Given().Product()
                 .WithSku("BOOK-123")
-                .WithUnitPrice(12.0m)
+                .WithUnitPrice("12.00")
                 .WithTitle("Clean Code")
                 .WithDescription("A handbook of agile software craftsmanship")
                 .WithCategory("Books")
@@ -56,11 +56,11 @@ public abstract class BaseErpContractTest : BaseExternalSystemContractTest
     {
         await Scenario()
             .Given().Products()
-                .WithProduct("BOOK-123", 12.00m)
-                .WithProduct("BOOK-456", 15.50m)
+                .WithProduct("BOOK-123", "12.00")
+                .WithProduct("BOOK-456", "15.50")
             .Then().Products()
-                .ContainsProduct("BOOK-123", 12.00m)
-                .ContainsProduct("BOOK-456", 15.50m);
+                .ContainsProduct("BOOK-123", "12.00")
+                .ContainsProduct("BOOK-456", "15.50");
     }
 }
 

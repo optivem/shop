@@ -13,7 +13,7 @@ public class ErpStubContractIsolatedTest : BaseExternalSystemContractTest
     public async Task ShouldBeUnavailableWhenConfiguredUnavailable()
     {
         await Scenario()
-            .Given().Products().WithProduct("BOOK-123", 12.00m)
+            .Given().Products().WithProduct("BOOK-123", "12.00")
             .And().Erp().Unavailable()
             .Then().Erp()
             .IsUnavailable();

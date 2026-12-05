@@ -15,14 +15,14 @@ public class PlaceOrderPositiveTest : BaseE2eTest
     {
         await Scenario(channel)
             .Given().Product()
-                .WithUnitPrice(20.00m)
+                .WithUnitPrice("20.00")
             .When().PlaceOrder()
                 .WithQuantity(5)
             .Then().ShouldSucceed()
             .And().Order()
                     .HasOrderNumberPrefix("ORD-")
                     .HasQuantity(5)
-                    .HasUnitPrice(20.00m)
+                    .HasUnitPrice("20.00")
                     .HasStatus(OrderStatus.Placed)
                     .HasTotalPriceGreaterThanZero();
     }

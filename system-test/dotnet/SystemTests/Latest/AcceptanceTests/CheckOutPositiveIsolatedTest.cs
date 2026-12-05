@@ -180,12 +180,12 @@ public class CheckOutPositiveIsolatedTest : BaseCheckOutTest
         await then.ShouldSucceed()
             .And().OrderFor(Hp15)
             .HasAppliedCoupon(Summer2025)
-            .HasDiscountRate(0.15m);
+            .HasDiscountRate("0.15");
 
         await then.ShouldSucceed()
             .And().OrderFor(LogiMx3S)
             .HasAppliedCoupon(Summer2025)
-            .HasDiscountRate(0.15m);
+            .HasDiscountRate("0.15");
 
         await then.ShouldSucceed()
             .And().Coupon(Summer2025)
@@ -237,7 +237,7 @@ public class CheckOutPositiveIsolatedTest : BaseCheckOutTest
             .WithOrderPlaced()
             .Then().ShouldSucceed()
             .And().OrderFor(Hp15)
-            .HasUnitPrice(649.99m);
+            .HasUnitPrice("649.99");
     }
 
     [Theory]

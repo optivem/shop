@@ -74,7 +74,7 @@ export async function arrangeGiven(
   for (const couponConfig of DefaultGivens.couponsFor(ctx)) {
     await app.myShop().publishCoupon({
       code: useCaseContext.getParamValue(couponConfig.code),
-      discountRate: String(couponConfig.discountRate),
+      discountRate: couponConfig.discountRate,
       validFrom: couponConfig.validFrom,
       validTo: couponConfig.validTo,
       usageLimit: couponConfig.usageLimit === undefined ? undefined : String(couponConfig.usageLimit),

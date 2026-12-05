@@ -41,14 +41,6 @@ public class WhenPublishCoupon : BaseWhen<VoidValue, VoidVerification>, IWhenPub
 
     IWhenPublishCoupon IWhenPublishCoupon.WithDiscountRate(string? discountRate) => WithDiscountRate(discountRate);
 
-    public WhenPublishCoupon WithDiscountRate(decimal discountRate)
-    {
-        _discountRate = Converter.FromDecimal(discountRate);
-        return this;
-    }
-
-    IWhenPublishCoupon IWhenPublishCoupon.WithDiscountRate(decimal discountRate) => WithDiscountRate(discountRate);
-
     public WhenPublishCoupon WithValidFrom(string? validFrom)
     {
         _validFrom = validFrom;

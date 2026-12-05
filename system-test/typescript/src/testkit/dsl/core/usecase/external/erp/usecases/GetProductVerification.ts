@@ -14,8 +14,8 @@ export class GetProductVerification extends ResponseVerification<GetProductRespo
     return this;
   }
 
-  price(expectedPrice: number): this {
-    expect(this.getResponse().price).toBe(expectedPrice);
+  price(expectedPrice: number | string): this {
+    expect(this.getResponse().price).toBe(Number(expectedPrice));
     return this;
   }
 

@@ -120,56 +120,56 @@ export class ThenViewOrderOrder implements PromiseLike<void> {
     return this;
   }
 
-  hasUnitPrice(expectedUnitPrice: string | number): this {
+  hasUnitPrice(expectedUnitPrice: string): this {
     this.stage._addOrderAssertion((order) => {
       expect(Converter.normalizeDecimalOrNull(order.unitPrice)).toBe(Converter.normalizeDecimal(expectedUnitPrice));
     });
     return this;
   }
 
-  hasBasePrice(basePrice: string | number): this {
+  hasBasePrice(basePrice: string): this {
     this.stage._addOrderAssertion((order) => {
       expect(Converter.normalizeDecimalOrNull(order.basePrice)).toBe(Converter.normalizeDecimal(basePrice));
     });
     return this;
   }
 
-  hasDiscountRate(discountRate: string | number): this {
+  hasDiscountRate(discountRate: string): this {
     this.stage._addOrderAssertion((order) => {
       expect(Converter.normalizeDecimalOrNull(order.discountRate)).toBe(Converter.normalizeDecimal(discountRate));
     });
     return this;
   }
 
-  hasDiscountAmount(discountAmount: string | number): this {
+  hasDiscountAmount(discountAmount: string): this {
     this.stage._addOrderAssertion((order) => {
       expect(Converter.normalizeDecimalOrNull(order.discountAmount)).toBe(Converter.normalizeDecimal(discountAmount));
     });
     return this;
   }
 
-  hasSubtotalPrice(subtotalPrice: string | number): this {
+  hasSubtotalPrice(subtotalPrice: string): this {
     this.stage._addOrderAssertion((order) => {
       expect(Converter.normalizeDecimalOrNull(order.subtotalPrice)).toBe(Converter.normalizeDecimal(subtotalPrice));
     });
     return this;
   }
 
-  hasTaxRate(taxRate: string | number): this {
+  hasTaxRate(taxRate: string): this {
     this.stage._addOrderAssertion((order) => {
       expect(Converter.normalizeDecimalOrNull(order.taxRate)).toBe(Converter.normalizeDecimal(taxRate));
     });
     return this;
   }
 
-  hasTaxAmount(taxAmount: string | number): this {
+  hasTaxAmount(taxAmount: string): this {
     this.stage._addOrderAssertion((order) => {
       expect(Converter.normalizeDecimalOrNull(order.taxAmount)).toBe(Converter.normalizeDecimal(taxAmount));
     });
     return this;
   }
 
-  hasTotalPrice(totalPrice: string | number): this {
+  hasTotalPrice(totalPrice: string): this {
     this.stage._addOrderAssertion((order) => {
       expect(Converter.normalizeDecimalOrNull(order.totalPrice)).toBe(Converter.normalizeDecimal(totalPrice));
     });

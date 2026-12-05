@@ -4,8 +4,6 @@ namespace Dsl.Port.Then.Steps;
 
 public interface IThenProducts
 {
-    IThenProducts ContainsProduct(string skuAlias, decimal price);
-
     IThenProducts ContainsProduct(string skuAlias, string price);
 
     IThenClock Clock();

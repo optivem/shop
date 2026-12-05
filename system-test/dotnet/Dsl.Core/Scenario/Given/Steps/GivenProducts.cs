@@ -21,13 +21,6 @@ public class GivenProducts : BaseGiven, IGivenProducts
 
     IGivenProducts IGivenProducts.WithProduct(string sku, string? unitPrice) => WithProduct(sku, unitPrice);
 
-    public GivenProducts WithProduct(string sku, decimal unitPrice)
-    {
-        return WithProduct(sku, Converter.FromDecimal(unitPrice));
-    }
-
-    IGivenProducts IGivenProducts.WithProduct(string sku, decimal unitPrice) => WithProduct(sku, unitPrice);
-
     public GivenProducts WithProduct(string sku, string title, string brand, string category, string unitPrice, string description)
     {
         _products.Add(new ReturnsProducts.ProductEntry(sku, unitPrice, title, brand, category, description));

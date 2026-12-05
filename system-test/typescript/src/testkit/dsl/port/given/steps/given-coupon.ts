@@ -4,7 +4,7 @@ import type { ThenStage } from '../../then/then-stage.js';
 
 export interface GivenCoupon {
   withCouponCode(couponCode: string): GivenCoupon;
-  withDiscountRate(discountRate: string | number): GivenCoupon;
+  withDiscountRate(discountRate: string): GivenCoupon;
   withValidFrom(validFrom: string): GivenCoupon;
   withValidTo(validTo: string): GivenCoupon;
   withUsageLimit(usageLimit: string | number): GivenCoupon;

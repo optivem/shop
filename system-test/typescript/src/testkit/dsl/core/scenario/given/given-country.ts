@@ -27,8 +27,8 @@ export class GivenCountry implements IGivenCountry {
     return this.withCode(country);
   }
 
-  withTaxRate(taxRate: string | number): this {
-    this.config.taxRate = typeof taxRate === 'number' ? taxRate.toString() : taxRate;
+  withTaxRate(taxRate: string): this {
+    this.config.taxRate = taxRate;
     return this;
   }
 

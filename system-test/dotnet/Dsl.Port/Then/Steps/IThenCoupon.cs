@@ -4,7 +4,7 @@ namespace Dsl.Port.Then.Steps;
 
 public interface IThenCoupon
 {
-    IThenCoupon HasDiscountRate(decimal discountRate);
+    IThenCoupon HasDiscountRate(string discountRate);
 
     IThenCoupon IsValidFrom(string validFrom);
 

@@ -19,5 +19,5 @@ test('shouldBeAbleToGetConfiguredTaxRate', async ({ scenario }) => {
         .then()
         .country('LALA')
         .hasCountry('LALA')
-        .hasTaxRate(0.23);
+        .hasTaxRate('0.23');
 });

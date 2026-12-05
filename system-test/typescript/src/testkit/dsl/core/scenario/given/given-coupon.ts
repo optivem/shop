@@ -20,7 +20,7 @@ export class GivenCoupon implements IGivenCoupon {
     return this.withCode(code);
   }
 
-  withDiscountRate(discountRate: number): this {
+  withDiscountRate(discountRate: string): this {
     this.config.discountRate = discountRate;
     return this;
   }

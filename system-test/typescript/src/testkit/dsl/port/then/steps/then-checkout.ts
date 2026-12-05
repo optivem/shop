@@ -72,10 +72,10 @@ export interface ThenCheckout extends PromiseLike<void> {
 export interface ThenCheckedOutOrder extends PromiseLike<void> {
   and(): ThenCheckoutSuccess;
   hasQuantity(expectedQuantity: number): this;
-  hasUnitPrice(expectedUnitPrice: string | number): this;
-  hasTaxRate(expectedTaxRate: string | number): this;
-  hasDiscountRate(expectedDiscountRate: string | number): this;
-  hasDiscountAmount(expectedDiscountAmount: string | number): this;
+  hasUnitPrice(expectedUnitPrice: string): this;
+  hasTaxRate(expectedTaxRate: string): this;
+  hasDiscountRate(expectedDiscountRate: string): this;
+  hasDiscountAmount(expectedDiscountAmount: string): this;
   hasAppliedCoupon(expectedCouponCode?: string | null): this;
   /** The country as a code, such as "DE", not an alias: checkout offers only real shipping countries. */
   hasCountryCode(expectedCountry: string): this;

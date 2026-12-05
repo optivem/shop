@@ -13,6 +13,4 @@ public interface IGivenCountry : IGivenStep
     IGivenCountry WithLiteralCode(string country);
 
     IGivenCountry WithTaxRate(string taxRate);
-
-    IGivenCountry WithTaxRate(decimal taxRate);
 }

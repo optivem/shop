@@ -7,7 +7,7 @@ import { assertNotAwaited } from '../assert-not-awaited.js';
 
 export class WhenPublishCoupon {
   private code: string = DEFAULTS.COUPON_CODE;
-  private discountRate: number | string = DEFAULTS.DISCOUNT_RATE;
+  private discountRate: string = DEFAULTS.DISCOUNT_RATE;
   private validFrom?: string;
   private validTo?: string;
   private usageLimit?: number | string;
@@ -27,7 +27,7 @@ export class WhenPublishCoupon {
     return this.withCode(code);
   }
 
-  withDiscountRate(discountRate: number | string): this {
+  withDiscountRate(discountRate: string): this {
     this.discountRate = discountRate;
     return this;
   }

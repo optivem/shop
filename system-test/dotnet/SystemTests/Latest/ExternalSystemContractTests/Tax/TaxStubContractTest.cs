@@ -17,9 +17,9 @@ public class TaxStubContractTest : BaseTaxContractTest
     public async Task ShouldBeAbleToGetConfiguredTaxRate()
     {
         await Scenario()
-            .Given().Country().WithCode("LALA").WithTaxRate(0.23m)
+            .Given().Country().WithCode("LALA").WithTaxRate("0.23")
             .Then().Country("LALA")
             .HasCountry("LALA")
-            .HasTaxRate(0.23m);
+            .HasTaxRate("0.23");
     }
 }

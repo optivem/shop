@@ -52,7 +52,7 @@ public class PublishCouponNegativeTest : BaseAcceptanceTest
         await Scenario(channel)
             .When().PublishCoupon()
                 .WithCouponCode("INVALID-LIMIT")
-                .WithDiscountRate(0.15m)
+                .WithDiscountRate("0.15")
                 .WithUsageLimit(usageLimit)
             .Then().ShouldFail()
             .ErrorMessage("The request contains one or more validation errors")
@@ -68,7 +68,7 @@ public class PublishCouponNegativeTest : BaseAcceptanceTest
         await Scenario(channel)
             .When().PublishCoupon()
                 .WithCouponCode(code)
-                .WithDiscountRate(0.10m)
+                .WithDiscountRate("0.10")
             .Then().ShouldFail()
             .ErrorMessage("The request contains one or more validation errors")
             .FieldErrorMessage("code", "Coupon code must not be blank");

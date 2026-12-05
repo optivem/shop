@@ -6,11 +6,11 @@ export function registerErpContractTests(test: ContractTest): void {
       .given()
       .product()
       .withSku('BOOK-123')
-      .withUnitPrice(12)
+      .withUnitPrice('12.00')
       .then()
       .product('BOOK-123')
       .hasSku('BOOK-123')
-      .hasPrice(12)
+      .hasPrice('12.00')
       .hasAvailableQuantity();
   });
 
@@ -19,7 +19,7 @@ export function registerErpContractTests(test: ContractTest): void {
       .given()
       .product()
       .withSku('BOOK-123')
-      .withUnitPrice(12)
+      .withUnitPrice('12.00')
       .withTitle('Clean Code')
       .withDescription('A handbook of agile software craftsmanship')
       .withCategory('Books')

@@ -9,11 +9,11 @@ forChannels(ChannelType.UI, ChannelType.API)(() => {
             .given()
             .product()
             .withSku('BOOK-123')
-            .withUnitPrice(20)
+            .withUnitPrice('20.00')
             .and()
             .country()
             .withCode('US')
-            .withTaxRate(0.1)
+            .withTaxRate('0.10')
             .when()
             .placeOrder()
             .withSku('BOOK-123')
@@ -49,7 +49,7 @@ forChannels(ChannelType.UI, ChannelType.API)(() => {
         await scenario
             .given()
             .product()
-            .withUnitPrice(20)
+            .withUnitPrice('20.00')
             .when()
             .placeOrder()
             .withQuantity(5)
@@ -92,7 +92,7 @@ forChannels(ChannelType.UI, ChannelType.API)(() => {
             .given()
             .coupon()
             .withCouponCode(code)
-            .withDiscountRate(0.15)
+            .withDiscountRate('0.15')
             .when()
             .placeOrder()
             .withCouponCode(code)
@@ -101,7 +101,7 @@ forChannels(ChannelType.UI, ChannelType.API)(() => {
             .and()
             .order()
             .hasAppliedCoupon(code)
-            .hasDiscountRate(0.15);
+            .hasDiscountRate('0.15');
     });
 
     test('discountRateShouldBeNotAppliedWhenThereIsNoCoupon', criteria('UC-001.3'), async ({ scenario }) => {
@@ -114,7 +114,7 @@ forChannels(ChannelType.UI, ChannelType.API)(() => {
             .and()
             .order()
             .hasAppliedCoupon(null)
-            .hasDiscountRate(0)
+            .hasDiscountRate('0.00')
             .hasDiscountAmount('0.00');
     });
 
@@ -122,10 +122,10 @@ forChannels(ChannelType.UI, ChannelType.API)(() => {
         await scenario
             .given()
             .coupon()
-            .withDiscountRate(0.15)
+            .withDiscountRate('0.15')
             .and()
             .product()
-            .withUnitPrice(20)
+            .withUnitPrice('20.00')
             .when()
             .placeOrder()
             .withCouponCode()
@@ -135,7 +135,7 @@ forChannels(ChannelType.UI, ChannelType.API)(() => {
             .and()
             .order()
             .hasAppliedCoupon()
-            .hasDiscountRate(0.15)
+            .hasDiscountRate('0.15')
             .hasBasePrice('100.00')
             .hasDiscountAmount('15.00')
             .hasSubtotalPrice('85.00');
@@ -145,7 +145,7 @@ forChannels(ChannelType.UI, ChannelType.API)(() => {
         await scenario
             .given()
             .product()
-            .withUnitPrice(20)
+            .withUnitPrice('20.00')
             .when()
             .placeOrder()
             .withQuantity(5)
@@ -179,7 +179,7 @@ forChannels(ChannelType.UI, ChannelType.API)(() => {
                 .shouldSucceed()
                 .and()
                 .order()
-                .hasTaxRate(Number.parseFloat(taxRate));
+                .hasTaxRate(taxRate);
         },
     );
 
@@ -208,7 +208,7 @@ forChannels(ChannelType.UI, ChannelType.API)(() => {
                 .shouldSucceed()
                 .and()
                 .order()
-                .hasTaxRate(Number.parseFloat(taxRate))
+                .hasTaxRate(taxRate)
                 .hasSubtotalPrice(subtotalPrice)
                 .hasTaxAmount(expectedTaxAmount)
                 .hasTotalPrice(expectedTotalPrice);
@@ -226,7 +226,7 @@ forChannels(ChannelType.UI, ChannelType.API)(() => {
             .and()
             .coupon()
             .withCouponCode(couponCode)
-            .withDiscountRate(0.15)
+            .withDiscountRate('0.15')
             .and()
             .country()
             .withCode('GB')
@@ -285,7 +285,7 @@ forChannels(ChannelType.API)(() => {
             .and()
             .order()
             .hasSubtotalPrice('20.00')
-            .hasTaxRate(0.19)
+            .hasTaxRate('0.19')
             .hasTotalPrice('23.80');
     });
 
@@ -295,7 +295,7 @@ forChannels(ChannelType.API)(() => {
             .given()
             .coupon()
             .withCouponCode(couponCode)
-            .withDiscountRate(0.1)
+            .withDiscountRate('0.10')
             .when()
             .placeOrder()
             .withCouponCode(couponCode)
@@ -304,7 +304,7 @@ forChannels(ChannelType.API)(() => {
             .and()
             .order()
             .hasSubtotalPrice('18.00')
-            .hasDiscountRate(0.1)
+            .hasDiscountRate('0.10')
             .hasAppliedCoupon(couponCode)
             .hasTotalPrice('19.26');
     });
@@ -315,7 +315,7 @@ forChannels(ChannelType.API)(() => {
             .given()
             .coupon()
             .withCouponCode(comboCode)
-            .withDiscountRate(0.1)
+            .withDiscountRate('0.10')
             .and()
             .country()
             .withCode('GB')
@@ -329,8 +329,8 @@ forChannels(ChannelType.API)(() => {
             .and()
             .order()
             .hasSubtotalPrice('18.00')
-            .hasDiscountRate(0.1)
-            .hasTaxRate(0.2)
+            .hasDiscountRate('0.10')
+            .hasTaxRate('0.20')
             .hasAppliedCoupon(comboCode)
             .hasTotalPrice('21.60');
     });

@@ -43,14 +43,6 @@ public abstract class BaseThenResultOrder<TSuccessResponse, TSuccessVerification
 
     IThenOrder IThenOrder.HasStatus(OrderStatus expectedStatus) => HasStatus(expectedStatus);
 
-    public TDerived HasBasePrice(decimal expectedBasePrice)
-    {
-        _verifications.Add(v => v.BasePrice(expectedBasePrice));
-        return Self;
-    }
-
-    IThenOrder IThenOrder.HasBasePrice(decimal expectedBasePrice) => HasBasePrice(expectedBasePrice);
-
     public TDerived HasBasePrice(string basePrice)
     {
         _verifications.Add(v => v.BasePrice(basePrice));
@@ -58,14 +50,6 @@ public abstract class BaseThenResultOrder<TSuccessResponse, TSuccessVerification
     }
 
     IThenOrder IThenOrder.HasBasePrice(string basePrice) => HasBasePrice(basePrice);
-
-    public TDerived HasSubtotalPrice(decimal expectedSubtotalPrice)
-    {
-        _verifications.Add(v => v.SubtotalPrice(expectedSubtotalPrice));
-        return Self;
-    }
-
-    IThenOrder IThenOrder.HasSubtotalPrice(decimal expectedSubtotalPrice) => HasSubtotalPrice(expectedSubtotalPrice);
 
     public TDerived HasSubtotalPrice(string expectedSubtotalPrice)
     {
@@ -75,14 +59,6 @@ public abstract class BaseThenResultOrder<TSuccessResponse, TSuccessVerification
 
     IThenOrder IThenOrder.HasSubtotalPrice(string expectedSubtotalPrice) => HasSubtotalPrice(expectedSubtotalPrice);
 
-    public TDerived HasTotalPrice(decimal expectedTotalPrice)
-    {
-        _verifications.Add(v => v.TotalPrice(expectedTotalPrice));
-        return Self;
-    }
-
-    IThenOrder IThenOrder.HasTotalPrice(decimal expectedTotalPrice) => HasTotalPrice(expectedTotalPrice);
-
     public TDerived HasTotalPrice(string expectedTotalPrice)
     {
         _verifications.Add(v => v.TotalPrice(expectedTotalPrice));
@@ -90,14 +66,6 @@ public abstract class BaseThenResultOrder<TSuccessResponse, TSuccessVerification
     }
 
     IThenOrder IThenOrder.HasTotalPrice(string expectedTotalPrice) => HasTotalPrice(expectedTotalPrice);
-
-    public TDerived HasTaxRate(decimal expectedTaxRate)
-    {
-        _verifications.Add(v => v.TaxRate(expectedTaxRate));
-        return Self;
-    }
-
-    IThenOrder IThenOrder.HasTaxRate(decimal expectedTaxRate) => HasTaxRate(expectedTaxRate);
 
     public TDerived HasTaxRate(string expectedTaxRate)
     {
@@ -115,21 +83,13 @@ public abstract class BaseThenResultOrder<TSuccessResponse, TSuccessVerification
 
     IThenOrder IThenOrder.HasTaxAmount(string expectedTaxAmount) => HasTaxAmount(expectedTaxAmount);
 
-    public TDerived HasDiscountRate(decimal expectedDiscountRate)
+    public TDerived HasDiscountRate(string expectedDiscountRate)
     {
         _verifications.Add(v => v.DiscountRate(expectedDiscountRate));
         return Self;
     }
 
-    IThenOrder IThenOrder.HasDiscountRate(decimal expectedDiscountRate) => HasDiscountRate(expectedDiscountRate);
-
-    public TDerived HasDiscountAmount(decimal expectedDiscountAmount)
-    {
-        _verifications.Add(v => v.DiscountAmount(expectedDiscountAmount));
-        return Self;
-    }
-
-    IThenOrder IThenOrder.HasDiscountAmount(decimal expectedDiscountAmount) => HasDiscountAmount(expectedDiscountAmount);
+    IThenOrder IThenOrder.HasDiscountRate(string expectedDiscountRate) => HasDiscountRate(expectedDiscountRate);
 
     public TDerived HasDiscountAmount(string expectedDiscountAmount)
     {
@@ -243,13 +203,13 @@ public abstract class BaseThenResultOrder<TSuccessResponse, TSuccessVerification
 
     IThenOrder IThenOrder.HasCountry(string expectedCountry) => HasCountry(expectedCountry);
 
-    public TDerived HasUnitPrice(decimal expectedUnitPrice)
+    public TDerived HasUnitPrice(string expectedUnitPrice)
     {
         _verifications.Add(v => v.UnitPrice(expectedUnitPrice));
         return Self;
     }
 
-    IThenOrder IThenOrder.HasUnitPrice(decimal expectedUnitPrice) => HasUnitPrice(expectedUnitPrice);
+    IThenOrder IThenOrder.HasUnitPrice(string expectedUnitPrice) => HasUnitPrice(expectedUnitPrice);
 
     public TDerived HasDiscountRateGreaterThanOrEqualToZero()
     {

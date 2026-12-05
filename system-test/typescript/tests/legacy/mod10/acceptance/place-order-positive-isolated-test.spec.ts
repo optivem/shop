@@ -21,7 +21,7 @@ test.describe('@isolated', () => {
             await scenario
                 .given()
                 .product()
-                .withUnitPrice(20)
+                .withUnitPrice('20.00')
                 .and()
                 .promotion()
                 .withActive(false)
@@ -45,7 +45,7 @@ test.describe('@isolated', () => {
             await scenario
                 .given()
                 .product()
-                .withUnitPrice(20)
+                .withUnitPrice('20.00')
                 .and()
                 .promotion()
                 .withActive(true)

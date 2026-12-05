@@ -19,14 +19,14 @@ public class PublishCouponNegativeIsolatedTest : BaseAcceptanceTest
         await Scenario(channel)
             .Given().Coupon()
                 .WithCouponCode("EXISTING-COUPON")
-                .WithDiscountRate(0.10m)
+                .WithDiscountRate("0.10")
             .When().PublishCoupon()
                 .WithCouponCode("EXISTING-COUPON")
-                .WithDiscountRate(0.20m)
+                .WithDiscountRate("0.20")
             .Then().ShouldFail()
             .ErrorMessage("The request contains one or more validation errors")
             .FieldErrorMessage("couponCode", "Coupon code EXISTING-COUPON already exists")
             .And().Coupon("EXISTING-COUPON")
-            .HasDiscountRate(0.10m);
+            .HasDiscountRate("0.10");
     }
 }
