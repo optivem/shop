@@ -133,6 +133,38 @@ Do **not** substitute `./gradlew test`, `mvn test`, `dotnet test`, or `npm
 test` — these wrappers manage Docker containers and per-suite environment
 variables that the raw toolchain does not.
 
+### Isolated vs parallel tests
+
+The acceptance and stub contract suites come in two partitions per channel:
+`acceptance-parallel-<channel>` / `contract-stub` and
+`acceptance-isolated-<channel>` / `contract-stub-isolated` (see `suites` in each
+`system-test/<language>/tests.yaml`). The split controls parallelism *within*
+one suite run:
+
+- **Parallel (non-isolated)** tests run concurrently, several test classes or
+  files at once, for speed. They may share the running system, so each one
+  creates its own data (its own orders, coupons, customers) and never changes
+  anything another test reads.
+- **Isolated** tests change state that every test shares: the clock (a
+  scenario sets the time to place an order "on Dec 31"), the ERP stub's product
+  list, a stub taken down, the shared test customer's profile. Run next to
+  other tests, they would make those tests flaky, and two of them would clash
+  with each other. So they run on their own, one at a time.
+
+Isolated classes and files are named `*IsolatedTest` (`*-isolated-test` in
+TypeScript) and should say which shared state they touch (e.g.
+`@Isolated("sets the shared clock ...")` in Java, a comment above the
+`@isolated` describe in TypeScript). When a new test touches shared state, mark
+it isolated; otherwise leave it in the parallel partition.
+
+How each language marks and runs them:
+
+| Language | Marker | Parallel suite | Isolated suite |
+|----------|--------|----------------|----------------|
+| Java (JUnit, Gradle) | `@Isolated` (`com.optivem.testing`), selected with `-DincludeTags=isolated` / `-DexcludeTags=isolated` | `maxParallelForks = availableProcessors / 2` | `maxParallelForks = 1` and JUnit parallel execution disabled (`build.gradle`, `test` task) |
+| TypeScript (Playwright) | `test.describe('@isolated', ...)` with `mode: 'serial'`, selected with `--grep @isolated` / `--grep-invert @isolated` | `fullyParallel`, default workers (`playwright.config.ts`) | `--workers=1` |
+| .NET (xUnit) | `[Collection("Isolated")]` + `[Trait("Category", "isolated")]`, selected with `--filter Category=isolated` / `Category!=isolated` | test collections in parallel (`xunit.runner.json`) | all isolated classes share the one `Isolated` collection, so they run one after another |
+
 ### Resetting local stack data
 
 Local stacks keep their Postgres data between runs, also across
