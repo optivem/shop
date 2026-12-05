@@ -72,6 +72,11 @@ Useful flags:
   changed services are rebuilt/recreated instead of reusing possibly stale
   images (opt-in; the default is a plain `system start`)
 
+Before the first phase the script stops the other architecture's stacks (all
+three languages), since monolith and multitier use the same host ports; so
+switching between `-a monolith` and `-a multitier` needs no manual
+`docker compose down`.
+
 After each phase (latest, then legacy, per language) the script runs
 `gh optivem system stop` with that phase's config, so stacks don't pile up and
 eat memory. A trap does the same if the run is cut off (Ctrl+C / SIGTERM), and

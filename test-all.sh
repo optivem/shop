@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # Run latest + legacy system-test suites for every language in the repo.
 #
-# Brings up each lang's system stack, runs latest then legacy tests, stops the
-# stack after each phase (also on Ctrl+C / SIGTERM, via a trap), and prints a
-# Lang / Phase / Result / Duration summary at the end. Exits non-zero on any
+# Tears down the other architecture's stacks first (monolith and multitier use
+# the same host ports), then brings up each lang's system stack, runs latest
+# then legacy tests, stops the stack after each phase (also on Ctrl+C /
+# SIGTERM, via a trap), and prints a Lang / Phase / Result / Duration summary
+# at the end. Exits non-zero on any
 # failure (zero-failures policy).
 #
 # Usage:
@@ -26,8 +28,10 @@ Usage: $0 -a <architecture> [-l <langs>] [--restart]
                        services are rebuilt/recreated instead of reusing
                        possibly stale images (default: plain start)
 
-Each phase's stack is stopped with 'gh optivem system stop' when the phase
-ends, and also if the run is interrupted (Ctrl+C / SIGTERM).
+Before the first phase, the other architecture's stacks are stopped (all
+languages): both architectures use the same host ports. Each phase's stack is
+stopped with 'gh optivem system stop' when the phase ends, and also if the run
+is interrupted (Ctrl+C / SIGTERM).
 EOF
 }
 
@@ -113,6 +117,18 @@ run_phase() {
   end=$(date +%s)
   RESULTS+=("$lang|$phase|$status|$((end - start))")
 }
+
+# Monolith and multitier map the same host ports (31xx, 81xx, 91xx) and share the compose
+# project names (my-shop-real, my-shop-stub), so a stack of the other architecture that is still
+# up (an earlier run, `gh optivem system start`, ./run-local.sh) fails this run's start with
+# "port is already allocated". Tear it down first, for every language: stopping a stack that is
+# not running is a no-op. The -legacy configs share their sibling's compose files, so the plain
+# configs cover them.
+case "$ARCH" in monolith) OTHER_ARCH=multitier ;; *) OTHER_ARCH=monolith ;; esac
+echo "Tearing down any $OTHER_ARCH stacks first (they use the same ports)."
+for other_lang in dotnet java typescript; do
+  stop_stack "gh-optivem-$OTHER_ARCH-$other_lang.yaml"
+done
 
 for lang in "${LANGS[@]}"; do
   run_phase "$lang" "Latest" ""

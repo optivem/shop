@@ -49,7 +49,10 @@ if [[ "$action" == dev ]]; then
 fi
 
 echo "Building and starting ${architecture}-${language} from your working copy..."
-"${compose[@]}" up -d --build
+# Monolith and multitier map the same host ports and share the project name, so a stack of the other
+# architecture still up would fail this start with "port is already allocated". --remove-orphans tears
+# its containers down first (services of the project that this compose file does not define).
+"${compose[@]}" up -d --build --remove-orphans
 
 echo "Waiting for ${ui_url} ..."
 up=false
