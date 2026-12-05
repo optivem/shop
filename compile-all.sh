@@ -151,6 +151,11 @@ if [ ${#configs[@]} -eq 0 ]; then
   exit 1
 fi
 
+# Gradle daemons and the .NET build server outlive the build and hold memory
+# for later local runs, so run Gradle without a daemon and shut the .NET build
+# server down at the end. (Gradle reads org.gradle.daemon from the client JVM.)
+export GRADLE_OPTS="${GRADLE_OPTS:-} -Dorg.gradle.daemon=false"
+
 # Result rows: "config|status|duration_seconds"
 declare -a RESULTS=()
 OVERALL_START=$(date +%s)
@@ -169,6 +174,13 @@ for cfg in "${configs[@]}"; do
 done
 
 OVERALL_END=$(date +%s)
+
+# Belt and braces: stop any daemon a wrapper still started, and the .NET servers.
+# Each Gradle version has its own daemons, so stop through every project's wrapper.
+for gw in $(find system system-test external-systems -maxdepth 4 -name gradlew -not -path '*/node_modules/*' 2>/dev/null); do
+  "$gw" --stop >/dev/null 2>&1 || true
+done
+command -v dotnet >/dev/null 2>&1 && dotnet build-server shutdown >/dev/null 2>&1 || true
 
 # Summary
 printf "\n==================================================================\n"

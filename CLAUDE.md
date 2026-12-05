@@ -28,11 +28,11 @@ Coverage is enforced, not assumed: before compiling anything, the script enumera
 
 If you only touched a single project, you can run that project's compile command directly instead of the full sweep:
 
-- **Java** (monolith/multitier): `./gradlew build` in the project directory
+- **Java** (monolith/multitier): `./gradlew build` in the project directory. For `system-test/java` the gate is `./gradlew testClasses` plus the `--sample` run below: its `./gradlew build` runs the whole system suite against a booted stack.
 - **TypeScript** (monolith / multitier backend / frontend-react): `npm run typecheck` in the project directory — this is what CI runs. Never substitute `npx tsc --noEmit`: in frontend-react the script is `tsc -b` (project references, stricter test config), and `tsc --noEmit` passes code that CI rejects.
-- **.NET** (monolith/multitier): `dotnet build` in the project directory
+- **.NET** (monolith/multitier): `dotnet build && dotnet test` in the project directory, or in its `Tests` project (`system/monolith/dotnet/Tests`, `system/multitier/backend-dotnet/Tests`). `dotnet build` only compiles; it does not run the unit tests. `./compile-all.sh` compiles only (through `gh optivem compile`) and does not run `dotnet test`, so run it yourself for .NET changes.
 
-Note that `./gradlew build` and `dotnet build` run the unit tests, not just the compile — that test run is the gate, so never substitute a compile-only task for it (a rename can compile cleanly and still leave a stale test assertion behind).
+Note that `./gradlew build` runs the unit tests, not just the compile — that test run is the gate, so never substitute a compile-only task for it (a rename can compile cleanly and still leave a stale test assertion behind).
 
 ### System Test Verification
 

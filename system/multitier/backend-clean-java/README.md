@@ -11,10 +11,10 @@ that is the whole point: the acceptance-level specs do not change when the insid
 All commands run from this directory (`system/multitier/backend-clean-java`).
 
 ```bash
-./gradlew build             # compile + 106 unit tests + checkstyle on main/test — no Docker
-./gradlew componentTest     # 62 in-process component tests                      — Docker
-./gradlew integrationTest   # 51 narrow-integration tests (real Postgres)        — Docker
-./gradlew contractTest      # 43 Pact provider-verification tests                — Docker
+./gradlew build             # compile + 116 unit tests + checkstyle on main/test — no Docker
+./gradlew componentTest     # 64 in-process component tests                      — Docker
+./gradlew integrationTest   # 58 narrow-integration tests (real Postgres)        — Docker
+./gradlew contractTest      # 45 Pact provider-verification tests                — Docker
 ./gradlew checkstyleAll     # lints every source set, including the opt-in ones
 ```
 
@@ -45,8 +45,9 @@ Security, no Keycloak, and no role checks. Endpoints that are admin-only or owne
 the clean-architecture refactor of the order/coupon logic, and security would add a cross-cutting
 adapter that says nothing about that refactor. It has no system-test stack, so no system test
 reaches it. `GET /api/admin/customers` is served (the frontend's pact requires it) but is open too,
-and since this variant records no customer on the orders it places, it lists only the customers
-that a backend with authentication wrote to the shared `orders.owner_name` column.
+and **always empty** for this variant's own data: with no authentication there is no customer, so
+the orders it places never fill `orders.owner_name`. It lists a customer only if a backend with
+authentication wrote one to that shared column.
 
 Do not deploy it anywhere reachable: it is a teaching variant, not a production backend.
 
@@ -58,10 +59,10 @@ accommodate any of it: **62 component tests, the same 62, green at every commit.
 
 | Suite | Tests | Needs Docker |
 |---|---|---|
-| `test` (unit — domain, use cases, ArchUnit) | 106 | no |
-| `componentTest` | 62 | yes (Postgres) |
-| `integrationTest` | 51 | yes (Postgres; the gateway half is in-process) |
-| `contractTest` | 43 | yes (Postgres + the simulator image for real-parity) |
+| `test` (unit — domain, use cases, ArchUnit) | 116 | no |
+| `componentTest` | 64 | yes (Postgres) |
+| `integrationTest` | 58 | yes (Postgres; the gateway half is in-process) |
+| `contractTest` | 45 | yes (Postgres + the simulator image for real-parity) |
 
 ## Package map
 
