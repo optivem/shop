@@ -258,6 +258,10 @@ jobs:
           fetch-depth: 0
           ref: ${{ env.COMMIT_SHA }}
 
+      # Route Docker Hub pulls through mirror.gcr.io (the shared Docker Hub account answers 429); before any login.
+      - name: Configure Docker Registry Mirror
+        uses: optivem/actions/docker-registry-mirror@v1
+
       # Authenticated pulls get higher Docker Hub rate limits (anonymous pulls are throttled on shared-IP runners).
       - name: Log in to Docker Hub
         uses: optivem/actions/docker-login@v1

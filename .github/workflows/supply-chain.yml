@@ -71,6 +71,10 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v7
 
+      # Route Docker Hub pulls through mirror.gcr.io (the shared Docker Hub account answers 429); before any login.
+      - name: Configure Docker Registry Mirror
+        uses: optivem/actions/docker-registry-mirror@v1
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
 

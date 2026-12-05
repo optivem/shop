@@ -65,6 +65,10 @@ jobs:
           [[ "$VUS" =~ ^[1-9][0-9]*$ ]] || { echo "::error::vus must be a positive whole number, got '$VUS'"; exit 1; }
           [[ "$DURATION" =~ ^[1-9][0-9]*(s|m)$ ]] || { echo "::error::duration must look like 30s or 2m, got '$DURATION'"; exit 1; }
 
+      # Route Docker Hub pulls through mirror.gcr.io (the shared Docker Hub account answers 429); before any login.
+      - name: Configure Docker Registry Mirror
+        uses: optivem/actions/docker-registry-mirror@v1
+
       - name: Start Stack (stub mode)
         shell: bash
         run: docker compose -f "$COMPOSE_FILE" up -d --build --wait

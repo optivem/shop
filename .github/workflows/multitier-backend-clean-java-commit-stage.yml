@@ -103,6 +103,10 @@ jobs:
           ./gradlew compileJava compileTestJava compileComponentTestJava
           compileContractTestJava compileIntegrationTestJava
 
+      # Route Docker Hub pulls through mirror.gcr.io (the shared Docker Hub account answers 429); before any login.
+      - name: Configure Docker Registry Mirror
+        uses: optivem/actions/docker-registry-mirror@v1
+
       # === Run Test Pyramid ===
       - name: Log in to Docker Hub
         uses: optivem/actions/docker-login@v1

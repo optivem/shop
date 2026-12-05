@@ -204,6 +204,10 @@ jobs:
             echo "frontend=${IMAGE_BASE}/${FRONTEND_IMAGE}:quick-${SHA}"
           } >> "$GITHUB_OUTPUT"
 
+      # Route Docker Hub pulls through mirror.gcr.io (the shared Docker Hub account answers 429); before any login.
+      - name: Configure Docker Registry Mirror
+        uses: optivem/actions/docker-registry-mirror@v1
+
       - name: Log in to GHCR
         uses: optivem/actions/docker-login@v1
         with:

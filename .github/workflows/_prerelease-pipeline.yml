@@ -260,6 +260,10 @@ jobs:
         with:
           project: system/multitier/frontend-react
 
+      # Route Docker Hub pulls through mirror.gcr.io (the shared Docker Hub account answers 429); before any login.
+      - name: Configure Docker Registry Mirror
+        uses: optivem/actions/docker-registry-mirror@v1
+
       # Bring up the docker-compose stacks (real + stub) and wait for health.
       # The image pull inside `system start` can hit a containerd snapshot race
       # on GitHub-hosted runners ("lease does not exist"; REL #34, run

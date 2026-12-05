@@ -121,6 +121,10 @@ jobs:
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
+      # Route Docker Hub pulls through mirror.gcr.io (the shared Docker Hub account answers 429); before any login.
+      - name: Configure Docker Registry Mirror
+        uses: optivem/actions/docker-registry-mirror@v1
+
       - name: Log in to Docker Hub
         uses: optivem/actions/docker-login@v1
         with:
@@ -295,6 +299,10 @@ jobs:
         uses: optivem/actions/install-gh-optivem@v1
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      # Route Docker Hub pulls through mirror.gcr.io (the shared Docker Hub account answers 429); before any login.
+      - name: Configure Docker Registry Mirror
+        uses: optivem/actions/docker-registry-mirror@v1
 
       - name: Log in to Docker Hub
         uses: optivem/actions/docker-login@v1
