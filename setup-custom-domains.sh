@@ -4,7 +4,13 @@ set -euo pipefail
 # Maps the permanent environments of the reference variant (multitier-typescript) to custom domains:
 # acceptance (stub), E2E (real), QA and production. Also maps the one Keycloak every variant and
 # stage shares (KEYCLOAK_DOMAIN). Sets the repo variables the acceptance, QA and production stages
-# read. See docs/environments.md.
+# read. Only the frontend is mapped; the backend stays on run.app (the frontend proxies /api to it).
+#
+# What a set variable does: the stage workflow passes it on, and the stage makes https://<domain> the
+# URL its UI tests (acceptance) or smoke tests (QA, production) use, adds it to the backend's
+# ALLOWED_ORIGINS and to the Keycloak shop-frontend client's redirect URIs and web origins, and waits
+# for it to serve after the deploy. Unset, everything stays on run.app. To opt out, delete the
+# variable (gh variable delete QA_DOMAIN); the mappings can stay.
 #
 #   ACC_DOMAIN=shop-acc.optivem.com E2E_DOMAIN=shop-e2e.optivem.com \
 #   QA_DOMAIN=shop-qa.optivem.com PROD_DOMAIN=shop.optivem.com \
@@ -24,7 +30,9 @@ set -euo pipefail
 #     PROD_DOMAIN), so the services to map exist; any variant's acceptance run creates Keycloak
 #
 # Setting KEYCLOAK_DOMAIN switches the token issuer of every realm on the next Keycloak deploy:
-# users log in again once, and a backend rejects tokens until it is redeployed (docs/environments.md).
+# users log in again once, and a backend rejects tokens until it is redeployed. So redeploy the
+# acceptance and QA stages of every flavor straight away; a production deploy picks the new issuer up
+# with its next release.
 #
 # The repo variable for a domain is set only once its mapping is Ready (certificate issued), so the
 # stage never targets a domain that doesn't serve yet. Optional overrides: PROJECT_ID,
@@ -37,7 +45,7 @@ set -euo pipefail
 PROJECT_ID="${PROJECT_ID:-$(gh variable get GCP_PROJECT_ID)}"
 REGION="${REGION:-$(gh variable get GCP_REGION)}"
 SYSTEM="${SYSTEM:-$(gh variable get SYSTEM_NAME)}"
-# The reference variant; its stage workflows read the *_DOMAIN variables (docs/environments.md).
+# The reference variant; its stage workflows read the *_DOMAIN variables.
 FLAVOR=multitier-typescript
 REMAP="${REMAP:-}"
 PENDING=0

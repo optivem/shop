@@ -8,12 +8,28 @@ set -euo pipefail
 # Optional: BILLING_KILL_SWITCH_AMOUNT=<whole number, default 5> sets the monthly cost at which billing is unlinked (terraform/billing-kill-switch.tf);
 #   after the kill-switch has fired, re-run with a higher amount: the script raises the limit and links billing again before Terraform runs
 # Optional: KC_ADMIN_PASSWORD=<password> sets the Keycloak admin password on first setup (default: generated)
+# Optional: FLAVORS="<architecture>-<language> ..." creates the Neon databases of only these flavors (space or comma
+#   separated; architecture monolith|multitier, language java|dotnet|typescript), e.g. FLAVORS=multitier-java.
+#   Default: all six. Re-running with more flavors adds the missing databases; it never deletes any.
 # Optional: ACC_DOMAIN / E2E_DOMAIN / QA_DOMAIN / PROD_DOMAIN=<domain> map the permanent environments, and
-#   KEYCLOAK_DOMAIN=<domain> the shared Keycloak, to custom domains (setup-custom-domains.sh, docs/environments.md); needs the domain verified for your gcloud account
+#   KEYCLOAK_DOMAIN=<domain> the shared Keycloak, to custom domains: this script then runs setup-custom-domains.sh,
+#   whose header lists what you need first (domain verified for your gcloud account, a CNAME to ghs.googlehosted.com)
 # Usage: ./setup-gcp.sh [--yes]   (--yes applies Terraform plans that change/destroy resources without asking)
 
 AUTO_APPROVE=false
 [[ "${1:-}" == "--yes" ]] && AUTO_APPROVE=true
+
+# Flavors whose databases to create (see FLAVORS above). Checked before anything is created.
+DEFAULT_FLAVORS="multitier-java multitier-dotnet multitier-typescript monolith-java monolith-dotnet monolith-typescript"
+flavors_list="${FLAVORS:-$DEFAULT_FLAVORS}"
+read -r -a SELECTED_FLAVORS <<< "${flavors_list//,/ }"
+for flavor in "${SELECTED_FLAVORS[@]}"; do
+  case "$flavor" in
+    multitier-java|multitier-dotnet|multitier-typescript|monolith-java|monolith-dotnet|monolith-typescript) ;;
+    *) echo "❌ Unknown flavor '$flavor' in FLAVORS (expected <monolith|multitier>-<java|dotnet|typescript>)." >&2; exit 1 ;;
+  esac
+done
+(( ${#SELECTED_FLAVORS[@]} > 0 )) || { echo "❌ FLAVORS names no flavor." >&2; exit 1; }
 
 # Mirror everything (stdout and stderr, prompts included) to a log file, so a run can be followed
 # or reviewed later (newest: ls -t .tmp/logs/setup-gcp-*.log | head -1); .tmp/ is gitignored.
@@ -191,9 +207,12 @@ ensure_neon() {
   local existing db
   existing=$(neon_cli databases list --project-id "$NEON_PROJECT_ID" -o json | neon_items databases | jq -r '.[].name')
   # Acceptance has a real and a stub stack per flavor; QA and production one each. Legacy suites run on
-  # Docker Compose only, so they need no databases here.
-  for db in "${DB_PREFIX}"_{multitier,monolith}_{java,dotnet,typescript}_{real,stub,qa,production} \
-    "${DB_PREFIX}_keycloak"; do
+  # Docker Compose only, so they need no databases here. Only the selected flavors (FLAVORS) get theirs.
+  local dbs=() flavor
+  for flavor in "${SELECTED_FLAVORS[@]}"; do
+    dbs+=("${DB_PREFIX}_${flavor//-/_}"_{real,stub,qa,production})
+  done
+  for db in "${dbs[@]}" "${DB_PREFIX}_keycloak"; do
     if grep -qx "$db" <<< "$existing"; then
       echo "  ✅ Database $db exists"
     else
@@ -269,7 +288,7 @@ else
   echo "  ✅ Stored $SYSTEM-monolith-session-secret"
 fi
 
-# Custom domains of the permanent environments and Keycloak (opt-in; docs/environments.md)
+# Custom domains of the permanent environments and Keycloak (opt-in; see setup-custom-domains.sh)
 if [[ -n "${ACC_DOMAIN:-}${E2E_DOMAIN:-}${QA_DOMAIN:-}${PROD_DOMAIN:-}${KEYCLOAK_DOMAIN:-}" ]]; then
   echo ""
   PROJECT_ID="$PROJECT_ID" REGION="$REGION" SYSTEM="$SYSTEM" ../setup-custom-domains.sh   # cwd is terraform/ (see above)
@@ -312,6 +331,7 @@ if (( ${#MISSING_GH_SECRETS[@]} > 0 )); then
   echo ""
 fi
 echo "  Next steps:"
-echo "    - Trigger workflow: gh workflow run multitier-java-acceptance-stage.yml"
+echo "    - Trigger the acceptance stage of a flavor: gh workflow run <architecture>-<language>-acceptance-stage.yml"
+echo "                       (gh workflow list shows the workflow names; flavors set up: ${SELECTED_FLAVORS[*]})"
 echo "    - To tear down:    ./teardown-gcp.sh   (GCP project, Neon project, GitHub variables)"
 echo ""
