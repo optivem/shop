@@ -15,7 +15,7 @@ setupCommands:
     command: dotnet clean
   - name: Build
     command: dotnet build
-testFilter: '&DisplayName~<test>'
+testFilter: '&FullyQualifiedName~<test>'
 testFilterJoin: fragment-or
 # suiteGroups bridges the BPMN process-flow suite literals — acceptance,
 # contract-stub, contract-real, emitted by the verify-tests-pass /

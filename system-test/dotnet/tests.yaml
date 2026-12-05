@@ -52,7 +52,7 @@ setupCommands:
     command: dotnet msbuild SystemTests/SystemTests.csproj -t:ClearJUnitResults -nologo
   - name: Build
     command: dotnet build
-testFilter: '&DisplayName~<test>'
+testFilter: '&FullyQualifiedName~<test>'
 testFilterJoin: fragment-or
 suiteGroups:
   acceptance: [acceptance-parallel-api, acceptance-isolated-api, acceptance-parallel-ui, acceptance-isolated-ui]
