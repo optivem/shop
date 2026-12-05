@@ -19,7 +19,7 @@ export default defineConfig(
             'playwright/expect-expect': [
                 'warn',
                 {
-                    assertFunctionNames: ['shouldSucceed', 'shouldFail', 'shouldBeRunning', 'assertThatResult'],
+                    assertFunctionNames: ['shouldSucceed', 'shouldFail', 'shouldBeRunning', 'assertThatResult', 'isUnavailable'],
                     assertFunctionPatterns: ['^has[A-Z]', '^contains[A-Z]'],
                 },
             ],
