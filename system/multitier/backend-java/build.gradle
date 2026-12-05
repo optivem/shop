@@ -61,7 +61,7 @@ configurations {
 repositories {
 	mavenCentral()
 	// Fallback mirror in case Maven Central has a transient outage (502/503).
-	maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }
+	maven { url = 'https://maven-central.storage-download.googleapis.com/maven2/' }
 }
 
 dependencies {
@@ -89,8 +89,8 @@ dependencies {
 	implementation 'io.micrometer:micrometer-java11'
 	// Bridges Logback to the OTel SDK so logs reach the collector too; attached only when export is on
 	// (OtlpLogExportConfig). Not managed by the Spring Boot BOM, so the instrumentation BOM pins it at
-	// the release built against Boot's OpenTelemetry SDK (1.49.0).
-	implementation platform('io.opentelemetry.instrumentation:opentelemetry-instrumentation-bom-alpha:2.33.1-alpha')
+	// the release built against Boot's OpenTelemetry SDK (1.68.0).
+	implementation platform('io.opentelemetry.instrumentation:opentelemetry-instrumentation-bom-alpha:2.34.0-alpha')
 	implementation 'io.opentelemetry.instrumentation:opentelemetry-logback-appender-1.0'
 
 	runtimeOnly 'org.postgresql:postgresql'
@@ -129,15 +129,20 @@ tasks.withType(Test).configureEach {
 	// (Gradle is otherwise silent on success). Applies to test + componentTest.
 	testLogging {
 		events 'passed', 'skipped', 'failed'
-		exceptionFormat 'full'
+		exceptionFormat = 'full'
 	}
-	afterSuite { desc, result ->
-		if (desc.parent == null) {  // root suite only
-			println "Test results: ${result.testCount} tests, " +
-				"${result.successfulTestCount} passed, " +
-				"${result.failedTestCount} failed, ${result.skippedTestCount} skipped"
+	addTestListener(new TestListener() {
+		void beforeSuite(TestDescriptor suite) { }
+		void beforeTest(TestDescriptor testDescriptor) { }
+		void afterTest(TestDescriptor testDescriptor, TestResult result) { }
+		void afterSuite(TestDescriptor desc, TestResult result) {
+			if (desc.parent == null) {  // root suite only
+				println "Test results: ${result.testCount} tests, " +
+					"${result.successfulTestCount} passed, " +
+					"${result.failedTestCount} failed, ${result.skippedTestCount} skipped"
+			}
 		}
-	}
+	})
 }
 
 tasks.register('componentTest', Test) {

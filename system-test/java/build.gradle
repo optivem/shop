@@ -27,7 +27,7 @@ java {
 repositories {
 	mavenCentral()
 	// Fallback mirror in case Maven Central has a transient outage (502/503).
-	maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }
+	maven { url = 'https://maven-central.storage-download.googleapis.com/maven2/' }
 }
 
 dependencies {
@@ -205,36 +205,33 @@ tasks.named('test') {
 		maxParallelForks = Math.max(1, Runtime.runtime.availableProcessors().intdiv(2))
 	}
 
-	// Capture per-test failures so the testLogging.afterSuite below can replay
+	// Capture per-test failures so the listener's afterSuite below can replay
 	// them in a single block right before "BUILD FAILED". Without the replay,
 	// each assertion is printed inline at the moment it fails — and gets
 	// scrolled past by subsequent parallel-fork output and the Gradle summary
 	// footer, leaving operators with only the HTML-report link to click.
+	// (A TestListener via addTestListener: the Closure forms afterTest/afterSuite/
+	// beforeTest are deprecated for removal in Gradle 10.)
 	def failedTests = []
 
-	afterTest { desc, result ->
-		if (result.failedTestCount > 0) {
-			failedTests << [
-				className : desc.className,
-				name      : desc.name,
-				exceptions: result.exceptions,
-			]
+	addTestListener(new TestListener() {
+		void beforeSuite(TestDescriptor suite) { }
+
+		void beforeTest(TestDescriptor descriptor) {
+			logger.lifecycle("Running: ${descriptor.className}.${descriptor.name}")
 		}
-	}
 
-	testLogging {
-		events "passed", "skipped", "failed"
-		// false: SUT app logs (Spring Boot startup, request/response dumps)
-		// would otherwise bury the assertion stack in thousands of lines.
-		showStandardStreams = false
-		exceptionFormat = 'full'
-		showExceptions = true
-		showCauses = true
-		showStackTraces = true
+		void afterTest(TestDescriptor desc, TestResult result) {
+			if (result.failedTestCount > 0) {
+				failedTests << [
+					className : desc.className,
+					name      : desc.name,
+					exceptions: result.exceptions,
+				]
+			}
+		}
 
-		displayGranularity = 2
-
-		afterSuite { desc, result ->
+		void afterSuite(TestDescriptor desc, TestResult result) {
 			if (!desc.parent) {
 				println "\nTest Summary: ${result.resultType}"
 				println "Total: ${result.testCount}, Passed: ${result.successfulTestCount}, Failed: ${result.failedTestCount}, Skipped: ${result.skippedTestCount}"
@@ -264,10 +261,19 @@ tasks.named('test') {
 				}
 			}
 		}
+	})
 
-		beforeTest { descriptor ->
-			logger.lifecycle("Running: ${descriptor.className}.${descriptor.name}")
-		}
+	testLogging {
+		events "passed", "skipped", "failed"
+		// false: SUT app logs (Spring Boot startup, request/response dumps)
+		// would otherwise bury the assertion stack in thousands of lines.
+		showStandardStreams = false
+		exceptionFormat = 'full'
+		showExceptions = true
+		showCauses = true
+		showStackTraces = true
+
+		displayGranularity = 2
 	}
 }
 

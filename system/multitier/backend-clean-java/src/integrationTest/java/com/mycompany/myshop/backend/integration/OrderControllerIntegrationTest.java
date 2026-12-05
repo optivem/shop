@@ -122,7 +122,7 @@ class OrderControllerIntegrationTest {
         mockMvc.perform(post("/api/orders")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{}"))
-            .andExpect(status().isUnprocessableEntity());
+            .andExpect(status().isUnprocessableContent());
     }
 
     // No page and no size means the first page at the default size, and the response says so rather
@@ -208,7 +208,7 @@ class OrderControllerIntegrationTest {
             .thenReturn(Result.err(new UseCaseError.Invalid("orderNumber", "Order number must not be empty")));
 
         mockMvc.perform(get("/api/orders/ORD-001"))
-            .andExpect(status().isUnprocessableEntity())
+            .andExpect(status().isUnprocessableContent())
             .andExpect(jsonPath("$.errors[0].field").value("orderNumber"))
             .andExpect(jsonPath("$.errors[0].message").value("Order number must not be empty"));
     }

@@ -9,7 +9,6 @@ spring:
     deserialization:
       ACCEPT_FLOAT_AS_INT: false
       ADJUST_DATES_TO_CONTEXT_TIME_ZONE: false
-    default-timezone: UTC
     time-zone: UTC
   datasource:
     url: jdbc:postgresql://${POSTGRES_DB_HOST:localhost}:${POSTGRES_DB_PORT:5432}/${POSTGRES_DB_NAME:app}

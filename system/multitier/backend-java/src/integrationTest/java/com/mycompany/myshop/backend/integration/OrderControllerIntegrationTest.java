@@ -114,7 +114,7 @@ class OrderControllerIntegrationTest {
                 .header("Idempotency-Key", "k".repeat(256))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"sku\":\"BOOK-123\",\"quantity\":2,\"country\":\"US\"}"))
-            .andExpect(status().isUnprocessableEntity())
+            .andExpect(status().isUnprocessableContent())
             .andExpect(jsonPath("$.errors[0].field").value("Idempotency-Key"));
     }
 
@@ -123,7 +123,7 @@ class OrderControllerIntegrationTest {
         mockMvc.perform(post("/api/orders")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{}"))
-            .andExpect(status().isUnprocessableEntity());
+            .andExpect(status().isUnprocessableContent());
     }
 
     @Test
