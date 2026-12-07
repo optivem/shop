@@ -15,6 +15,9 @@
     },
     "payment": {
       "url": "http://localhost:9311/payment"
+    },
+    "carrier": {
+      "url": "http://localhost:9311/carrier"
     }
   }
 }

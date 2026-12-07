@@ -31,6 +31,9 @@ export interface TestConfig {
     payment: {
       url: string;
     };
+    carrier: {
+      url: string;
+    };
   };
 }
 
@@ -63,6 +66,7 @@ export function loadConfiguration(overrides?: ConfigOverrides): TestConfig {
   config.externalSystems.clock.url = getEnvVarOrDefault('CLOCK_API_BASE_URL' + suffix, config.externalSystems.clock.url);
   config.externalSystems.tax.url = getEnvVarOrDefault('TAX_API_BASE_URL' + suffix, config.externalSystems.tax.url);
   config.externalSystems.payment.url = getEnvVarOrDefault('PAYMENT_API_BASE_URL' + suffix, config.externalSystems.payment.url);
+  config.externalSystems.carrier.url = getEnvVarOrDefault('CARRIER_API_BASE_URL' + suffix, config.externalSystems.carrier.url);
 
   // KEYCLOAK_URL_<MODE> wins over the generic KEYCLOAK_URL; neither is in the JSON files.
   const keycloakUrl = getEnvVarOrDefault('KEYCLOAK_URL' + suffix, getEnvVarOrDefault('KEYCLOAK_URL', ''));

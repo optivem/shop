@@ -24,11 +24,12 @@ public static class SystemConfigurationLoader
         var taxBaseUrl = GetEnvVarOrDefault("TAX_API_BASE_URL" + suffix, GetValue(configuration, "Tax:ApiBaseUrl"));
         var clockBaseUrl = GetEnvVarOrDefault("CLOCK_API_BASE_URL" + suffix, GetValue(configuration, "Clock:ApiBaseUrl"));
         var paymentBaseUrl = GetEnvVarOrDefault("PAYMENT_API_BASE_URL" + suffix, GetValue(configuration, "Payment:ApiBaseUrl"));
+        var carrierBaseUrl = GetEnvVarOrDefault("CARRIER_API_BASE_URL" + suffix, GetValue(configuration, "Carrier:ApiBaseUrl"));
 
         var keycloakBaseUrl = ResolveKeycloakBaseUrl(externalSystemMode);
 
         return new Dsl.Core.Configuration(shopUiBaseUrl, shopApiBaseUrl, erpBaseUrl, taxBaseUrl, clockBaseUrl,
-            keycloakBaseUrl, externalSystemMode, channelMode, paymentBaseUrl);
+            keycloakBaseUrl, externalSystemMode, channelMode, paymentBaseUrl, carrierBaseUrl);
     }
 
     /// <summary>

@@ -35,12 +35,14 @@ public class ConfigurationLoader {
                 getNestedStringValue(config, "test", "tax", "api", BASE_URL));
         var paymentBaseUrl = getEnvVarOrDefault("PAYMENT_API_BASE_URL" + suffix,
                 getNestedStringValue(config, "test", "payment", "api", BASE_URL));
+        var carrierBaseUrl = getEnvVarOrDefault("CARRIER_API_BASE_URL" + suffix,
+                getNestedStringValue(config, "test", "carrier", "api", BASE_URL));
 
         // Optional at load time (legacy suites run without it); latest acceptance suites require it.
         var keycloakBaseUrl = getEnvVarOrDefault("KEYCLOAK_URL" + suffix,
                 getEnvVarOrDefault("KEYCLOAK_URL", null));
 
-        return new Configuration(myShopUiBaseUrl, myShopApiBaseUrl, erpBaseUrl, clockBaseUrl, taxBaseUrl, paymentBaseUrl,
+        return new Configuration(myShopUiBaseUrl, myShopApiBaseUrl, erpBaseUrl, clockBaseUrl, taxBaseUrl, paymentBaseUrl, carrierBaseUrl,
                 keycloakBaseUrl, externalSystemMode, channelMode);
     }
 

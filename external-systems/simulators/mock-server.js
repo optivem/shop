@@ -1,5 +1,5 @@
 // Mock API server using json-server
-// Serves ERP, Tax, Clock and Payment APIs under namespaced paths
+// Serves ERP, Tax, Clock, Payment and Carrier APIs under namespaced paths
 const fs = require('fs');
 const path = require('path');
 const jsonServer = require('json-server');
@@ -45,6 +45,15 @@ server.get('/payment/health', (req, res) => {
   res.status(200).json({
     status: 'UP',
     subsystem: 'Payment',
+    timestamp: new Date().toISOString()
+  });
+});
+
+// Carrier subsystem health check
+server.get('/carrier/health', (req, res) => {
+  res.status(200).json({
+    status: 'UP',
+    subsystem: 'Carrier',
     timestamp: new Date().toISOString()
   });
 });
@@ -280,6 +289,46 @@ server.post('/payment/api/payments', (req, res) => {
   });
 });
 
+// Carrier API - creates a shipment and reports its tracking. A new shipment is IN_TRANSIT until the
+// simulator is told it was delivered (POST /carrier/api/shipments/:trackingNumber/deliver, a simulator-only control).
+const shipments = new Map();
+let shipmentSequence = 0;
+server.get('/carrier/api', (req, res) => {
+  res.status(200).json({
+    message: 'Carrier API',
+    endpoints: ['/carrier/api/shipments', '/carrier/api/shipments/:trackingNumber']
+  });
+});
+server.post('/carrier/api/shipments', (req, res) => {
+  const { orderNumber } = req.body || {};
+  if (typeof orderNumber !== 'string' || orderNumber.trim() === '') {
+    return res.status(400).json({ message: 'orderNumber is required' });
+  }
+  shipmentSequence += 1;
+  const shipment = {
+    trackingNumber: `TRK-${String(shipmentSequence).padStart(6, '0')}`,
+    orderNumber,
+    status: 'IN_TRANSIT'
+  };
+  shipments.set(shipment.trackingNumber, shipment);
+  res.status(201).json(shipment);
+});
+server.get('/carrier/api/shipments/:trackingNumber', (req, res) => {
+  const shipment = shipments.get(req.params.trackingNumber);
+  if (!shipment) {
+    return res.status(404).json({ message: 'Shipment not found' });
+  }
+  res.status(200).json(shipment);
+});
+server.post('/carrier/api/shipments/:trackingNumber/deliver', (req, res) => {
+  const shipment = shipments.get(req.params.trackingNumber);
+  if (!shipment) {
+    return res.status(404).json({ message: 'Shipment not found' });
+  }
+  shipment.status = 'DELIVERED';
+  res.status(200).json(shipment);
+});
+
 const port = 9000;
 server.listen(port, () => {
   console.log(`Mock API Server running on http://localhost:${port}`);
@@ -291,4 +340,6 @@ server.listen(port, () => {
   console.log(`Clock API: http://localhost:${port}/clock/api/time`);
   console.log(`Payment Health: http://localhost:${port}/payment/health`);
   console.log(`Payment API: http://localhost:${port}/payment/api/payments`);
+  console.log(`Carrier Health: http://localhost:${port}/carrier/health`);
+  console.log(`Carrier API: http://localhost:${port}/carrier/api/shipments`);
 });

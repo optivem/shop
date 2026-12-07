@@ -1,0 +1,20 @@
+package com.mycompany.myshop.testkit.driver.port.external.carrier;
+
+import com.mycompany.myshop.testkit.driver.port.external.carrier.dtos.CreateShipmentRequest;
+import com.mycompany.myshop.testkit.driver.port.external.carrier.dtos.ShipmentResponse;
+import com.mycompany.myshop.testkit.driver.port.external.carrier.dtos.error.CarrierErrorResponse;
+import com.mycompany.myshop.testkit.common.Result;
+
+public interface CarrierDriver extends AutoCloseable {
+    Result<Void, CarrierErrorResponse> goToCarrier();
+
+    Result<ShipmentResponse, CarrierErrorResponse> createShipment(CreateShipmentRequest request);
+
+    Result<ShipmentResponse, CarrierErrorResponse> getShipment(String trackingNumber);
+
+    /** The next shipment created gets this tracking number. The real carrier numbers its own shipments, so it does nothing there. */
+    Result<Void, CarrierErrorResponse> returnsShipmentCreated(String trackingNumber);
+
+    /** The shipment is reported with this status (IN_TRANSIT or DELIVERED). The real carrier starts IN_TRANSIT and is told when it is delivered. */
+    Result<Void, CarrierErrorResponse> returnsShipmentStatus(String trackingNumber, String status);
+}

@@ -1,6 +1,7 @@
 package com.mycompany.myshop.systemtest.configuration;
 
 import com.mycompany.myshop.testkit.dsl.core.usecase.UseCaseDsl;
+import com.mycompany.myshop.testkit.driver.port.external.carrier.CarrierDriver;
 import com.mycompany.myshop.testkit.driver.port.external.clock.ClockDriver;
 import com.mycompany.myshop.testkit.driver.port.external.erp.ErpDriver;
 import com.mycompany.myshop.testkit.driver.port.external.payment.PaymentDriver;
@@ -9,6 +10,8 @@ import com.mycompany.myshop.testkit.channel.ChannelType;
 import com.mycompany.myshop.testkit.dsl.port.ChannelMode;
 import com.mycompany.myshop.testkit.dsl.port.ExternalSystemMode;
 import com.mycompany.myshop.testkit.driver.port.MyShopDriver;
+import com.mycompany.myshop.testkit.driver.adapter.external.carrier.CarrierRealDriver;
+import com.mycompany.myshop.testkit.driver.adapter.external.carrier.CarrierStubDriver;
 import com.mycompany.myshop.testkit.driver.adapter.external.clock.ClockRealDriver;
 import com.mycompany.myshop.testkit.driver.adapter.external.clock.ClockStubDriver;
 import com.mycompany.myshop.testkit.driver.adapter.external.erp.ErpRealDriver;
@@ -105,6 +108,13 @@ public abstract class BaseConfigurableTest {
         return switch (configuration.getExternalSystemMode()) {
             case REAL -> new PaymentRealDriver(configuration.getPaymentBaseUrl());
             case STUB -> new PaymentStubDriver(configuration.getPaymentBaseUrl());
+        };
+    }
+
+    protected CarrierDriver createCarrierDriver(Configuration configuration) {
+        return switch (configuration.getExternalSystemMode()) {
+            case REAL -> new CarrierRealDriver(configuration.getCarrierBaseUrl());
+            case STUB -> new CarrierStubDriver(configuration.getCarrierBaseUrl());
         };
     }
 }

@@ -16,3 +16,6 @@ test:
   payment:
     api:
       baseUrl: http://localhost:9112/payment
+  carrier:
+    api:
+      baseUrl: http://localhost:9112/carrier

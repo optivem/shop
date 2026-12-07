@@ -14,10 +14,11 @@ public class Configuration
     private readonly ExternalSystemMode externalSystemMode;
     private readonly ChannelMode channelMode;
     private readonly string? paymentBaseUrl;
+    private readonly string? carrierBaseUrl;
 
     public Configuration(string shopUiBaseUrl, string shopApiBaseUrl, string erpBaseUrl, string taxBaseUrl,
         string clockBaseUrl, string? keycloakBaseUrl, ExternalSystemMode externalSystemMode, ChannelMode channelMode = ChannelMode.Dynamic,
-        string? paymentBaseUrl = null)
+        string? paymentBaseUrl = null, string? carrierBaseUrl = null)
     {
         this.shopUiBaseUrl = shopUiBaseUrl;
         this.shopApiBaseUrl = shopApiBaseUrl;
@@ -28,6 +29,7 @@ public class Configuration
         this.externalSystemMode = externalSystemMode;
         this.channelMode = channelMode;
         this.paymentBaseUrl = paymentBaseUrl;
+        this.carrierBaseUrl = carrierBaseUrl;
     }
 
     public string MyShopUiBaseUrl => shopUiBaseUrl;
@@ -45,4 +47,8 @@ public class Configuration
     /// <summary>Only the Payment contract tests need it; fail fast if it is missing.</summary>
     public string PaymentBaseUrl => paymentBaseUrl
         ?? throw new InvalidOperationException("Payment base URL is not configured. Set Payment:ApiBaseUrl in the appsettings file or PAYMENT_API_BASE_URL_<MODE>.");
+
+    /// <summary>Only the Carrier contract tests need it; fail fast if it is missing.</summary>
+    public string CarrierBaseUrl => carrierBaseUrl
+        ?? throw new InvalidOperationException("Carrier base URL is not configured. Set Carrier:ApiBaseUrl in the appsettings file or CARRIER_API_BASE_URL_<MODE>.");
 }
