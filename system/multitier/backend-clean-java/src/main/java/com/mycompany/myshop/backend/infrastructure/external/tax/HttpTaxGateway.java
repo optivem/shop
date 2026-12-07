@@ -1,5 +1,6 @@
 package com.mycompany.myshop.backend.infrastructure.external.tax;
 
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.json.JsonMapper;
@@ -81,7 +82,7 @@ public class HttpTaxGateway implements TaxGateway {
             Thread.currentThread().interrupt();
             throw new TaxGatewayException("Interrupted while fetching tax details for country: " + country +
                     " from URL: " + url, e);
-        } catch (IOException e) {
+        } catch (IOException | JacksonException e) {
             throw new TaxGatewayException("Failed to fetch tax details for country: " + country +
                     " from URL: " + url + ". Error: " + e.getClass().getSimpleName() + ": " + e.getMessage(), e);
         }

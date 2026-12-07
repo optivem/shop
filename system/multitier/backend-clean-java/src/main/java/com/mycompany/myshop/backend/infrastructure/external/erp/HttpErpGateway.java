@@ -1,5 +1,6 @@
 package com.mycompany.myshop.backend.infrastructure.external.erp;
 
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.json.JsonMapper;
@@ -77,7 +78,7 @@ public class HttpErpGateway implements ErpGateway {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new ErpGatewayException("Interrupted while fetching promotion details from URL: " + url, e);
-        } catch (IOException e) {
+        } catch (IOException | JacksonException e) {
             throw new ErpGatewayException("Failed to fetch promotion details from URL: " + url
                     + ". Error: " + e.getClass().getSimpleName() + ": " + e.getMessage(), e);
         }
@@ -104,7 +105,7 @@ public class HttpErpGateway implements ErpGateway {
             Thread.currentThread().interrupt();
             throw new ErpGatewayException("Interrupted while fetching product details for SKU: " + sku +
                     " from URL: " + url, e);
-        } catch (IOException e) {
+        } catch (IOException | JacksonException e) {
             throw new ErpGatewayException("Failed to fetch product details for SKU: " + sku +
                     " from URL: " + url +
                     ". Error: " + e.getClass().getSimpleName() + ": " + e.getMessage(), e);

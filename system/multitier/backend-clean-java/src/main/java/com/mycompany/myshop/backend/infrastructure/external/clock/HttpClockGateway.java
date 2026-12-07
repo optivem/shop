@@ -1,5 +1,6 @@
 package com.mycompany.myshop.backend.infrastructure.external.clock;
 
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.json.JsonMapper;
@@ -73,7 +74,7 @@ public class HttpClockGateway implements ClockGateway {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new ClockGatewayException("Interrupted while fetching current time from URL: " + clockUrl, e);
-        } catch (IOException e) {
+        } catch (IOException | JacksonException e) {
             throw new ClockGatewayException("Failed to fetch current time from URL: " + clockUrl +
                     ". Error: " + e.getClass().getSimpleName() + ": " + e.getMessage(), e);
         }
