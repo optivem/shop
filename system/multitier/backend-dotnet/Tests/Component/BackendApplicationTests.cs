@@ -48,6 +48,8 @@ public class BackendApplicationTests : IClassFixture<WebApplicationFactory<Progr
         var response = await client.GetAsync("/health");
         Assert.Equal(SecurityHeaders.ContentSecurityPolicy,
             response.Headers.GetValues("Content-Security-Policy").Single());
+        Assert.Equal(SecurityHeaders.PermissionsPolicy, response.Headers.GetValues("Permissions-Policy").Single());
+        Assert.Equal("same-origin", response.Headers.GetValues("Cross-Origin-Opener-Policy").Single());
         Assert.Equal("strict-origin-when-cross-origin", response.Headers.GetValues("Referrer-Policy").Single());
         Assert.Equal("max-age=31536000", response.Headers.GetValues("Strict-Transport-Security").Single());
         Assert.Equal("nosniff", response.Headers.GetValues("X-Content-Type-Options").Single());

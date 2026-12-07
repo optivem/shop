@@ -41,6 +41,9 @@ server:
     session:
       # The storefront cart lives in the session; never put the session ID in page links.
       tracking-modes: cookie
+      cookie:
+        http-only: true
+        same-site: lax
 
 management:
   endpoints:

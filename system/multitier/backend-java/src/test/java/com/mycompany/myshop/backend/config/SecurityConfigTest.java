@@ -169,6 +169,8 @@ class SecurityConfigTest {
     void responsesCarryTheSecurityHeaders() throws Exception {
         mockMvc.perform(get("/health"))
             .andExpect(header().string("Content-Security-Policy", SecurityConfig.CONTENT_SECURITY_POLICY))
+            .andExpect(header().string("Permissions-Policy", SecurityConfig.PERMISSIONS_POLICY))
+            .andExpect(header().string("Cross-Origin-Opener-Policy", "same-origin"))
             .andExpect(header().string("Referrer-Policy", "strict-origin-when-cross-origin"))
             .andExpect(header().string("Strict-Transport-Security", "max-age=31536000"))
             .andExpect(header().string("X-Content-Type-Options", "nosniff"))

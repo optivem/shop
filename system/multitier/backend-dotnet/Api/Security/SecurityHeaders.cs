@@ -7,6 +7,9 @@ namespace MyCompany.MyShop.Backend.Api.Security;
 /// </summary>
 public static class SecurityHeaders
 {
+    public const string PermissionsPolicy =
+        "accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()";
+
     public const string ContentSecurityPolicy = "default-src 'self'; script-src 'self' 'unsafe-inline'; "
         + "style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; "
         + "object-src 'none'; base-uri 'self'; frame-ancestors 'none'";
@@ -23,6 +26,8 @@ public static class SecurityHeaders
             {
                 var headers = context.Response.Headers;
                 headers["Content-Security-Policy"] = ContentSecurityPolicy;
+                headers["Permissions-Policy"] = PermissionsPolicy;
+                headers["Cross-Origin-Opener-Policy"] = "same-origin";
                 headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
                 headers["Strict-Transport-Security"] = "max-age=31536000";
                 headers["X-Content-Type-Options"] = "nosniff";

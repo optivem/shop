@@ -29,7 +29,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  ZAP_IMAGE: ghcr.io/zaproxy/zaproxy:2.16.1
+  ZAP_IMAGE: ghcr.io/zaproxy/zaproxy:2.17.1
 
 jobs:
   zap-baseline:

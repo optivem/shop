@@ -49,6 +49,7 @@ import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
+import org.springframework.security.web.header.writers.StaticHeadersWriter;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.util.matcher.AnyRequestMatcher;
 import org.springframework.security.web.util.matcher.OrRequestMatcher;
@@ -69,6 +70,10 @@ public class SecurityConfig {
     private static final String BEARER_PREFIX = "Bearer ";
     private static final String SIGN_UP_PATH = "/sign-up";
     private static final String[] STOREFRONT_PAGES = {"/", "/products/{sku}", "/cart", "/css/**"};
+    /** Every browser feature the app never uses, switched off. */
+    static final String PERMISSIONS_POLICY =
+        "accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()";
+
     /**
      * Same-origin only. The pages carry inline scripts and style attributes, hence 'unsafe-inline'; everything they
      * load (Bootstrap, the self-hosted font, images) is served from this app. form-action is left out on purpose:
@@ -114,7 +119,7 @@ public class SecurityConfig {
         http
             // Browser sessions need CSRF protection; Bearer clients carry no ambient credentials, so they are exempt.
             .csrf(csrf -> csrf
-                .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
+                .csrfTokenRepository(csrfTokenRepository())
                 .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler())
                 .ignoringRequestMatchers(bearerRequests))
             .addFilterAfter(new CsrfCookieFilter(), CsrfFilter.class)
@@ -123,6 +128,8 @@ public class SecurityConfig {
             .headers(headers -> headers
                 .contentSecurityPolicy(csp -> csp.policyDirectives(CONTENT_SECURITY_POLICY))
                 .referrerPolicy(referrer -> referrer.policy(ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
+                .addHeaderWriter(new StaticHeadersWriter("Permissions-Policy", PERMISSIONS_POLICY))
+                .addHeaderWriter(new StaticHeadersWriter("Cross-Origin-Opener-Policy", "same-origin"))
                 .httpStrictTransportSecurity(hsts -> hsts
                     .requestMatcher(AnyRequestMatcher.INSTANCE)
                     .includeSubDomains(false)))
@@ -268,6 +275,13 @@ public class SecurityConfig {
         return roles.stream()
             .map(role -> (GrantedAuthority) new SimpleGrantedAuthority("ROLE_" + role))
             .toList();
+    }
+
+    /** The XSRF-TOKEN cookie is read by the pages' fetch() calls, so it cannot be HttpOnly; SameSite=Lax is all it can add. */
+    private static CookieCsrfTokenRepository csrfTokenRepository() {
+        var repository = CookieCsrfTokenRepository.withHttpOnlyFalse();
+        repository.setCookieCustomizer(cookie -> cookie.sameSite("Lax"));
+        return repository;
     }
 
     /** Forces the deferred CSRF token to load so the XSRF-TOKEN cookie is set for the pages' fetch() calls. */

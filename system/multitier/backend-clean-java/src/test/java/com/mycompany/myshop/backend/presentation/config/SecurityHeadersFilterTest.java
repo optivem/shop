@@ -18,6 +18,8 @@ class SecurityHeadersFilterTest {
 
         assertThat(response.getHeader("Content-Security-Policy"))
             .isEqualTo(SecurityHeadersFilter.CONTENT_SECURITY_POLICY);
+        assertThat(response.getHeader("Permissions-Policy")).isEqualTo(SecurityHeadersFilter.PERMISSIONS_POLICY);
+        assertThat(response.getHeader("Cross-Origin-Opener-Policy")).isEqualTo("same-origin");
         assertThat(response.getHeader("Referrer-Policy")).isEqualTo("strict-origin-when-cross-origin");
         assertThat(response.getHeader("Strict-Transport-Security")).isEqualTo("max-age=31536000");
         assertThat(response.getHeader("X-Content-Type-Options")).isEqualTo("nosniff");
