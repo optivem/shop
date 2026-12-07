@@ -402,6 +402,7 @@ jobs:
       - name: Sign Released Images
         env:
           IMAGE_URLS: ${{ steps.tag-images.outputs.tagged-image-urls }}
+          REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
           echo "### Signed images (cosign, keyless)" >> "$GITHUB_STEP_SUMMARY"
@@ -412,7 +413,7 @@ jobs:
             cosign sign --yes "$ref"
             # Fail loud if the signature just made does not verify against this repository's workflow identity.
             cosign verify \
-              --certificate-identity-regexp '^https://github.com/optivem/shop/' \
+              --certificate-identity-regexp "^https://github.com/${REPOSITORY}/" \
               --certificate-oidc-issuer https://token.actions.githubusercontent.com \
               "$ref" > /dev/null \
               || { echo "::error::cosign verify failed for ${ref} right after signing it."; exit 1; }
