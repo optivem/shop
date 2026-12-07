@@ -54,11 +54,6 @@ public class WhenPublishCouponImpl extends BaseWhenStep<Void, VoidVerification> 
     }
 
     @Override
-    public WhenPublishCouponImpl withUsageLimit(int usageLimit) {
-        return withUsageLimit(String.valueOf(usageLimit));
-    }
-
-    @Override
     protected ExecutionResult<Void, VoidVerification> execute(UseCaseDsl app) {
         var result = app.myShop(ChannelMode.DYNAMIC).publishCoupon()
                 .couponCode(couponCode)

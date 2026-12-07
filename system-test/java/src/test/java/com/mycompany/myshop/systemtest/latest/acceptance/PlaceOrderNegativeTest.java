@@ -45,7 +45,7 @@ class PlaceOrderNegativeTest extends BaseAcceptanceTest {
     void shouldRejectOrderWithNegativeQuantity() {
         scenario
                 .when().placeOrder()
-                    .withQuantity(-10)
+                    .withQuantity("-10")
                 .then().shouldFail()
                     .errorMessage("The request contains one or more validation errors")
                     .fieldErrorMessage("quantity", "Quantity must be positive");
@@ -57,7 +57,7 @@ class PlaceOrderNegativeTest extends BaseAcceptanceTest {
     void shouldRejectOrderWithZeroQuantity() {
         scenario
                 .when().placeOrder()
-                    .withQuantity(0)
+                    .withQuantity("0")
                 .then().shouldFail()
                     .errorMessage("The request contains one or more validation errors")
                     .fieldErrorMessage("quantity", "Quantity must be positive");
@@ -183,7 +183,7 @@ class PlaceOrderNegativeTest extends BaseAcceptanceTest {
         scenario
                 .given().coupon()
                     .withCouponCode("LIMITED2024")
-                    .withUsageLimit(2)
+                    .withUsageLimit("2")
                 .and().order()
                     .withOrderNumber("ORD-1")
                     .withCouponCode("LIMITED2024")

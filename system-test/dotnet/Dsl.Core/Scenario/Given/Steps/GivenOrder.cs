@@ -56,13 +56,6 @@ public class GivenOrder : BaseGiven, IGivenOrder
 
     IGivenOrder IGivenOrder.WithQuantity(string? quantity) => WithQuantity(quantity);
 
-    public GivenOrder WithQuantity(int? quantity)
-    {
-        return WithQuantity(Converter.FromInteger(quantity));
-    }
-
-    IGivenOrder IGivenOrder.WithQuantity(int? quantity) => WithQuantity(quantity);
-
     public GivenOrder WithCountry(string? country)
     {
         _country = country;

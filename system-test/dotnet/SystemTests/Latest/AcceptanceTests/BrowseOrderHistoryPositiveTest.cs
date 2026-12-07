@@ -111,7 +111,7 @@ public class BrowseOrderHistoryPositiveTest : BaseAcceptanceTest
     public async Task ShouldShowTheDetailsOfEachOrderInTheList(Channel channel)
     {
         await Scenario(channel)
-            .Given().Order().WithOrderNumber("ORD-B").WithQuantity(2).PlacedByCustomer("B")
+            .Given().Order().WithOrderNumber("ORD-B").WithQuantity("2").PlacedByCustomer("B")
             .And().LoggedInAsAdmin()
             .When().BrowseOrderHistory().WithOrderNumber("ORD-B")
             .Then().ShouldSucceed()

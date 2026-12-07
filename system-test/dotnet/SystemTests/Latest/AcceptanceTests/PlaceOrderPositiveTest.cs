@@ -18,7 +18,7 @@ public class PlaceOrderPositiveTest : BaseAcceptanceTest
         await Scenario(channel)
             .Given().Product().WithSku("BOOK-123").WithUnitPrice("20.00")
             .And().Country().WithCode("US").WithTaxRate("0.10")
-            .When().PlaceOrder().WithSku("BOOK-123").WithQuantity(5).WithCountry("US")
+            .When().PlaceOrder().WithSku("BOOK-123").WithQuantity("5").WithCountry("US")
             .Then().ShouldSucceed();
     }
 
@@ -41,7 +41,7 @@ public class PlaceOrderPositiveTest : BaseAcceptanceTest
     {
         await Scenario(channel)
             .Given().Product().WithUnitPrice("20.00")
-            .When().PlaceOrder().WithQuantity(5)
+            .When().PlaceOrder().WithQuantity("5")
             .Then().ShouldSucceed()
             .And().Order()
             .HasBasePrice("100.00");
@@ -49,12 +49,12 @@ public class PlaceOrderPositiveTest : BaseAcceptanceTest
 
     [Theory]
     [ChannelData(ChannelType.API, AlsoForFirstRow = new[] { ChannelType.UI })]
-    [ChannelInlineData("20.00", 5, "100.00")]
-    [ChannelInlineData("10.00", 3, "30.00")]
-    [ChannelInlineData("15.50", 4, "62.00")]
-    [ChannelInlineData("99.99", 1, "99.99")]
+    [ChannelInlineData("20.00", "5", "100.00")]
+    [ChannelInlineData("10.00", "3", "30.00")]
+    [ChannelInlineData("15.50", "4", "62.00")]
+    [ChannelInlineData("99.99", "1", "99.99")]
     [Trait("tag", "UC-001.2")]
-    public async Task ShouldPlaceOrderWithCorrectBasePriceParameterized(Channel channel, string unitPrice, int quantity, string basePrice)
+    public async Task ShouldPlaceOrderWithCorrectBasePriceParameterized(Channel channel, string unitPrice, string quantity, string basePrice)
     {
         await Scenario(channel)
             .Given().Product().WithUnitPrice(unitPrice)
@@ -112,7 +112,7 @@ public class PlaceOrderPositiveTest : BaseAcceptanceTest
         await Scenario(channel)
             .Given().Coupon().WithDiscountRate("0.15")
             .And().Product().WithUnitPrice("20.00")
-            .When().PlaceOrder().WithCouponCode().WithQuantity(5)
+            .When().PlaceOrder().WithCouponCode().WithQuantity("5")
             .Then().ShouldSucceed()
             .And().Order()
             .HasAppliedCoupon()
@@ -129,7 +129,7 @@ public class PlaceOrderPositiveTest : BaseAcceptanceTest
     {
         await Scenario(channel)
             .Given().Product().WithUnitPrice("20.00")
-            .When().PlaceOrder().WithQuantity(5)
+            .When().PlaceOrder().WithQuantity("5")
             .Then().ShouldSucceed()
             .And().Order()
             .HasBasePrice("100.00")
@@ -162,7 +162,7 @@ public class PlaceOrderPositiveTest : BaseAcceptanceTest
         await Scenario(channel)
             .Given().Country().WithCode(country).WithTaxRate(taxRate)
             .And().Product().WithUnitPrice(subtotalPrice)
-            .When().PlaceOrder().WithCountry(country).WithQuantity(1)
+            .When().PlaceOrder().WithCountry(country).WithQuantity("1")
             .Then().ShouldSucceed()
             .And().Order()
             .HasTaxRate(taxRate)
@@ -232,7 +232,7 @@ public class PlaceOrderPositiveTest : BaseAcceptanceTest
             .Given().Product().WithUnitPrice("10.25")
             .And().Coupon().WithCouponCode("ROUND15").WithDiscountRate("0.15")
             .And().Country().WithCode("GB").WithTaxRate("0.20")
-            .When().PlaceOrder().WithQuantity(1).WithCountry("GB").WithCouponCode("ROUND15")
+            .When().PlaceOrder().WithQuantity("1").WithCountry("GB").WithCouponCode("ROUND15")
             .Then().ShouldSucceed()
             .And().Order()
             .HasBasePrice("10.25")
@@ -248,7 +248,7 @@ public class PlaceOrderPositiveTest : BaseAcceptanceTest
     public async Task ShouldPlaceOrderWithCouponOneUseUnderItsUsageLimit(Channel channel)
     {
         await Scenario(channel)
-            .Given().Coupon().WithCouponCode("LIMITED2025").WithUsageLimit(2)
+            .Given().Coupon().WithCouponCode("LIMITED2025").WithUsageLimit("2")
             .And().Order().WithOrderNumber("ORD-1").WithCouponCode("LIMITED2025")
             .When().PlaceOrder().WithOrderNumber("ORD-2").WithCouponCode("LIMITED2025")
             .Then().ShouldSucceed()
@@ -293,7 +293,7 @@ public class PlaceOrderPositiveTest : BaseAcceptanceTest
         await Scenario(channel)
             .Given().Country().WithCode(country).WithTaxRate(taxRate)
             .And().Product().WithUnitPrice(unitPrice)
-            .When().PlaceOrder().WithQuantity(1).WithShippingCountry(country)
+            .When().PlaceOrder().WithQuantity("1").WithShippingCountry(country)
             .Then().ShouldSucceed()
             .And().Order()
             .HasTaxRate(taxRate)

@@ -9,7 +9,7 @@ forChannels(ChannelType.UI, ChannelType.API)(() => {
             .withUnitPrice('20.00')
             .when()
             .placeOrder()
-            .withQuantity(5)
+            .withQuantity("5")
             .then()
             .shouldSucceed()
             .and()

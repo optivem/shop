@@ -17,7 +17,7 @@ public class PlaceOrderPositiveTest : BaseE2eTest
             .Given().Product()
                 .WithUnitPrice("20.00")
             .When().PlaceOrder()
-                .WithQuantity(5)
+                .WithQuantity("5")
             .Then().ShouldSucceed()
             .And().Order()
                     .HasOrderNumberPrefix("ORD-")

@@ -24,8 +24,8 @@ export class GivenOrder implements IGivenOrder {
     return this;
   }
 
-  withQuantity(quantity: string | number): this {
-    this.config.quantity = String(quantity);
+  withQuantity(quantity: string): this {
+    this.config.quantity = quantity;
     return this;
   }
 

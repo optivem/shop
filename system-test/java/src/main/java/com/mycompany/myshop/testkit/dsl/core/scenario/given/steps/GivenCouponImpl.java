@@ -55,11 +55,6 @@ public class GivenCouponImpl extends BaseGivenStep implements GivenCoupon {
     }
 
     @Override
-    public GivenCouponImpl withUsageLimit(int usageLimit) {
-        return withUsageLimit(Converter.fromInteger(usageLimit));
-    }
-
-    @Override
     public void execute(UseCaseDsl app) {
         app.myShop().publishCoupon()
                 .couponCode(couponCode)

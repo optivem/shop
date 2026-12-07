@@ -26,7 +26,7 @@ class ViewOrderPositiveTest extends BaseAcceptanceTest {
                     .withDiscountRate("0.10")
                 .and().order()
                     .withSku("BOOK-123")
-                    .withQuantity(5)
+                    .withQuantity("5")
                     .withCountry("US")
                     .withCouponCode("SUMMER2025")
                 .when().viewOrder()

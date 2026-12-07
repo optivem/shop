@@ -28,7 +28,7 @@ class PlaceOrderNegativeTest extends BaseAcceptanceTest {
         scenario
                 .when().placeOrder()
                     .withSku("NON-EXISTENT-SKU-12345")
-                    .withQuantity(1)
+                    .withQuantity("1")
                 .then().shouldFail()
                     .errorMessage("The request contains one or more validation errors")
                     .fieldErrorMessage("sku", "Product does not exist for SKU: NON-EXISTENT-SKU-12345");
@@ -41,7 +41,7 @@ class PlaceOrderNegativeTest extends BaseAcceptanceTest {
         scenario
                 .when().placeOrder()
                     .withSku(sku)
-                    .withQuantity(1)
+                    .withQuantity("1")
                 .then().shouldFail()
                     .errorMessage("The request contains one or more validation errors")
                     .fieldErrorMessage("sku", "SKU must not be empty");

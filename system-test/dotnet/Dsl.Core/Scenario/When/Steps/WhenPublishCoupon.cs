@@ -65,14 +65,6 @@ public class WhenPublishCoupon : BaseWhen<VoidValue, VoidVerification>, IWhenPub
 
     IWhenPublishCoupon IWhenPublishCoupon.WithUsageLimit(string? usageLimit) => WithUsageLimit(usageLimit);
 
-    public WhenPublishCoupon WithUsageLimit(int usageLimit)
-    {
-        _usageLimit = Converter.FromInteger(usageLimit);
-        return this;
-    }
-
-    IWhenPublishCoupon IWhenPublishCoupon.WithUsageLimit(int usageLimit) => WithUsageLimit(usageLimit);
-
     protected override async Task<ExecutionResult<VoidValue, VoidVerification>> Execute(UseCaseDsl app)
     {
         var shop = await app.MyShop(ChannelMode.Dynamic, Channel);

@@ -74,7 +74,7 @@ forChannels(ChannelType.UI, ChannelType.API)(() => {
             .given()
             .order()
             .withOrderNumber('ORD-B')
-            .withQuantity(2)
+            .withQuantity("2")
             .placedByCustomer('B')
             .and()
             .loggedInAsAdmin()

@@ -47,7 +47,7 @@ public class PlaceOrderPositiveIsolatedTest : BaseAcceptanceTest
             .Given().Product().WithUnitPrice("20.00")
             .And().Promotion().WithActive(false)
             .And().Country().WithTaxRate("0.00")
-            .When().PlaceOrder().WithQuantity(5)
+            .When().PlaceOrder().WithQuantity("5")
             .Then().ShouldSucceed()
             .And().Order()
             .HasTotalPrice("100.00");
@@ -62,7 +62,7 @@ public class PlaceOrderPositiveIsolatedTest : BaseAcceptanceTest
             .Given().Product().WithUnitPrice("20.00")
             .And().Promotion().WithActive(true).WithDiscount("0.5")
             .And().Country().WithTaxRate("0.00")
-            .When().PlaceOrder().WithQuantity(5)
+            .When().PlaceOrder().WithQuantity("5")
             .Then().ShouldSucceed()
             .And().Order()
             .HasTotalPrice("50.00");

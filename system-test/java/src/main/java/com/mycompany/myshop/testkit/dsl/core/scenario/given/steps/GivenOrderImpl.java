@@ -48,10 +48,6 @@ public class GivenOrderImpl extends BaseGivenStep implements GivenOrder {
         return this;
     }
 
-    public GivenOrderImpl withQuantity(int quantity) {
-        return withQuantity(Converter.fromInteger(quantity));
-    }
-
     public GivenOrderImpl withCountry(String country) {
         this.country = country;
         return this;

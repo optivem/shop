@@ -35,7 +35,7 @@ export class GivenCoupon implements IGivenCoupon {
     return this;
   }
 
-  withUsageLimit(usageLimit: number | string): this {
+  withUsageLimit(usageLimit: string): this {
     this.config.usageLimit = usageLimit;
     return this;
   }

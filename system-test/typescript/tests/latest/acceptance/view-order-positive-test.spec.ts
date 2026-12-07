@@ -20,7 +20,7 @@ forChannels(ChannelType.UI, ChannelType.API)(() => {
             .and()
             .order()
             .withSku('BOOK-123')
-            .withQuantity(5)
+            .withQuantity("5")
             .withCountry('US')
             .withCouponCode('SUMMER2025')
             .when()

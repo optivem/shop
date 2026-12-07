@@ -3,7 +3,7 @@ import type { ThenPlaceOrderResultStage } from '../../then/then-place-order-resu
 export interface WhenPlaceOrder {
   withOrderNumber(orderNumber: string): this;
   withSku(sku: string): this;
-  withQuantity(quantity: string | number): this;
+  withQuantity(quantity: string): this;
   withCountry(country: string): this;
   /**
    * Leaves the country as Quick order prefilled it from the saved profile (UC-010 BR-5): the UI keeps the field as

@@ -67,7 +67,7 @@ class BrowseOrderHistoryPositiveIsolatedTest extends BaseAcceptanceTest {
                 .and().order()
                     .withOrderNumber("ORD-1001")
                     .withSku("BOOK-123")
-                    .withQuantity(5)
+                    .withQuantity("5")
                     .withCountry("US")
                     .withCouponCode("SUMMER2025")
                     .placedAt("2026-01-10T09:00:00Z")

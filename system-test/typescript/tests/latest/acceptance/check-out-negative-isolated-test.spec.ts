@@ -200,7 +200,7 @@ test.describe('@isolated', () => {
             await givenTheCatalogAndSavedAddress(scenario, ANA_NOVAK_BERLIN)
                 .coupon()
                 .withCouponCode('LIMITED2024')
-                .withUsageLimit(1)
+                .withUsageLimit("1")
                 .when()
                 .checkOut()
                 .withCartContaining(HP_15, 1)

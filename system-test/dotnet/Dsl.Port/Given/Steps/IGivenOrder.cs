@@ -12,7 +12,6 @@ public interface IGivenOrder : IGivenStep
 
     IGivenOrder WithQuantity(string? quantity);
 
-    IGivenOrder WithQuantity(int? quantity);
 
     IGivenOrder WithCountry(string? country);
 

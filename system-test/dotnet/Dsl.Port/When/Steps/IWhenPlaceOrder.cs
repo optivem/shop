@@ -10,7 +10,6 @@ public interface IWhenPlaceOrder : IWhenStep
 
     IWhenPlaceOrder WithQuantity(string? quantity);
 
-    IWhenPlaceOrder WithQuantity(int quantity);
 
     IWhenPlaceOrder WithCountry(string? country);
 

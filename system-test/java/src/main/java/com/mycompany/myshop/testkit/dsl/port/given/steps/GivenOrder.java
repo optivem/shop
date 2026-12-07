@@ -10,8 +10,6 @@ public interface GivenOrder extends GivenStep {
 
     GivenOrder withQuantity(String quantity);
 
-    GivenOrder withQuantity(int quantity);
-
     GivenOrder withCountry(String country);
 
     GivenOrder withCouponCode(String couponCode);

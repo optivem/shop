@@ -62,13 +62,6 @@ public class GivenCoupon : BaseGiven, IGivenCoupon
 
     IGivenCoupon IGivenCoupon.WithUsageLimit(string? usageLimit) => WithUsageLimit(usageLimit);
 
-    public GivenCoupon WithUsageLimit(int? usageLimit)
-    {
-        return WithUsageLimit(Converter.FromInteger(usageLimit));
-    }
-
-    IGivenCoupon IGivenCoupon.WithUsageLimit(int? usageLimit) => WithUsageLimit(usageLimit);
-
     internal override async Task Execute(UseCaseDsl app)
     {
         var shop = await app.MyShop(Channel!);

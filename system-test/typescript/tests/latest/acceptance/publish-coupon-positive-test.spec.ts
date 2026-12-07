@@ -10,7 +10,7 @@ forChannels(ChannelType.UI, ChannelType.API)(() => {
             .withDiscountRate('0.15')
             .withValidFrom('2024-06-01T00:00:00Z')
             .withValidTo('2024-08-31T23:59:59Z')
-            .withUsageLimit(100)
+            .withUsageLimit("100")
             .then()
             .shouldSucceed();
     });
@@ -40,7 +40,7 @@ forChannels(ChannelType.UI, ChannelType.API)(() => {
             .withDiscountRate('0.15')
             .withValidFrom('2024-06-01T00:00:00Z')
             .withValidTo('2024-08-31T23:59:00Z')
-            .withUsageLimit(100)
+            .withUsageLimit("100")
             .then()
             .shouldSucceed()
             .and().coupon('SUMMER2025')

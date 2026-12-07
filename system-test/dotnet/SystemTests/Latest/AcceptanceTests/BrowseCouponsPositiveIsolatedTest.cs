@@ -21,10 +21,10 @@ public class BrowseCouponsPositiveIsolatedTest : BaseAcceptanceTest
     private IGivenStage GivenThreeCouponsPublishedInOrder(Channel channel)
         => Scenario(channel)
             .Given().Coupon().WithCouponCode("SUMMER2025").WithDiscountRate("0.15")
-                .WithValidFrom("2025-06-01T00:00:00Z").WithValidTo("2025-08-31T23:59:59Z").WithUsageLimit(100)
+                .WithValidFrom("2025-06-01T00:00:00Z").WithValidTo("2025-08-31T23:59:59Z").WithUsageLimit("100")
             .And().Coupon().WithCouponCode("SAVE10").WithDiscountRate("0.10")
             .And().Coupon().WithCouponCode("LIMITED2026").WithDiscountRate("0.20")
-                .WithValidFrom("2026-01-01T00:00:00Z").WithUsageLimit(2)
+                .WithValidFrom("2026-01-01T00:00:00Z").WithUsageLimit("2")
             .And().LoggedInAsAdmin();
 
     [Theory]
@@ -61,7 +61,7 @@ public class BrowseCouponsPositiveIsolatedTest : BaseAcceptanceTest
     public async Task ShouldShowHowManyTimesACouponHasBeenUsed(Channel channel)
     {
         await Scenario(channel)
-            .Given().Coupon().WithCouponCode("LIMITED2026").WithUsageLimit(2)
+            .Given().Coupon().WithCouponCode("LIMITED2026").WithUsageLimit("2")
             .And().Order().WithOrderNumber("ORD-1").WithCouponCode("LIMITED2026")
             .And().Order().WithOrderNumber("ORD-2").WithCouponCode("LIMITED2026")
             .When().BrowseCoupons()

@@ -49,7 +49,7 @@ public class BrowseOrderHistoryPositiveIsolatedTest : BaseAcceptanceTest
             .Given().Product().WithSku("BOOK-123").WithUnitPrice("20.00")
             .And().Country().WithCode("US").WithTaxRate("0.10")
             .And().Coupon().WithCouponCode("SUMMER2025").WithDiscountRate("0.10")
-            .And().Order().WithOrderNumber("ORD-1001").WithSku("BOOK-123").WithQuantity(5).WithCountry("US")
+            .And().Order().WithOrderNumber("ORD-1001").WithSku("BOOK-123").WithQuantity("5").WithCountry("US")
                 .WithCouponCode("SUMMER2025").PlacedAt("2026-01-10T09:00:00Z")
             .And().LoggedInAsCustomer()
             .When().BrowseOrderHistory().WithOrderNumber("ORD-1001")

@@ -134,7 +134,7 @@ class BrowseOrderHistoryPositiveTest extends BaseAcceptanceTest {
         scenario
                 .given().order()
                     .withOrderNumber("ORD-B")
-                    .withQuantity(2)
+                    .withQuantity("2")
                     .placedByCustomer("B")
                 .and().loggedInAsAdmin()
                 .when().browseOrderHistory()

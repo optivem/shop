@@ -51,10 +51,6 @@ public class WhenPlaceOrderImpl extends BaseWhenStep<PlaceOrderResponse, PlaceOr
         return this;
     }
 
-    public WhenPlaceOrderImpl withQuantity(int quantity) {
-        return withQuantity(Converter.fromInteger(quantity));
-    }
-
     public WhenPlaceOrderImpl withCountry(String country) {
         this.country = country;
         return this;

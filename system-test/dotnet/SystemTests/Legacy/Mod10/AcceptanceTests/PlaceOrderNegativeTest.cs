@@ -30,7 +30,7 @@ public class PlaceOrderNegativeTest : BaseAcceptanceTest
         await Scenario(channel)
             .When().PlaceOrder()
                 .WithSku("NON-EXISTENT-SKU-12345")
-                .WithQuantity(1)
+                .WithQuantity("1")
             .Then().ShouldFail()
                 .ErrorMessage("The request contains one or more validation errors")
                 .FieldErrorMessage("sku", "Product does not exist for SKU: NON-EXISTENT-SKU-12345");
@@ -44,7 +44,7 @@ public class PlaceOrderNegativeTest : BaseAcceptanceTest
         await Scenario(channel)
             .When().PlaceOrder()
                 .WithSku(sku)
-                .WithQuantity(1)
+                .WithQuantity("1")
             .Then().ShouldFail()
                 .ErrorMessage("The request contains one or more validation errors")
                 .FieldErrorMessage("sku", "SKU must not be empty");

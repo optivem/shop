@@ -32,8 +32,8 @@ export class WhenPlaceOrder {
     return this;
   }
 
-  withQuantity(quantity: string | number | null): this {
-    this.quantity = quantity === null ? null : String(quantity);
+  withQuantity(quantity: string | null): this {
+    this.quantity = quantity;
     return this;
   }
 

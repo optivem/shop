@@ -42,7 +42,7 @@ export class WhenPublishCoupon {
     return this;
   }
 
-  withUsageLimit(usageLimit: number | string | null | undefined): this {
+  withUsageLimit(usageLimit: string | null | undefined): this {
     this.usageLimit = usageLimit ?? undefined;
     return this;
   }

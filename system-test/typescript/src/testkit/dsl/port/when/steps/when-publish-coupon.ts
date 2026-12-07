@@ -5,6 +5,6 @@ export interface WhenPublishCoupon {
   withDiscountRate(discountRate: string): this;
   withValidFrom(validFrom: string | null): this;
   withValidTo(validTo: string | null): this;
-  withUsageLimit(usageLimit: string | number | null): this;
+  withUsageLimit(usageLimit: string | null): this;
   then(): ThenResultStage;
 }

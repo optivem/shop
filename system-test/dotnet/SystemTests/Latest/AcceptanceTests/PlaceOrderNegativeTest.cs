@@ -39,7 +39,7 @@ public class PlaceOrderNegativeTest : BaseAcceptanceTest
     public async Task ShouldRejectOrderWithNegativeQuantity(Channel channel)
     {
         await Scenario(channel)
-            .When().PlaceOrder().WithQuantity(-10)
+            .When().PlaceOrder().WithQuantity("-10")
             .Then().ShouldFail()
             .ErrorMessage("The request contains one or more validation errors")
             .FieldErrorMessage("quantity", "Quantity must be positive");
@@ -51,7 +51,7 @@ public class PlaceOrderNegativeTest : BaseAcceptanceTest
     public async Task ShouldRejectOrderWithZeroQuantity(Channel channel)
     {
         await Scenario(channel)
-            .When().PlaceOrder().WithQuantity(0)
+            .When().PlaceOrder().WithQuantity("0")
             .Then().ShouldFail()
             .ErrorMessage("The request contains one or more validation errors")
             .FieldErrorMessage("quantity", "Quantity must be positive");
@@ -177,7 +177,7 @@ public class PlaceOrderNegativeTest : BaseAcceptanceTest
     public async Task CannotPlaceOrderWithCouponThatHasExceededUsageLimit(Channel channel)
     {
         await Scenario(channel)
-            .Given().Coupon().WithCouponCode("LIMITED2024").WithUsageLimit(2)
+            .Given().Coupon().WithCouponCode("LIMITED2024").WithUsageLimit("2")
             .And().Order().WithOrderNumber("ORD-1").WithCouponCode("LIMITED2024")
             .And().Order().WithOrderNumber("ORD-2").WithCouponCode("LIMITED2024")
             .When().PlaceOrder().WithOrderNumber("ORD-3").WithCouponCode("LIMITED2024")

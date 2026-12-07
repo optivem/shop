@@ -14,5 +14,4 @@ public interface IGivenCoupon : IGivenStep
 
     IGivenCoupon WithUsageLimit(string? usageLimit);
 
-    IGivenCoupon WithUsageLimit(int? usageLimit);
 }

@@ -60,13 +60,6 @@ public class PlaceOrder : BaseWhen<PlaceOrderResponse, PlaceOrderVerification>, 
 
     IWhenPlaceOrder IWhenPlaceOrder.WithQuantity(string? quantity) => WithQuantity(quantity);
 
-    public PlaceOrder WithQuantity(int quantity)
-    {
-        return WithQuantity(Converter.FromInteger(quantity));
-    }
-
-    IWhenPlaceOrder IWhenPlaceOrder.WithQuantity(int quantity) => WithQuantity(quantity);
-
     public PlaceOrder WithCountry(string? country)
     {
         _country = country;

@@ -14,5 +14,4 @@ public interface IWhenPublishCoupon : IWhenStep
 
     IWhenPublishCoupon WithUsageLimit(string? usageLimit);
 
-    IWhenPublishCoupon WithUsageLimit(int usageLimit);
 }

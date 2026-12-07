@@ -19,7 +19,7 @@ public class PublishCouponPositiveTest : BaseAcceptanceTest
                 .WithDiscountRate("0.15")
                 .WithValidFrom("2024-06-01T00:00:00Z")
                 .WithValidTo("2024-08-31T23:59:59Z")
-                .WithUsageLimit(100)
+                .WithUsageLimit("100")
             .Then().ShouldSucceed();
     }
 
@@ -58,7 +58,7 @@ public class PublishCouponPositiveTest : BaseAcceptanceTest
                 .WithDiscountRate("0.15")
                 .WithValidFrom("2024-06-01T00:00:00Z")
                 .WithValidTo("2024-08-31T23:59:00Z")
-                .WithUsageLimit(100)
+                .WithUsageLimit("100")
             .Then().ShouldSucceed()
             .And().Coupon("SUMMER2025")
             .HasDiscountRate("0.15")

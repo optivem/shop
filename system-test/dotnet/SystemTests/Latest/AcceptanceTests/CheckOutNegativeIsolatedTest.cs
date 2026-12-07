@@ -214,7 +214,7 @@ public class CheckOutNegativeIsolatedTest : BaseCheckOutTest
         var then = GivenTheCatalogAndSavedAddress(channel, AnaNovakBerlin)
             .Coupon()
             .WithCouponCode("LIMITED2024")
-            .WithUsageLimit(1)
+            .WithUsageLimit("1")
             .When().CheckOut()
             .WithCartContaining(Hp15, 1)
             .WithCartContaining(DellXps, 1)

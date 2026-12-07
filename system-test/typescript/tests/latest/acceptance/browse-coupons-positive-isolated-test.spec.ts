@@ -13,7 +13,7 @@ function givenThreeCouponsPublishedInOrder(scenario: ScenarioDsl) {
         .withDiscountRate('0.15')
         .withValidFrom('2025-06-01T00:00:00Z')
         .withValidTo('2025-08-31T23:59:59Z')
-        .withUsageLimit(100)
+        .withUsageLimit("100")
         .and()
         .coupon()
         .withCouponCode('SAVE10')
@@ -23,7 +23,7 @@ function givenThreeCouponsPublishedInOrder(scenario: ScenarioDsl) {
         .withCouponCode('LIMITED2026')
         .withDiscountRate('0.20')
         .withValidFrom('2026-01-01T00:00:00Z')
-        .withUsageLimit(2)
+        .withUsageLimit("2")
         .and()
         .loggedInAsAdmin();
 }
@@ -72,7 +72,7 @@ test.describe('@isolated', () => {
                 .given()
                 .coupon()
                 .withCouponCode('LIMITED2026')
-                .withUsageLimit(2)
+                .withUsageLimit("2")
                 .and()
                 .order()
                 .withOrderNumber('ORD-1')

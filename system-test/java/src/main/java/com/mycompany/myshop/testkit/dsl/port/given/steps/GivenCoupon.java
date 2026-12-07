@@ -13,5 +13,4 @@ public interface GivenCoupon extends GivenStep {
 
     GivenCoupon withUsageLimit(String usageLimit);
 
-    GivenCoupon withUsageLimit(int usageLimit);
 }

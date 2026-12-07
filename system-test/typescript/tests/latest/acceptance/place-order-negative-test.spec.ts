@@ -61,7 +61,7 @@ forChannels(ChannelType.UI, ChannelType.API)(() => {
         await scenario
             .when()
             .placeOrder()
-            .withQuantity(-10)
+            .withQuantity("-10")
             .then()
             .shouldFail()
             .errorMessage('The request contains one or more validation errors')
@@ -72,7 +72,7 @@ forChannels(ChannelType.UI, ChannelType.API)(() => {
         await scenario
             .when()
             .placeOrder()
-            .withQuantity(0)
+            .withQuantity("0")
             .then()
             .shouldFail()
             .errorMessage('The request contains one or more validation errors')
@@ -138,7 +138,7 @@ forChannels(ChannelType.UI, ChannelType.API)(() => {
             .given()
             .coupon()
             .withCouponCode('LIMITED2024')
-            .withUsageLimit(2)
+            .withUsageLimit("2")
             .and()
             .order()
             .withOrderNumber('ORD-1')

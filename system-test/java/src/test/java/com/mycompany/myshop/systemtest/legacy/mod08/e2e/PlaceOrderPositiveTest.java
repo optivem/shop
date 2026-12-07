@@ -12,7 +12,7 @@ class PlaceOrderPositiveTest extends BaseE2eTest {
     void shouldPlaceOrderForValidInput() {
         scenario
                 .given().product().withUnitPrice("20.00")
-                .when().placeOrder().withQuantity(5)
+                .when().placeOrder().withQuantity("5")
                 .then().shouldSucceed()
                 .and().order()
                 .hasOrderNumberPrefix("ORD-")

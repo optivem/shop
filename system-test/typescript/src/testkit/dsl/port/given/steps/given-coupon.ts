@@ -7,7 +7,7 @@ export interface GivenCoupon {
   withDiscountRate(discountRate: string): GivenCoupon;
   withValidFrom(validFrom: string): GivenCoupon;
   withValidTo(validTo: string): GivenCoupon;
-  withUsageLimit(usageLimit: string | number): GivenCoupon;
+  withUsageLimit(usageLimit: string): GivenCoupon;
   and(): GivenStage;
   when(): WhenStage;
   then(): ThenStage;
