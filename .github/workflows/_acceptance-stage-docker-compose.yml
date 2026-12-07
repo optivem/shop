@@ -385,7 +385,7 @@ jobs:
         working-directory: ${{ env.TEST_DIR }}
 
       # Legacy only (the latest suites install the browser through their own setup).
-      # Playwright version pinned to match system-test/java/build.gradle (source of truth; bump both together)
+      # Playwright version pinned to match system-test-legacy/java/build.gradle (source of truth; bump both together)
       - name: Install Playwright Browser (retry transient CDN flakes)
         if: inputs.suite-set == 'legacy' && env.TEST_LANGUAGE == 'java' && steps.cache-playwright.outputs.cache-hit != 'true'
         uses: nick-fields/retry@v4

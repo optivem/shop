@@ -48,7 +48,7 @@ on:
         description: 'SHA the verification ran against. Equals the trigger SHA unless the check job auto-bumped via meta-bump-all, in which case it is the post-bump main HEAD. Callers that tag artifacts (e.g. meta-prerelease-stage tagging meta-rc) should use this rather than github.sha so the tag lands on the SHA that was actually verified.'
         value: ${{ jobs.check.outputs.commit_sha }}
       should_run:
-        description: 'Whether the inner gate decided to run. False on scheduled runs when nothing under .github/workflows/, system/, or system-test/ changed since the last meta-rc. Callers that mint tags off this verification (e.g. meta-prerelease-stage tagging meta-rc) must gate on this so they do not mint a redundant tag against an already-verified SHA.'
+        description: 'Whether the inner gate decided to run. False on scheduled runs when nothing under .github/workflows/, system/, system-test/ or system-test-legacy/ changed since the last meta-rc. Callers that mint tags off this verification (e.g. meta-prerelease-stage tagging meta-rc) must gate on this so they do not mint a redundant tag against an already-verified SHA.'
         value: ${{ jobs.check.outputs.should_run }}
 
 permissions: {}
@@ -61,7 +61,7 @@ jobs:
   #   2. On scheduled runs, skip the pipeline if nothing meaningful has changed since
   #      the last build — comparing HEAD against the latest meta-rc at this VERSION
   #      (falling back to the latest meta-v release). Only changes under
-  #      .github/workflows/, system/, or system-test/ count as meaningful; VERSION
+  #      .github/workflows/, system/, system-test/ or system-test-legacy/ count as meaningful; VERSION
   #      bumps, docs, plans, and reports do not. workflow_dispatch always proceeds.
   #   3. Fail fast if any VERSION file's version has already been released.
   #      Each VERSION file has one release signal:
@@ -122,6 +122,7 @@ jobs:
             .github/workflows/
             system/
             system-test/
+            system-test-legacy/
       - name: Decide whether to run
         id: decide
         shell: bash

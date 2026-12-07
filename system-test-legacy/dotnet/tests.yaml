@@ -1,4 +1,4 @@
-# tests.legacy — per-cycle suites preserved for regression checks against
+# system-test-legacy — per-cycle suites preserved for regression checks against
 # the legacy module layouts. Each `mod02` … `mod11` suite captures that
 # learning-cycle's test contract; the warm rerun loop runs these so older
 # labs stay validated even as the latest cycle's code evolves.
