@@ -12,6 +12,14 @@
 #   ./test-all.sh -a monolith
 #   ./test-all.sh -a multitier -l dotnet,java
 #   ./test-all.sh -a monolith --restart
+#
+# UI suites: after a UI suite has run, the UI of the same stack can stop answering
+# (REL #115), so a second UI run on a stack that was not freshly started may fail
+# for no code reason. Each phase here starts its own stack; when you run UI suites
+# by hand, run `gh optivem system start --restart` before each one.
+#
+# Build servers: after each language the Gradle daemons and the .NET build server
+# are stopped, so they do not hold memory for the next language (REL #92).
 set -uo pipefail
 
 ARCH=""
@@ -130,9 +138,24 @@ for other_lang in dotnet java typescript; do
   stop_stack "gh-optivem-$OTHER_ARCH-$other_lang.yaml"
 done
 
+# Gradle daemons and the .NET build server outlive a test run and keep holding memory.
+# Each Gradle version has its own daemons, so stop through every project's wrapper.
+stop_build_servers() {
+  echo
+  echo "--- Stopping Gradle daemons and the .NET build server ---"
+  local gw
+  while IFS= read -r gw; do
+    "$gw" --stop >/dev/null       || echo "WARNING: '$gw --stop' failed; a Gradle daemon may still be running." >&2
+  done < <(find "$REPO_ROOT/system" "$REPO_ROOT/system-test" "$REPO_ROOT/external-systems" -maxdepth 4 -name gradlew -not -path '*/node_modules/*')
+  if command -v dotnet >/dev/null 2>&1; then
+    dotnet build-server shutdown >/dev/null       || echo "WARNING: 'dotnet build-server shutdown' failed; a build server may still be running." >&2
+  fi
+}
+
 for lang in "${LANGS[@]}"; do
   run_phase "$lang" "Latest" ""
   run_phase "$lang" "Legacy" "-legacy"
+  stop_build_servers
 done
 
 OVERALL_END=$(date +%s)

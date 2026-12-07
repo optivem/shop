@@ -83,6 +83,18 @@ After each phase (latest, then legacy, per language) the script runs
 eat memory. A trap does the same if the run is cut off (Ctrl+C / SIGTERM), and
 the script's exit code is preserved.
 
+After each language the script also stops the Gradle daemons and the .NET build
+server, so they don't hold memory for the next language. The cross-language
+directions (each language's tests against every other language's system) are not
+run here: `cross-lang-system-verification.yml` runs them in CI.
+
+**UI suites need a fresh stack.** Each UI suite run needs a fresh
+`gh optivem system start --restart` (or a restart between UI suites): on a stack
+that has already served a UI suite, the next UI run can fail with no code
+change. `test-all.sh` starts a stack per phase, so it is not affected; when you
+run UI suites by hand, restart in between. Whether the cause is Docker Desktop
+port forwarding (try Playwright in a container, or a Linux host) is still open.
+
 This is the preferred entry point for verifying cross-language changes.
 
 **Low memory / running from Claude Code.** `./test-all.sh -a multitier` can be
