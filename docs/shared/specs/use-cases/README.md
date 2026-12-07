@@ -17,6 +17,7 @@ graph LR
     Clock([Clock])
     Tax([Tax])
     Payment([Payment])
+    Carrier([Carrier])
 
     Visitor --> BrowseCatalog(UC-006 Browse Catalog)
     Visitor --> ViewProduct(UC-007 View Product)
@@ -26,13 +27,14 @@ graph LR
     Customer --> PlaceOrder(UC-001 Place Order)
     Customer --> ViewOrder(UC-002 View Order)
     Customer --> CancelOrder(UC-003 Cancel Order)
+    Customer --> TrackOrder(UC-015 Track Order)
     Customer --> CheckOut(UC-009 Check Out)
     Customer --> ManageProfile(UC-010 Manage Profile)
 
     Admin --> PublishCoupon(UC-004 Publish Coupon)
     Admin --> BrowseCoupons(UC-005 Browse Coupons)
     Admin --> ViewAllOrders(UC-011 View All Orders)
-    Admin --> DeliverOrder(UC-012 Deliver Order)
+    Admin --> ShipOrder(UC-012 Ship Order)
     Admin --> CreateAdmin(UC-014 Create Admin)
 
     CheckOut -.->|includes| PlaceOrder
@@ -45,6 +47,8 @@ graph LR
     CancelOrder --> Clock
     PlaceOrder --> Tax
     PlaceOrder --> Payment
+    ShipOrder --> Carrier
+    TrackOrder --> Carrier
 ```
 
 GitHub renders Mermaid without clickable links, so use the table below to open each use case.
@@ -61,7 +65,8 @@ The use cases are grouped by area; the IDs keep their original numbering, so the
 | UC-002 | [View Order](UC-002-view-order/use-case-narrative.md) | Customer | implemented |
 | UC-003 | [Cancel Order](UC-003-cancel-order/use-case-narrative.md) | Customer | implemented |
 | UC-011 | [View All Orders](UC-011-view-all-orders/use-case-narrative.md) | Admin | implemented |
-| UC-012 | [Deliver Order](UC-012-deliver-order/use-case-narrative.md) | Admin | implemented |
+| UC-012 | [Ship Order](UC-012-ship-order/use-case-narrative.md) | Admin | implemented |
+| UC-015 | [Track Order](UC-015-track-order/use-case-narrative.md) | Customer | planned |
 
 ### Coupons
 
@@ -87,7 +92,7 @@ The use cases are grouped by area; the IDs keep their original numbering, so the
 | UC-013 | [Create Customer](UC-013-create-customer/use-case-narrative.md) | Visitor | implemented |
 | UC-014 | [Create Admin](UC-014-create-admin/use-case-narrative.md) | Admin | planned |
 
-Secondary actors: ERP supplies product data (Place Order, Browse Catalog, View Product, and current prices in Manage Cart). Clock supplies the current time where time matters (Place Order, including coupon validity; Cancel Order). Payment takes the order's payment (Place Order). Check Out reaches ERP, Clock and Payment through Place Order. The sign-in accounts of Create Customer and Create Admin live in the identity provider (Keycloak).
+Secondary actors: ERP supplies product data (Place Order, Browse Catalog, View Product, and current prices in Manage Cart). Clock supplies the current time where time matters (Place Order, including coupon validity; Cancel Order). Payment takes the order's payment (Place Order). Check Out reaches ERP, Clock and Payment through Place Order. Carrier creates the shipment and its tracking number (Ship Order) and reports where the shipment is, including its delivery (Track Order). The sign-in accounts of Create Customer and Create Admin live in the identity provider (Keycloak).
 
 ## Dependencies
 

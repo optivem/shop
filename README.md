@@ -88,15 +88,21 @@ graph LR
     ERP([ERP])
     Clock([Clock])
     Payment([Payment])
+    Carrier([Carrier])
+    Admin([Admin])
 
     Customer --> PlaceOrder(Place Order)
     Customer --> ViewOrder(View Order)
     Customer --> BrowseOrders(Browse Orders)
     Customer --> CancelOrder(Cancel Order)
+    Customer --> TrackOrder(Track Order)
+    Admin --> ShipOrder(Ship Order)
 
     PlaceOrder --> ERP
     PlaceOrder --> Clock
     PlaceOrder --> Payment
+    ShipOrder --> Carrier
+    TrackOrder --> Carrier
 ```
 
 ### Use case dependencies
@@ -111,7 +117,7 @@ graph LR
     PlaceOrder(UC-001 Place Order)
     ViewOrder(UC-002 View Order)
     CancelOrder(UC-003 Cancel Order)
-    DeliverOrder(UC-012 Deliver Order)
+    ShipOrder(UC-012 Ship Order)
     BrowseCoupons(UC-005 Browse Coupons)
     ViewAllOrders(UC-011 View All Orders)
     ManageProfile(UC-010 Manage Profile)
@@ -125,17 +131,17 @@ graph LR
     PublishCoupon --> CheckOut
     PlaceOrder --> ViewOrder
     PlaceOrder --> CancelOrder
-    PlaceOrder --> DeliverOrder
+    PlaceOrder --> ShipOrder
     PlaceOrder --> BrowseCoupons
     PlaceOrder --> ViewAllOrders
-    CancelOrder <--> DeliverOrder
+    CancelOrder <--> ShipOrder
     CancelOrder --> ViewOrder
-    DeliverOrder --> ViewOrder
+    ShipOrder --> ViewOrder
     ManageProfile --> CheckOut
 
     ViewOrder -.-> PlaceOrder
     ViewOrder -.-> CancelOrder
-    ViewOrder -.-> DeliverOrder
+    ViewOrder -.-> ShipOrder
     ViewOrder -.-> CheckOut
     ViewOrder -.-> ManageProfile
     ViewOrder -.-> CreateCustomer

@@ -14,7 +14,7 @@ title: View All Orders
 3. The system shows every customer's orders, newest first. Each order shows the customer who placed it. The customer filter is set to "All customers" ([BR-1, BR-2](business-rules.md)).
 4. The admin narrows the list: picks one customer and/or enters part of an order number.
 5. The system shows only the orders that match every chosen filter ([BR-3, BR-4](business-rules.md)).
-6. The admin opens an order's details (UC-002 View Order), for example to deliver it (UC-012 Deliver Order).
+6. The admin opens an order's details (UC-002 View Order), for example to ship it (UC-012 Ship Order).
 
 Steps 4 and 5 can repeat, in any order, until the admin finds the order.
 

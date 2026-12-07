@@ -28,7 +28,7 @@ title: Cancel Order
 
 What this use case's acceptance tests run to set a scenario up (Given) and to check its outcome (Then) ([how these are derived](../README.md#dependencies)).
 
-- **Use cases (Given):** [UC-014 Create Admin](../UC-014-create-admin/use-case-narrative.md), [UC-004 Publish Coupon](../UC-004-publish-coupon/use-case-narrative.md), [UC-001 Place Order](../UC-001-place-order/use-case-narrative.md), [UC-003 Cancel Order](../UC-003-cancel-order/use-case-narrative.md) (an order already cancelled), [UC-012 Deliver Order](../UC-012-deliver-order/use-case-narrative.md) (an order already delivered)
+- **Use cases (Given):** [UC-014 Create Admin](../UC-014-create-admin/use-case-narrative.md), [UC-004 Publish Coupon](../UC-004-publish-coupon/use-case-narrative.md), [UC-001 Place Order](../UC-001-place-order/use-case-narrative.md), [UC-003 Cancel Order](../UC-003-cancel-order/use-case-narrative.md) (an order already cancelled), [UC-012 Ship Order](../UC-012-ship-order/use-case-narrative.md) (an order already delivered)
 - **Use cases (Then):** [UC-002 View Order](../UC-002-view-order/use-case-narrative.md) (the order's status)
 - **External systems (stubbed):** ERP, Tax, Clock
 
