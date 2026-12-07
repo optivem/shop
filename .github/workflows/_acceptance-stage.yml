@@ -279,6 +279,7 @@ jobs:
         uses: ./.github/actions/detect-keycloak
         with:
           override: ${{ vars.KEYCLOAK }}
+          path: source   # the tree the shared images are built from
 
       # Route Docker Hub pulls through mirror.gcr.io (the shared Docker Hub account answers 429); before any login.
       - name: Configure Docker Registry Mirror
