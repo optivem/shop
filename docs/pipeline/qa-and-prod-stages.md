@@ -13,6 +13,8 @@ The order is: Docker Compose gates (automatic) → cloud acceptance stage (manua
 see [Acceptance Stage](acceptance-stage.md)) → QA stage → QA sign-off → production stage.
 `meta-release-stage.yml` dispatches the six production stages for a full release.
 
+Do not dispatch a `meta-prerelease-stage.yml` run while a `meta-release-stage.yml` run is in flight: wait for its VERSION bumps to land on `main` first. A prerelease started in between reads the pre-bump VERSION files, and the two runs compete for the same Cloud Run services and runner capacity, which is how meta runs have timed out on their 7200 s waits.
+
 QA and production each have their own Cloud Run services and Neon database per flavor
 (`<system>-<flavor>-qa[-<role>]`, `<system>-<flavor>-production[-<role>]`) and share the one
 Keycloak through their own realms (`shop-qa`, `shop-prod`). The smoke tests run anonymously:
