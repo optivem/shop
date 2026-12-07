@@ -64,6 +64,32 @@ Switching an existing system to `KEYCLOAK=false` makes the next plan delete its 
 
 To preview what a system gets, without changing anything: `terraform plan -var="github_repo=<owner>/<repo>" -var="billing_account_id=<id>"` (add `-var="keycloak=false"` for no sign-in).
 
+### One project per environment (`--env`)
+
+By default one GCP project holds every environment of the system (acceptance, QA, production). With `--env <name>` each environment gets its own, so it can be set up and torn down on its own:
+
+```bash
+./setup-gcp.sh --env acceptance
+./setup-gcp.sh --env qa
+./setup-gcp.sh --env production
+./setup-gcp.sh --env my-scratch      # any other name: a scratch environment, free to set up and tear down
+./teardown-gcp.sh --env my-scratch   # deletes only that environment
+```
+
+- **Names**: lowercase, `[a-z][a-z0-9-]{0,19}`. The same scripts and Terraform serve every environment; environments differ only in configuration.
+- **GCP project**: its own, ID `<system>-<random>` as before (an environment name in the ID would pass GCP's 30-character limit), display name `<system> <env>` and label `environment=<env>`.
+- **Terraform state**: prefix `<owner>/<repo>/<env>` in the shared state bucket (see [State](#state)).
+- **GitHub variables**: `GCP_PROJECT_ID`, `GCP_REGION`, `GCP_WORKLOAD_IDENTITY_PROVIDER` and `GCP_SERVICE_ACCOUNT` go on every GitHub Environment of that stage, which overrides the repo variables of the same name in the jobs that run there: `acceptance` → `acceptance` and `<architecture>-<language>-acceptance`; `qa` → `qa` and `<architecture>-<language>-qa`; `production` → `production`, `production-release` and `<architecture>-<language>-production`; a scratch name → a GitHub Environment of that name. A missing GitHub Environment is created; an existing one keeps its protection rules. `SYSTEM_NAME` and the domains stay repo variables.
+- **Teardown** `--env` deletes the environment's project and its `GCP_*` GitHub Environment variables, never the GitHub Environments themselves (they may hold protection rules and secrets), the Neon project or the repo variables.
+- **Shared still**: the Neon project and its databases (one role for every environment until optivem/shop#295), and `SYSTEM_NAME`.
+
+#### Moving a single-project system to one project per environment
+
+1. Set up each environment next to the old project: `./setup-gcp.sh --env acceptance`, then `qa`, then `production`. Each new project gets its own secrets (Neon credentials, and with sign-in the Keycloak ones), created by the script.
+2. Run each stage once (acceptance, QA, production) and check it deploys to its environment's project: the run's GCP project ID is the new one. The pipelines redeploy the Cloud Run services; nothing is copied from the old project.
+3. Custom domains: re-run with the `*_DOMAIN` variables for the environment that owns each domain, and move the CNAME targets if they change.
+4. Delete the old project, but not with `./teardown-gcp.sh` (no `--env`): that also deletes the Neon project, which the environments still use until optivem/shop#295 gives each its own database credentials. Instead: `gcloud projects delete <old-project-id>`, `gh variable delete <name>` for the repo-level `GCP_PROJECT_ID`, `GCP_REGION`, `GCP_WORKLOAD_IDENTITY_PROVIDER` and `GCP_SERVICE_ACCOUNT`, and remove the old state file alone: `gcloud storage rm gs://<state-project>-tfstate/<owner>/<repo>/default.tfstate` (never a recursive delete of `<owner>/<repo>/`: the environments' states live under it).
+
 ### Manual Terraform Usage
 
 If you prefer to manage Terraform directly:
@@ -131,7 +157,7 @@ After applying, Terraform outputs:
 Terraform state lives in GCS, not on your machine, so setup/teardown work from any clone:
 
 - One **state project** per Google account, labelled `purpose=terraform-state` (created on first `./setup-gcp.sh` as `tfstate-<random>`, shared by every system scaffolded from this repo). The scripts create it, not Terraform, because it holds Terraform's own state; it also gives `gcloud` a project to run the billing lookup against, so setup works on an account with no projects.
-- One versioned bucket in it, `gs://<state-project>-tfstate`; each repo uses prefix `<owner>/<repo>`.
+- One versioned bucket in it, `gs://<state-project>-tfstate`; each repo uses prefix `<owner>/<repo>`, and each environment set up with `--env` the prefix `<owner>/<repo>/<env>`.
 - `state-backend.sh` (sourced by both scripts) finds or creates them and runs `terraform init -backend-config=...`.
 
 ## Teardown
