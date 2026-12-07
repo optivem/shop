@@ -159,14 +159,48 @@ jobs:
         with:
           tag: ${{ steps.release-version.outputs.version }}
 
+      # A version tag with no published GitHub release is a release that a previous run of this RC
+      # started and a later release step failed (optivem/shop#287). The run resumes it: every
+      # release step is re-run safe (image re-tags, publish-tag no-ops at the same commit,
+      # create-github-release publishes a leftover draft). A published release, or a tag at another
+      # commit than the RC, still fails.
       - name: Verify System Release Not Yet Published
         if: steps.check-release-tag.outputs.exists == 'true'
         shell: bash
         env:
           TAG: ${{ steps.release-version.outputs.version }}
+          RC: ${{ inputs.version || steps.resolve-latest.outputs.tag }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          echo "::error::Version $TAG is already released. Bump the VERSION file and create a new RC."
-          exit 1
+          set -euo pipefail
+          err=$(mktemp)
+          if draft=$(gh release view "$TAG" --repo "$REPO" --json isDraft --jq .isDraft 2>"$err"); then
+            case "$draft" in
+              false)
+                echo "::error::Version $TAG is already released. Bump the VERSION file and create a new RC."
+                exit 1 ;;
+              true) echo "Release $TAG is a leftover draft; create-github-release publishes it." ;;
+              *)
+                echo "::error::Could not tell whether release $TAG is published (isDraft='${draft}'): $(cat "$err")"
+                exit 1 ;;
+            esac
+          elif ! grep -qi "release not found" "$err"; then
+            echo "::error::Could not tell whether $TAG has a GitHub release in $REPO. Check the token has contents:read. $(cat "$err")"
+            exit 1
+          fi
+          resolve_sha() {
+            gh api "repos/${REPO}/commits/$1" --jq .sha \
+              || { echo "::error::Could not resolve $1 to a commit in $REPO. Check the tag exists and the token has contents:read." >&2; exit 1; }
+          }
+          tag_sha=$(resolve_sha "$TAG")
+          rc_sha=$(resolve_sha "$RC")
+          if [[ "$tag_sha" != "$rc_sha" ]]; then
+            echo "::error::Tag $TAG exists at ${tag_sha} without a published release, but $RC is at ${rc_sha}. Bump the VERSION file and create a new RC."
+            exit 1
+          fi
+          echo "::notice::Tag $TAG exists at the RC commit without a published release: resuming the release a previous run left half-made."
+          echo "Resuming half-made release ${TAG} (tag at ${tag_sha}, no published release)." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Compose Docker Image URLs
         id: resolve-images

@@ -20,7 +20,7 @@ Production is Cloud Run + Neon + Secret Manager ([Environments](../environments.
 
 ## What the run does
 
-1. `check` resolves the RC and refuses a version that is already released.
+1. `check` resolves the RC and refuses a version that is already released. A version tag with no published GitHub release (an earlier run of the same RC failed after tagging) is not refused: the run resumes that release (it redeploys, then re-runs the release steps, which are all re-run safe). A tag at another commit than the RC is still refused.
 2. `snapshot` records the Cloud Run revisions that serve production now.
 3. `deploy` (`_deploy-stage.yml`): Keycloak (the `shop-prod` realm reconcile, including brute-force settings), the simulators, the Flyway migrations, the services, then the smoke tests.
 4. Green: `release` tags the images and git, signs the images with cosign, and creates the GitHub release; the patch version is bumped. Red: `rollback` puts the traffic back on the recorded revisions and nothing is released.
