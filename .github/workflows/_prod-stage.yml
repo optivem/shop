@@ -481,8 +481,44 @@ jobs:
           tag: ${{ fromJSON(inputs.images).backend }}-v${{ steps.component-tag-versions.outputs.backend }}
           token: ${{ secrets.WORKFLOW_TOKEN }}
 
-      - name: Publish Frontend Component Release Tag
+      # The frontend is shared by every multitier language, and each language releases from its
+      # own RC commit. When another language already published this frontend version, the tag is
+      # already there at that language's commit: that is fine as long as the frontend source is the
+      # same in both commits (same tree hash). A different tree means the frontend changed without a
+      # VERSION bump, which still fails.
+      - name: Check Shared Frontend Component Tag
+        id: frontend-tag
         if: inputs.architecture == 'multitier'
+        shell: bash
+        env:
+          TAG: ${{ fromJSON(inputs.images).frontend }}-v${{ steps.component-tag-versions.outputs.frontend }}
+          FRONTEND: ${{ fromJSON(inputs.images).frontend }}
+        run: |
+          set -euo pipefail
+          dir="system/${ARCHITECTURE}/${FRONTEND#"${ARCHITECTURE}-"}"
+          existing=$(git ls-remote --tags origin "refs/tags/${TAG}" | cut -f1)
+          if [[ -z "$existing" ]]; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          head=$(git rev-parse HEAD)
+          if [[ "$existing" == "$head" ]]; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git fetch --no-tags --depth=1 origin "$existing"
+          ours=$(git rev-parse "HEAD:${dir}")
+          theirs=$(git rev-parse "${existing}:${dir}")
+          if [[ "$ours" != "$theirs" ]]; then
+            echo "::error::Tag ${TAG} already exists at ${existing}, and ${dir} differs from this release's commit ${head}. Bump ${dir}/VERSION so this frontend gets its own version."
+            exit 1
+          fi
+          echo "Tag ${TAG} already published by another language at ${existing}; ${dir} is identical here, so the tag stays."
+          echo "Frontend tag ${TAG} already published at ${existing} (same ${dir} tree); not re-tagged." >> "$GITHUB_STEP_SUMMARY"
+          echo "publish=false" >> "$GITHUB_OUTPUT"
+
+      - name: Publish Frontend Component Release Tag
+        if: inputs.architecture == 'multitier' && steps.frontend-tag.outputs.publish == 'true'
         uses: optivem/actions/publish-tag@v1
         with:
           tag: ${{ fromJSON(inputs.images).frontend }}-v${{ steps.component-tag-versions.outputs.frontend }}
