@@ -630,6 +630,8 @@ jobs:
               echo "ERP_API_BASE_URL_${mode}=${ext}/erp"
               echo "CLOCK_API_BASE_URL_${mode}=${ext}/clock"
               echo "TAX_API_BASE_URL_${mode}=${ext}/tax"
+              echo "PAYMENT_API_BASE_URL_${mode}=${ext}/payment"
+              echo "CARRIER_API_BASE_URL_${mode}=${ext}/carrier"
               # Base of the external-systems service; the stub stack's is WireMock (failure evidence).
               echo "EXTERNAL_BASE_URL_${mode}=${ext}"
             } >> "$GITHUB_ENV"
