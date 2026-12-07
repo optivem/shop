@@ -202,6 +202,20 @@ Prices and free tiers change. Check the [Cloud Run pricing page](https://cloud.g
 
 A system made from shop re-syncs these setup files from shop (greeter: `scripts/sync-cloud-setup-from-shop.sh`), which overwrites local edits. Put the system's own additions in the files below instead: shop never ships them, and the sync keeps them.
 
+### System-local Terraform
+
+Put the system's own resources in `terraform/*.local.tf` files (e.g. `terraform/redis.local.tf`). Terraform loads every `.tf` file in `terraform/`, so they are planned and applied by `./setup-gcp.sh` and destroyed by `./teardown-gcp.sh` with the rest, in the same state. They can use shop's resources and locals, e.g. `google_project.this.project_id`, `var.region`, `local.system_name`, `google_service_account.runtime.email`. Shop never ships a `*.local.tf` file, and the sync keeps them. Commit them in the system's repo.
+
+```hcl
+# terraform/events.local.tf
+resource "google_pubsub_topic" "events" {
+  project = google_project.this.project_id
+  name    = "${local.system_name}-events"
+
+  depends_on = [google_project_service.required_apis]
+}
+```
+
 ### Setup and teardown hooks
 
 - `setup-gcp.local.sh`, next to `setup-gcp.sh`: runs after the core steps (Terraform, Neon, secrets, custom domains, GitHub secrets check), before the summary.
