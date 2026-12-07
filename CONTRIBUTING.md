@@ -68,9 +68,10 @@ Useful flags:
 
 - `-l dotnet,java` — run only a subset of languages
 - `-a multitier` — run against the multitier architecture instead of monolith
-- `--restart` — pass `--restart` through to `gh optivem system start`, so
-  changed services are rebuilt/recreated instead of reusing possibly stale
-  images (opt-in; the default is a plain `system start`)
+- `--restart` — pass `--restart` through to `gh optivem system start`: on top
+  of the plain start, which always rebuilds, it force-recreates every
+  non-persistent service (reloads WireMock mappings, re-runs Flyway) while
+  postgres and its volume keep running (opt-in; needed for `--external-only`)
 
 Before the first phase the script stops the other architecture's stacks (all
 three languages), since monolith and multitier use the same host ports; so
