@@ -64,7 +64,7 @@ export class MyShopUiClient {
    */
   async switchUser(user: TestUser): Promise<void> {
     if (!this.login || sameTestUser(this.login.getUser(), user)) return;
-    await this.close();
+    await this.closeSession();
     this.login = KeycloakUiLogin.forBaseUrl(this.keycloakBaseUrl, user);
   }
 
@@ -98,7 +98,7 @@ export class MyShopUiClient {
    * @returns the catalog, or null when the app sends the visitor to the login form instead
    */
   async openCatalogAnonymously(): Promise<CatalogPage | null> {
-    await this.close();
+    await this.closeSession();
     this.context = await this.browser.newContext({ viewport: { width: 1920, height: 1080 } });
     this.currentPage = await this.newWatchedPage(this.context);
     const page = this.currentPage;
@@ -114,7 +114,7 @@ export class MyShopUiClient {
 
   /** Replaces the browser session with a fresh one that never logs in: the anonymous visitor's. */
   async startVisitorSession(): Promise<void> {
-    await this.close();
+    await this.closeSession();
     this.context = await this.browser.newContext({ viewport: { width: 1920, height: 1080 } });
     this.currentPage = await this.newWatchedPage(this.context);
     this.visitorSession = true;
@@ -194,7 +194,7 @@ export class MyShopUiClient {
     await page.locator(SIGN_UP_SELECTOR).waitFor({ state: 'visible', timeout: PAGE_TIMEOUT_MS });
     await page.click(SIGN_UP_SELECTOR);
     const error = await registration.register(page, email, firstName, lastName, country, HOME_READY_SELECTOR);
-    await this.close();
+    await this.closeSession();
     this.login = registration;
     return error;
   }
@@ -415,6 +415,15 @@ export class MyShopUiClient {
   }
 
   async close(): Promise<void> {
+    await this.closeSession();
+    if (this.cspViolations.length > 0) {
+      const violations = this.cspViolations.splice(0);
+      throw new Error(`The browser reported Content Security Policy violations:\n${violations.join('\n')}`);
+    }
+  }
+
+  /** Ends the browser session without reporting: the violations collected so far are kept for the final close(). */
+  private async closeSession(): Promise<void> {
     this.visitorSession = false;
     if (this.currentPage) {
       await this.currentPage.close();
@@ -423,10 +432,6 @@ export class MyShopUiClient {
     if (this.context) {
       await this.context.close();
       this.context = null;
-    }
-    if (this.cspViolations.length > 0) {
-      const violations = this.cspViolations.splice(0);
-      throw new Error(`The browser reported Content Security Policy violations:\n${violations.join('\n')}`);
     }
   }
 

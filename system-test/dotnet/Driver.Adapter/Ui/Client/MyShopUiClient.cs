@@ -641,36 +641,35 @@ public class MyShopUiClient : IAsyncDisposable
 
 
 
+    /// <summary>
+    /// Closes the session, hands the shared browser back, and only then reports Content Security Policy violations.
+    /// The cleanup runs in try/finally so a failing close cannot skip it or hide the violations. xUnit 2 collects
+    /// an exception thrown here next to the test's own failure (both are reported), so a violation never replaces
+    /// the error of a test that is already failing.
+    /// </summary>
     public async ValueTask DisposeAsync()
-
     {
+        try
+        {
+            if (_page != null)
+                await _page.CloseAsync();
 
-        if (_page != null)
+            if (_context != null)
+                await _context.CloseAsync();
+        }
+        finally
+        {
+            // The browser is shared (BrowserPool): hand it to the next test instead of closing it.
+            if (_browser != null)
+                BrowserPool.Return(_browser);
 
-            await _page.CloseAsync();
-
-        if (_context != null)
-
-            await _context.CloseAsync();
-
-        // The browser is shared (BrowserPool): hand it to the next test instead of closing it.
-        if (_browser != null)
-
-            BrowserPool.Return(_browser);
-
-        GC.SuppressFinalize(this);
+            GC.SuppressFinalize(this);
+        }
 
         if (!_cspViolations.IsEmpty)
         {
             throw new InvalidOperationException(
                 "The browser reported Content Security Policy violations:\n" + string.Join("\n", _cspViolations));
         }
-
     }
-
 }
-
-
-
-
-

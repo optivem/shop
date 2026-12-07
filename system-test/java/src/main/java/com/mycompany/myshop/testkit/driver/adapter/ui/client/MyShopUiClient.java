@@ -88,7 +88,7 @@ public class MyShopUiClient implements AutoCloseable {
         if (login == null || login.getUser().equals(user)) {
             return false;
         }
-        close();
+        closeSession();
         open(user);
         return true;
     }
@@ -116,7 +116,7 @@ public class MyShopUiClient implements AutoCloseable {
 
     /** Replaces the browser session with a fresh one that never logs in: the anonymous visitor's. */
     public void startVisitorSession() {
-        close();
+        closeSession();
         open(login == null ? TestUser.CUSTOMER : login.getUser());
         visitorPageClient = new PageClient(page);
     }
@@ -194,13 +194,13 @@ public class MyShopUiClient implements AutoCloseable {
         if (registration == null) {
             throw new IllegalStateException("Signing up can only be exercised against a system with a login");
         }
-        close();
+        closeSession();
         open(user);
         page.navigate(baseUrl);
         pageClient.waitForVisible(SIGN_UP_SELECTOR);
         page.click(SIGN_UP_SELECTOR);
         var error = registration.register(page, email, firstName, lastName, country, HOME_READY_SELECTOR);
-        close();
+        closeSession();
         open(user);
         return error;
     }
@@ -311,7 +311,7 @@ public class MyShopUiClient implements AutoCloseable {
      * @return the catalog, or null when the app sends the visitor to the login form instead
      */
     public CatalogPage openCatalogAnonymously() {
-        close();
+        closeSession();
         open(login == null ? TestUser.CUSTOMER : login.getUser());
         response = page.navigate(baseUrl);
         var anonymousPageClient = new PageClient(page);
@@ -444,10 +444,15 @@ public class MyShopUiClient implements AutoCloseable {
 
     @Override
     public void close() {
+        closeSession();
+        failOnCspViolations();
+    }
+
+    /** Ends the browser session without reporting: the violations collected so far are kept for the final close(). */
+    private void closeSession() {
         Closer.close(page);
         Closer.close(context);
         // Don't close browser - it's shared and managed by test lifecycle infrastructure
-        failOnCspViolations();
     }
 
     private void collectCspViolations(Page watched) {
