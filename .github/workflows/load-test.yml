@@ -55,6 +55,13 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v7
 
+      # The one sign-in switch: a system without Keycloak gives the k6 script no KEYCLOAK_URL.
+      - name: Detect Keycloak
+        id: keycloak
+        uses: ./.github/actions/detect-keycloak
+        with:
+          override: ${{ vars.KEYCLOAK }}
+
       - name: Validate Inputs
         shell: bash
         env:
@@ -102,14 +109,17 @@ jobs:
         env:
           VUS: ${{ inputs.vus }}
           DURATION: ${{ inputs.duration }}
+          HAS_KEYCLOAK: ${{ steps.keycloak.outputs.has-keycloak }}
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/k6"
+          kc_args=()
+          if [[ "$HAS_KEYCLOAK" == true ]]; then kc_args=(-e KEYCLOAK_URL="http://localhost:8${PORT_DIGIT}92"); fi
           docker run --rm --network host --user "$(id -u):$(id -g)" \
             -v "$GITHUB_WORKSPACE/perf/k6:/scripts:ro" \
             -v "$RUNNER_TEMP/k6:/out" \
             -e BASE_URL="http://localhost:8${PORT_DIGIT}12" \
-            -e KEYCLOAK_URL="http://localhost:8${PORT_DIGIT}92" \
+            "${kc_args[@]}" \
             -e VUS -e DURATION \
             -e SUMMARY_DIR=/out \
             "$K6_IMAGE" run /scripts/browse-and-place-order.js

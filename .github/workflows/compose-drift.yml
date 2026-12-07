@@ -125,7 +125,16 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # The one sign-in switch: a system without Keycloak has no Keycloak image to compare.
+      - name: Detect Keycloak
+        id: keycloak
+        uses: ./.github/actions/detect-keycloak
+        with:
+          override: ${{ vars.KEYCLOAK }}
+
       - name: Assert flyway, keycloak and wiremock compose tags equal the Dockerfile FROM tags
+        env:
+          HAS_KEYCLOAK: ${{ steps.keycloak.outputs.has-keycloak }}
         run: |
           set -euo pipefail
           # Dependabot bumps the Dockerfile FROM lines (the compose files are not covered), so
@@ -159,6 +168,10 @@ jobs:
           }
           rc=0
           check flyway/flyway system/db/Dockerfile || rc=1
-          check quay.io/keycloak/keycloak docker/keycloak/Dockerfile || rc=1
+          if [[ "$HAS_KEYCLOAK" == true ]]; then
+            check quay.io/keycloak/keycloak docker/keycloak/Dockerfile || rc=1
+          else
+            echo "No Keycloak (sign-in is off): skipped the keycloak image check."
+          fi
           check wiremock/wiremock external-systems/stubs/Dockerfile || rc=1
           exit $rc

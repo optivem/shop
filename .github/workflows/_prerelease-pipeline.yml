@@ -105,14 +105,27 @@ jobs:
       contents: read
     env:
       GH_OPTIVEM_CONFIG: gh-optivem-${{ inputs.architecture }}-${{ inputs.language }}.yaml
-      # Enables token acquisition in the system tests (opt-in; ports are per-language).
-      KEYCLOAK_URL_REAL: ${{ (inputs.language == 'java' && 'http://localhost:8191') || (inputs.language == 'dotnet' && 'http://localhost:8291') || 'http://localhost:8391' }}
-      KEYCLOAK_URL_STUB: ${{ (inputs.language == 'java' && 'http://localhost:8192') || (inputs.language == 'dotnet' && 'http://localhost:8292') || 'http://localhost:8392' }}
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v7
         with:
           ref: ${{ env.COMMIT_SHA }}
+
+      # The one sign-in switch (same detection as setup-gcp.sh): a system without docker/keycloak/Dockerfile
+      # leaves KEYCLOAK_URL_* unset, which keeps auth opt-out in the system tests.
+      - name: Detect Keycloak
+        id: keycloak
+        uses: ./.github/actions/detect-keycloak
+        with:
+          override: ${{ vars.KEYCLOAK }}
+
+      - name: Enable Token Acquisition in the System Tests
+        if: steps.keycloak.outputs.has-keycloak == 'true'
+        run: |
+          {
+            echo "KEYCLOAK_URL_REAL=${{ (inputs.language == 'java' && 'http://localhost:8191') || (inputs.language == 'dotnet' && 'http://localhost:8291') || 'http://localhost:8391' }}"
+            echo "KEYCLOAK_URL_STUB=${{ (inputs.language == 'java' && 'http://localhost:8192') || (inputs.language == 'dotnet' && 'http://localhost:8292') || 'http://localhost:8392' }}"
+          } >> "$GITHUB_ENV"
 
       # Setup runtimes
       - name: Setup Node.js

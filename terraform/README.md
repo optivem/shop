@@ -51,6 +51,15 @@ The script will:
 
 Keycloak is optional. `./setup-gcp.sh` detects it: a system has sign-in when `docker/keycloak/Dockerfile` exists. Override the detection with `KEYCLOAK=true` or `KEYCLOAK=false` (Terraform: `-var="keycloak=false"`; unset, Terraform detects it the same way). Without sign-in the setup creates no `<system>_keycloak` database, no `<system>-keycloak-admin-password`, `<system>-monolith-client-secret` or `<system>-monolith-session-secret` secret, and does not ask for `KEYCLOAK_TEST_ADMIN_CLIENT_SECRET`. Leave `KEYCLOAK_DOMAIN` unset for such a system (the setup refuses it with `KEYCLOAK=false`).
 
+The pipelines follow the same switch, so a system without sign-in runs shop's workflows with no Keycloak. The `detect-keycloak` action (`.github/actions/detect-keycloak`) computes it once per workflow run: true when `docker/keycloak/Dockerfile` exists in the checkout, and the repository variable `KEYCLOAK` (`true` or `false`) overrides it, as `KEYCLOAK=true|false` does for `./setup-gcp.sh`. Keep the two in step: a system that sets `KEYCLOAK=false` for the setup sets the repository variable `KEYCLOAK=false` too. Every workflow reads that one output (`has-keycloak`); optivem/shop#296 can replace the detection with the per-environment settings key in that one action. With it false:
+
+- no Keycloak image is built (`build-shared-images`, `keycloak: false`), deployed (`deploy-keycloak` jobs and the quick deploy) or scanned (`supply-chain.yml`, `compose-drift.yml`);
+- the deploy and acceptance stages pass no sign-in settings to the system (no `AUTH_*` variables, no `KEYCLOAK_*` frontend variables, no `<system>-monolith-client-secret` or `<system>-monolith-session-secret` via `--set-secrets`), and the smoke and acceptance `systems.yaml` list no Keycloak component;
+- the system tests get no `KEYCLOAK_URL_*` or `KEYCLOAK_TEST_ADMIN_*` variables, so auth stays opt-out, and the load test gives k6 no `KEYCLOAK_URL`;
+- `KEYCLOAK_TEST_ADMIN_CLIENT_SECRET` is not needed. With sign-in on, the acceptance stage fails with an `::error::` when it is missing, as before.
+
+The realm and client names (`shop`, `shop-qa`, `shop-prod`, `shop-frontend`, `shop-monolith`, `shop-system-test-admin`) are still the literal names from `docker/keycloak/shop-realm.json`, its `.jq` filters, the Dockerfile and the system tests and app config in all three languages, so they do not follow `SYSTEM_NAME` yet; deriving them means renaming those files and code, which is a separate change.
+
 Switching an existing system to `KEYCLOAK=false` makes the next plan delete its three Keycloak secrets and their values; `./setup-gcp.sh` lists the deletes and asks before applying them (unless `--yes`).
 
 To preview what a system gets, without changing anything: `terraform plan -var="github_repo=<owner>/<repo>" -var="billing_account_id=<id>"` (add `-var="keycloak=false"` for no sign-in).

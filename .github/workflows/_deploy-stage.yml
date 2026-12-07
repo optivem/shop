@@ -90,6 +90,7 @@ jobs:
       project-number: ${{ steps.project.outputs.project-number }}
       db-migrate-image: ${{ steps.shared.outputs.db-migrate }}
       keycloak-image: ${{ steps.shared.outputs.keycloak }}
+      has-keycloak: ${{ steps.keycloak.outputs.has-keycloak }}
       simulators-image: ${{ steps.shared.outputs.simulators }}
     steps:
       - name: Check Stage Is Supported
@@ -115,6 +116,13 @@ jobs:
         with:
           ref: ${{ inputs.version }}
           path: source
+
+      # The one sign-in switch (same detection as setup-gcp.sh); the Keycloak jobs and steps below follow it.
+      - name: Detect Keycloak
+        id: keycloak
+        uses: ./.github/actions/detect-keycloak
+        with:
+          override: ${{ vars.KEYCLOAK }}
 
       # Route Docker Hub pulls through mirror.gcr.io (the shared Docker Hub account answers 429); before any login.
       - name: Configure Docker Registry Mirror
@@ -157,11 +165,13 @@ jobs:
         with:
           registry: ghcr.io/${{ github.repository_owner }}/${{ github.event.repository.name }}
           source-path: source
+          keycloak: ${{ steps.keycloak.outputs.has-keycloak }}
           public-images: ${{ steps.rc-images.outputs.refs }}
 
   # === Deploy: Keycloak (shared by all variants) ===
   deploy-keycloak:
     needs: shared-images
+    if: needs.shared-images.outputs.has-keycloak == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     environment:
@@ -201,6 +211,8 @@ jobs:
   # === Deploy: Stage Stack ===
   deploy-stack:
     needs: [shared-images, deploy-keycloak]
+    # deploy-keycloak is skipped for a system without sign-in; a skipped need must not skip this job.
+    if: ${{ !cancelled() && needs.shared-images.result == 'success' && (needs.deploy-keycloak.result == 'success' || needs.deploy-keycloak.result == 'skipped') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment:
@@ -221,6 +233,7 @@ jobs:
       MIGRATE_IMAGE: ${{ needs.shared-images.outputs.db-migrate-image }}
       SIM_IMAGE: ${{ needs.shared-images.outputs.simulators-image }}
       DOMAIN: ${{ inputs.domain }}
+      HAS_KEYCLOAK: ${{ needs.shared-images.outputs.has-keycloak }}
     steps:
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v3
@@ -262,7 +275,7 @@ jobs:
             echo "SIM_NAME=${p}-sim"
             echo "MIGRATE_JOB=${p}-migrate"
             echo "SIM_URL=$(url "${p}-sim")"
-            echo "KEYCLOAK_URL=$(kc_url)"
+            if [[ "$HAS_KEYCLOAK" == true ]]; then echo "KEYCLOAK_URL=$(kc_url)"; fi
             if [[ "$ARCHITECTURE" == monolith ]]; then
               echo "SYSTEM_SERVICE=${p}"
               echo "UI_HEALTH_URL=$(url "${p}")/health"
@@ -333,19 +346,21 @@ jobs:
           jq -n \
             --arg host "$DB_HOST" --arg port "$DB_PORT" --arg name "$DB_NAME" \
             --arg user "$DB_USER" --arg pass "$DB_PASSWORD" \
-            --arg ext "$SIM_URL" --arg issuer "${KEYCLOAK_URL}/realms/${REALM}" --arg stage "$STAGE" \
+            --arg ext "$SIM_URL" --arg issuer "${KEYCLOAK_URL:+${KEYCLOAK_URL}/realms/${REALM}}" --arg stage "$STAGE" \
+            --argjson auth "$HAS_KEYCLOAK" \
             '{POSTGRES_DB_HOST:$host, POSTGRES_DB_PORT:$port, POSTGRES_DB_NAME:$name,
               POSTGRES_DB_USER:$user, POSTGRES_DB_PASSWORD:$pass, PGSSLMODE:"require",
               ERP_API_URL:($ext + "/erp"), CLOCK_API_URL:($ext + "/clock"), TAX_API_URL:($ext + "/tax"),
               EXTERNAL_SYSTEM_MODE:"real",
-              AUTH_ISSUER_URI:$issuer,
+              SERVER_FORWARDHEADERSSTRATEGY:"native", ASPNETCORE_FORWARDEDHEADERS_ENABLED:"true"}
+             + (if $auth then {AUTH_ISSUER_URI:$issuer,
               AUTH_TOKEN_URI:($issuer + "/protocol/openid-connect/token"),
               AUTH_JWK_SET_URI:($issuer + "/protocol/openid-connect/certs"),
-              AUTH_AUDIENCE:"shop-backend",
-              SERVER_FORWARDHEADERSSTRATEGY:"native", ASPNETCORE_FORWARDEDHEADERS_ENABLED:"true"}
-             + (if $stage == "production" then {SPRING_PROFILES_ACTIVE:"prod", APP_PROFILE:"prod"} else {AUTH_CLIENT_SECRET:"shop-monolith-test-secret"} end)' > "$env_file"
+              AUTH_AUDIENCE:"shop-backend"} else {} end)
+             + (if $stage == "production" then {SPRING_PROFILES_ACTIVE:"prod", APP_PROFILE:"prod"} elif $auth then {AUTH_CLIENT_SECRET:"shop-monolith-test-secret"} else {} end)' > "$env_file"
           secret_args=()
-          if [[ "$STAGE" == production ]]; then
+          # Sign-in secrets exist only for a system with Keycloak (setup-gcp.sh creates none without it).
+          if [[ "$STAGE" == production && "$HAS_KEYCLOAK" == true ]]; then
             secret_args=(--set-secrets "AUTH_CLIENT_SECRET=${SYSTEM}-monolith-client-secret:latest")
             if [[ "$PREFIX" == monolith-typescript ]]; then
               secret_args=(--set-secrets "AUTH_CLIENT_SECRET=${SYSTEM}-monolith-client-secret:latest,AUTH_SESSION_SECRET=${SYSTEM}-monolith-session-secret:latest")
@@ -368,14 +383,15 @@ jobs:
             --arg host "$DB_HOST" --arg port "$DB_PORT" --arg name "$DB_NAME" \
             --arg user "$DB_USER" --arg pass "$DB_PASSWORD" \
             --arg ext "$SIM_URL" --arg origin "${FRONTEND_URL}${DOMAIN:+,https://${DOMAIN}}" \
-            --arg issuer "${KEYCLOAK_URL}/realms/${REALM}" --arg stage "$STAGE" \
+            --arg issuer "${KEYCLOAK_URL:+${KEYCLOAK_URL}/realms/${REALM}}" --arg stage "$STAGE" \
+            --argjson auth "$HAS_KEYCLOAK" \
             '{POSTGRES_DB_HOST:$host, POSTGRES_DB_PORT:$port, POSTGRES_DB_NAME:$name,
               POSTGRES_DB_USER:$user, POSTGRES_DB_PASSWORD:$pass, PGSSLMODE:"require",
               ERP_API_URL:($ext + "/erp"), CLOCK_API_URL:($ext + "/clock"), TAX_API_URL:($ext + "/tax"),
-              EXTERNAL_SYSTEM_MODE:"real", ALLOWED_ORIGINS:$origin,
-              AUTH_ISSUER_URI:$issuer,
+              EXTERNAL_SYSTEM_MODE:"real", ALLOWED_ORIGINS:$origin}
+             + (if $auth then {AUTH_ISSUER_URI:$issuer,
               AUTH_JWK_SET_URI:($issuer + "/protocol/openid-connect/certs"),
-              AUTH_AUDIENCE:"shop-backend"}
+              AUTH_AUDIENCE:"shop-backend"} else {} end)
              + (if $stage == "production" then {SPRING_PROFILES_ACTIVE:"prod", APP_PROFILE:"prod"} else {} end)' > "$env_file"
           gcloud run deploy "$BACKEND_NAME" \
             --image "${IMAGE_BASE}/${BACKEND_IMAGE}:${RC_VERSION}" --region "$REGION" --project "$PROJECT" \
@@ -388,11 +404,15 @@ jobs:
         if: inputs.architecture == 'multitier'
         run: |
           set -euo pipefail
+          env_vars="BACKEND_API_URL=${BACKEND_URL}"
+          if [[ "$HAS_KEYCLOAK" == true ]]; then
+            env_vars+=",KEYCLOAK_URL=${KEYCLOAK_URL},KEYCLOAK_REALM=${REALM},KEYCLOAK_CLIENT_ID=shop-frontend"
+          fi
           gcloud run deploy "$FRONTEND_NAME" \
             --image "${IMAGE_BASE}/${FRONTEND_IMAGE}:${RC_VERSION}" --region "$REGION" --project "$PROJECT" \
             --service-account "$SA" --port 3000 \
             --min-instances 0 --max-instances 2 --allow-unauthenticated \
-            --set-env-vars "BACKEND_API_URL=${BACKEND_URL},KEYCLOAK_URL=${KEYCLOAK_URL},KEYCLOAK_REALM=${REALM},KEYCLOAK_CLIENT_ID=shop-frontend"
+            --set-env-vars "$env_vars"
 
       - name: Wait for Systems
         uses: optivem/actions/wait-for-endpoints@v1
@@ -442,6 +462,7 @@ jobs:
       REGION: ${{ vars.GCP_REGION }}
       PROJECT_NUMBER: ${{ needs.shared-images.outputs.project-number }}
       DOMAIN: ${{ inputs.domain }}
+      HAS_KEYCLOAK: ${{ needs.shared-images.outputs.has-keycloak }}
     steps:
       - name: Resolve System URLs
         run: |
@@ -463,9 +484,11 @@ jobs:
             echo "TAX_API_BASE_URL_REAL=$(url "${p}-sim")/tax"
             echo "PAYMENT_API_BASE_URL_REAL=$(url "${p}-sim")/payment"
             echo "CARRIER_API_BASE_URL_REAL=$(url "${p}-sim")/carrier"
-            echo "KEYCLOAK_BASE_URL=$(kc_url)"
-            # The identity-provider smoke test checks this stage's realm (shop-qa, shop-prod), anonymously.
-            echo "KEYCLOAK_REALM=${REALM}"
+            if [[ "$HAS_KEYCLOAK" == true ]]; then
+              echo "KEYCLOAK_BASE_URL=$(kc_url)"
+              # The identity-provider smoke test checks this stage's realm (shop-qa, shop-prod), anonymously.
+              echo "KEYCLOAK_REALM=${REALM}"
+            fi
           } >> "$GITHUB_ENV"
 
       - name: Checkout Release Candidate
@@ -557,6 +580,10 @@ jobs:
             ui_name=Monolith api_name="Monolith API"
             ui_health=$'\n'"        healthUrl: ${MYSHOP_UI_BASE_URL_REAL}/health"
           fi
+          kc_component=""
+          if [[ "$HAS_KEYCLOAK" == true ]]; then
+            kc_component=$'\n'"      - name: Keycloak Realm"$'\n'"        url: ${KEYCLOAK_BASE_URL}/realms/${REALM}"
+          fi
           cat > "docker/${TEST_LANGUAGE}/${ARCHITECTURE}/systems.yaml" <<EOF
           systems:
             - label: real
@@ -566,9 +593,7 @@ jobs:
                 - name: ${ui_name}
                   url: ${MYSHOP_UI_BASE_URL_REAL}${ui_health}
                 - name: ${api_name}
-                  url: ${MYSHOP_API_BASE_URL_REAL}/health
-                - name: Keycloak Realm
-                  url: ${KEYCLOAK_BASE_URL}/realms/${REALM}
+                  url: ${MYSHOP_API_BASE_URL_REAL}/health${kc_component}
               externalSystems:
                 - name: ERP API
                   url: ${ERP_API_BASE_URL_REAL}/health

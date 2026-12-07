@@ -100,6 +100,7 @@ jobs:
       migrate: ${{ steps.detect.outputs.migrate }}
       simulators: ${{ steps.detect.outputs.simulators }}
       keycloak: ${{ steps.detect.outputs.keycloak }}
+      has-keycloak: ${{ steps.sign-in.outputs.has-keycloak }}
     env:
       SHA: ${{ needs.guard.outputs.sha }}
       SYSTEM: ${{ vars.SYSTEM_NAME }}
@@ -113,6 +114,14 @@ jobs:
           ref: ${{ needs.guard.outputs.sha }}
           fetch-depth: 0
 
+      # The one sign-in switch (same detection as setup-gcp.sh): a system without Keycloak never
+      # builds or deploys it.
+      - name: Detect Keycloak
+        id: sign-in
+        uses: ./.github/actions/detect-keycloak
+        with:
+          override: ${{ vars.KEYCLOAK }}
+
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v3
         with:
@@ -124,6 +133,8 @@ jobs:
 
       - name: Detect Changed Parts
         id: detect
+        env:
+          HAS_KEYCLOAK: ${{ steps.sign-in.outputs.has-keycloak }}
         run: |
           set -euo pipefail
           p="${SYSTEM}-multitier-typescript-production"
@@ -170,7 +181,11 @@ jobs:
           }
           shared migrate jobs "${p}-migrate" system/db
           shared simulators services "${p}-sim" external-systems
-          shared keycloak services "${SYSTEM}-keycloak" docker/keycloak
+          if [[ "$HAS_KEYCLOAK" == true ]]; then
+            shared keycloak services "${SYSTEM}-keycloak" docker/keycloak
+          else
+            decide keycloak no "no sign-in: docker/keycloak/Dockerfile is absent"
+          fi
 
   # === Build and Push the Images (no tests) ===
   build:
@@ -256,6 +271,7 @@ jobs:
         uses: ./.github/actions/build-shared-images
         with:
           registry: ${{ env.IMAGE_BASE }}
+          keycloak: ${{ needs.changes.outputs.has-keycloak }}
           public-images: |
             ${{ needs.changes.outputs.backend == 'true' && steps.refs.outputs.backend || '' }}
             ${{ needs.changes.outputs.frontend == 'true' && steps.refs.outputs.frontend || '' }}

@@ -71,14 +71,24 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v7
 
+      # The one sign-in switch: a system without Keycloak has no Keycloak image to scan.
+      - name: Detect Keycloak
+        id: keycloak
+        uses: ./.github/actions/detect-keycloak
+        with:
+          override: ${{ vars.KEYCLOAK }}
+
       # Route Docker Hub pulls through mirror.gcr.io (the shared Docker Hub account answers 429); before any login.
       - name: Configure Docker Registry Mirror
+        if: (matrix.image != 'shop-keycloak' || steps.keycloak.outputs.has-keycloak == 'true')
         uses: optivem/actions/docker-registry-mirror@v1
 
       - name: Set up Docker Buildx
+        if: (matrix.image != 'shop-keycloak' || steps.keycloak.outputs.has-keycloak == 'true')
         uses: docker/setup-buildx-action@v4
 
       - name: Build Docker Image (local only)
+        if: (matrix.image != 'shop-keycloak' || steps.keycloak.outputs.has-keycloak == 'true')
         uses: docker/build-push-action@v7
         with:
           context: ${{ matrix.context }}
@@ -88,6 +98,7 @@ jobs:
           tags: ${{ env.IMAGE_REF }}
 
       - name: Scan Image with Trivy
+        if: (matrix.image != 'shop-keycloak' || steps.keycloak.outputs.has-keycloak == 'true')
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: image
@@ -100,13 +111,14 @@ jobs:
           exit-code: '0'
 
       - name: Upload Trivy Results to Code Scanning
-        if: env.CAN_UPLOAD_SARIF == 'true'
+        if: env.CAN_UPLOAD_SARIF == 'true' && (matrix.image != 'shop-keycloak' || steps.keycloak.outputs.has-keycloak == 'true')
         uses: github/codeql-action/upload-sarif@v4
         with:
           sarif_file: trivy-${{ matrix.image }}.sarif
           category: trivy-${{ matrix.image }}
 
       - name: Generate CycloneDX SBOM with Syft
+        if: (matrix.image != 'shop-keycloak' || steps.keycloak.outputs.has-keycloak == 'true')
         uses: anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
         with:
           image: ${{ env.IMAGE_REF }}

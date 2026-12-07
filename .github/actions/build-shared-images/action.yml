@@ -19,13 +19,17 @@ inputs:
     description: 'Other image references that Cloud Run will pull, one per line or as a JSON array; checked for anonymous pull too'
     required: false
     default: ''
+  keycloak:
+    description: "'false' skips the Keycloak image (a system without sign-in, see detect-keycloak); 'true' builds it"
+    required: false
+    default: 'true'
 
 outputs:
   db-migrate:
     description: 'db-migrate image reference'
     value: ${{ steps.build.outputs.db-migrate }}
   keycloak:
-    description: 'Keycloak image reference'
+    description: 'Keycloak image reference; empty when the keycloak input is false'
     value: ${{ steps.build.outputs.keycloak }}
   simulators:
     description: 'Simulators image reference'
@@ -43,10 +47,12 @@ runs:
       env:
         REGISTRY: ${{ inputs.registry }}
         SOURCE: ${{ inputs.source-path }}
+        KEYCLOAK: ${{ inputs.keycloak }}
         # Links each new package to this repository, so it shows up under the repo's packages.
         SOURCE_LABEL: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
       run: |
         set -euo pipefail
+        [[ "$KEYCLOAK" == true || "$KEYCLOAK" == false ]] || { echo "::error::The keycloak input must be true or false, not '${KEYCLOAK}'."; exit 1; }
         build() {
           local name="$1" root="$2" context="$3"; shift 3
           local tag
@@ -60,7 +66,9 @@ runs:
           echo "${name#shop-}=${ref}" >> "$GITHUB_OUTPUT"
         }
         build shop-db-migrate "$SOURCE" system/db
-        build shop-keycloak . docker/keycloak
+        if [[ "$KEYCLOAK" == true ]]; then
+          build shop-keycloak . docker/keycloak
+        fi
         # Simulators and stubs build from external-systems/ (both ship external-systems/erp-images),
         # so both are tagged by that tree hash and rebuilt when either of them or the images change.
         build shop-simulators "$SOURCE" external-systems -f "${SOURCE}/external-systems/simulators/Dockerfile"

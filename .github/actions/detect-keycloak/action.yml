@@ -1,0 +1,43 @@
+name: 'Detect Keycloak'
+description: >-
+  Says whether the system has sign-in (Keycloak): true when docker/keycloak/Dockerfile exists in the
+  checkout, the same detection setup-gcp.sh uses (terraform/README.md, "Systems without sign-in
+  (Keycloak)"). The repository variable KEYCLOAK (true or false) overrides it, as KEYCLOAK=true|false
+  does for the setup scripts. Every pipeline reads this one switch; optivem/shop#296 can replace the
+  detection here with the per-environment settings key. Needs the repo checked out.
+
+inputs:
+  override:
+    description: 'true or false to override the detection (pass vars.KEYCLOAK); empty means detect'
+    required: false
+    default: ''
+  path:
+    description: 'Checkout root to look in'
+    required: false
+    default: '.'
+
+outputs:
+  has-keycloak:
+    description: "'true' when the system has sign-in (Keycloak), else 'false'"
+    value: ${{ steps.detect.outputs.has-keycloak }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Detect Keycloak
+      id: detect
+      shell: bash
+      env:
+        OVERRIDE: ${{ inputs.override }}
+        ROOT: ${{ inputs.path }}
+      run: |
+        set -euo pipefail
+        case "$OVERRIDE" in
+          true|false) has="$OVERRIDE"; how="overridden by the KEYCLOAK variable" ;;
+          "")
+            if [[ -f "${ROOT}/docker/keycloak/Dockerfile" ]]; then has=true; else has=false; fi
+            how="detected from docker/keycloak/Dockerfile" ;;
+          *) echo "::error::The KEYCLOAK variable must be true or false, not '${OVERRIDE}'. Fix or delete the repository variable KEYCLOAK."; exit 1 ;;
+        esac
+        echo "Keycloak (sign-in): ${has} (${how})"
+        echo "has-keycloak=${has}" >> "$GITHUB_OUTPUT"

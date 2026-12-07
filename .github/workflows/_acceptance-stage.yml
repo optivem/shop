@@ -259,6 +259,7 @@ jobs:
       project-number: ${{ steps.project.outputs.project-number }}
       db-migrate-image: ${{ steps.shared.outputs.db-migrate }}
       keycloak-image: ${{ steps.shared.outputs.keycloak }}
+      has-keycloak: ${{ steps.keycloak.outputs.has-keycloak }}
       simulators-image: ${{ steps.shared.outputs.simulators }}
       stubs-image: ${{ steps.shared.outputs.stubs }}
     steps:
@@ -271,6 +272,13 @@ jobs:
         with:
           ref: ${{ env.COMMIT_SHA }}
           path: source
+
+      # The one sign-in switch (same detection as setup-gcp.sh); the Keycloak jobs and steps follow it.
+      - name: Detect Keycloak
+        id: keycloak
+        uses: ./.github/actions/detect-keycloak
+        with:
+          override: ${{ vars.KEYCLOAK }}
 
       # Route Docker Hub pulls through mirror.gcr.io (the shared Docker Hub account answers 429); before any login.
       - name: Configure Docker Registry Mirror
@@ -300,11 +308,13 @@ jobs:
         with:
           registry: ghcr.io/${{ github.repository_owner }}/${{ github.event.repository.name }}
           source-path: source
+          keycloak: ${{ steps.keycloak.outputs.has-keycloak }}
           public-images: ${{ needs.check.outputs.image-digest-urls }}
 
   # === Deploy: Keycloak (shared by all variants) ===
   deploy-keycloak:
     needs: shared-images
+    if: needs.shared-images.outputs.has-keycloak == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     environment: ${{ inputs.architecture }}-${{ inputs.language }}-acceptance
@@ -345,6 +355,8 @@ jobs:
   # === Deploy: Real / Stub Stacks ===
   deploy-stack:
     needs: [check, shared-images, deploy-keycloak]
+    # deploy-keycloak is skipped for a system without sign-in; a skipped need must not skip this job.
+    if: ${{ !cancelled() && needs.shared-images.result == 'success' && (needs.deploy-keycloak.result == 'success' || needs.deploy-keycloak.result == 'skipped') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: ${{ inputs.architecture }}-${{ inputs.language }}-acceptance
@@ -372,6 +384,7 @@ jobs:
       SYSTEM_IMAGE: ${{ fromJSON(inputs.images).system }}
       MIGRATE_IMAGE: ${{ needs.shared-images.outputs.db-migrate-image }}
       STACK: ${{ matrix.stack }}
+      HAS_KEYCLOAK: ${{ needs.shared-images.outputs.has-keycloak }}
       # Stub stack only (mirrors docker/*/*/docker-compose.*.stub.yml): a short breaker open time, and a breaker that
       # opens only when every recent call failed, for every external system (ERP, Clock, Tax), so an outage test or one
       # slow burst at the single stubs instance doesn't leak errors into the tests after it. Names per language: Java (Resilience4j), .NET (Polly), TypeScript.
@@ -423,7 +436,7 @@ jobs:
             echo "EXT_NAME=${p}-${EXT_SERVICE}"
             echo "MIGRATE_JOB=${p}-migrate"
             echo "EXT_URL=$(url "${p}-${EXT_SERVICE}")"
-            echo "KEYCLOAK_URL=$(kc_url)"
+            if [[ "$HAS_KEYCLOAK" == true ]]; then echo "KEYCLOAK_URL=$(kc_url)"; fi
             if [[ "$ARCHITECTURE" == monolith ]]; then
               echo "SYSTEM_SERVICE=${p}"
               echo "SYSTEM_IMAGE_REF=${system_ref}"
@@ -496,16 +509,16 @@ jobs:
           jq -n \
             --arg host "$DB_HOST" --arg port "$DB_PORT" --arg name "$DB_NAME" \
             --arg user "$DB_USER" --arg pass "$DB_PASSWORD" \
-            --arg ext "$EXT_URL" --arg mode "$STACK" --arg kc "$KEYCLOAK_URL" \
+            --arg ext "$EXT_URL" --arg mode "$STACK" --arg kc "${KEYCLOAK_URL:-}" --argjson auth "$HAS_KEYCLOAK" \
             '{POSTGRES_DB_HOST:$host, POSTGRES_DB_PORT:$port, POSTGRES_DB_NAME:$name,
               POSTGRES_DB_USER:$user, POSTGRES_DB_PASSWORD:$pass, PGSSLMODE:"require",
               ERP_API_URL:($ext + "/erp"), CLOCK_API_URL:($ext + "/clock"), TAX_API_URL:($ext + "/tax"),
               EXTERNAL_SYSTEM_MODE:$mode,
-              AUTH_ISSUER_URI:($kc + "/realms/shop"),
+              SERVER_FORWARDHEADERSSTRATEGY:"native", ASPNETCORE_FORWARDEDHEADERS_ENABLED:"true"}
+             + (if $auth then {AUTH_ISSUER_URI:($kc + "/realms/shop"),
               AUTH_TOKEN_URI:($kc + "/realms/shop/protocol/openid-connect/token"),
               AUTH_JWK_SET_URI:($kc + "/realms/shop/protocol/openid-connect/certs"),
-              AUTH_AUDIENCE:"shop-backend", AUTH_CLIENT_SECRET:"shop-monolith-test-secret",
-              SERVER_FORWARDHEADERSSTRATEGY:"native", ASPNETCORE_FORWARDEDHEADERS_ENABLED:"true"}
+              AUTH_AUDIENCE:"shop-backend", AUTH_CLIENT_SECRET:"shop-monolith-test-secret"} else {} end)
              + (if $mode == "stub" then $stub_breaker else {} end)' \
             --argjson stub_breaker "$STUB_BREAKER_ENV" > "$env_file"
           gcloud run deploy "$SYSTEM_SERVICE" \
@@ -525,14 +538,14 @@ jobs:
             --arg host "$DB_HOST" --arg port "$DB_PORT" --arg name "$DB_NAME" \
             --arg user "$DB_USER" --arg pass "$DB_PASSWORD" \
             --arg ext "$EXT_URL" --arg mode "$STACK" \
-            --arg origin "$ALLOWED_ORIGINS" --arg kc "$KEYCLOAK_URL" \
+            --arg origin "$ALLOWED_ORIGINS" --arg kc "${KEYCLOAK_URL:-}" --argjson auth "$HAS_KEYCLOAK" \
             '{POSTGRES_DB_HOST:$host, POSTGRES_DB_PORT:$port, POSTGRES_DB_NAME:$name,
               POSTGRES_DB_USER:$user, POSTGRES_DB_PASSWORD:$pass, PGSSLMODE:"require",
               ERP_API_URL:($ext + "/erp"), CLOCK_API_URL:($ext + "/clock"), TAX_API_URL:($ext + "/tax"),
-              EXTERNAL_SYSTEM_MODE:$mode, ALLOWED_ORIGINS:$origin,
-              AUTH_ISSUER_URI:($kc + "/realms/shop"),
+              EXTERNAL_SYSTEM_MODE:$mode, ALLOWED_ORIGINS:$origin}
+             + (if $auth then {AUTH_ISSUER_URI:($kc + "/realms/shop"),
               AUTH_JWK_SET_URI:($kc + "/realms/shop/protocol/openid-connect/certs"),
-              AUTH_AUDIENCE:"shop-backend"}
+              AUTH_AUDIENCE:"shop-backend"} else {} end)
              + (if $mode == "stub" then $stub_breaker else {} end)' \
             --argjson stub_breaker "$STUB_BREAKER_ENV" > "$env_file"
           gcloud run deploy "$BACKEND_NAME" \
@@ -546,11 +559,15 @@ jobs:
         if: inputs.architecture == 'multitier'
         run: |
           set -euo pipefail
+          env_vars="BACKEND_API_URL=${BACKEND_URL}"
+          if [[ "$HAS_KEYCLOAK" == true ]]; then
+            env_vars+=",KEYCLOAK_URL=${KEYCLOAK_URL},KEYCLOAK_REALM=shop,KEYCLOAK_CLIENT_ID=shop-frontend"
+          fi
           gcloud run deploy "$FRONTEND_NAME" \
             --image "$FRONTEND_IMAGE_REF" --region "$REGION" --project "$PROJECT" \
             --service-account "$SA" --port 3000 \
             --min-instances 0 --max-instances 2 --allow-unauthenticated \
-            --set-env-vars "BACKEND_API_URL=${BACKEND_URL},KEYCLOAK_URL=${KEYCLOAK_URL},KEYCLOAK_REALM=shop,KEYCLOAK_CLIENT_ID=shop-frontend"
+            --set-env-vars "$env_vars"
 
       - name: Wait for Systems (${{ matrix.stack }})
         uses: optivem/actions/wait-for-endpoints@v1
@@ -594,12 +611,8 @@ jobs:
       GH_OPTIVEM_CONFIG: gh-optivem-${{ inputs.architecture }}-${{ inputs.test-language || inputs.language }}.yaml
       # Selects the acceptance environment in every test harness; every URL in it is overridden below.
       ENVIRONMENT: acceptance
-      # Fresh customers per test: the harness signs in to the shared Keycloak as the test realm's service
-      # account (deploy-keycloak reconciles the client and sets this same secret), never as the master
-      # admin. The harness refuses any realm but shop, and shop-prod always.
-      KEYCLOAK_TEST_ADMIN_CLIENT_ID: shop-system-test-admin
-      KEYCLOAK_TEST_ADMIN_CLIENT_SECRET: ${{ secrets.KEYCLOAK_TEST_ADMIN_CLIENT_SECRET }}
-      KEYCLOAK_TEST_ADMIN_REALM: shop
+      HAS_KEYCLOAK: ${{ needs.shared-images.outputs.has-keycloak }}
+      KC_TEST_ADMIN_SECRET: ${{ secrets.KEYCLOAK_TEST_ADMIN_CLIENT_SECRET }}
       REGION: ${{ vars.GCP_REGION }}
       PROJECT_NUMBER: ${{ needs.shared-images.outputs.project-number }}
       ACC_DOMAIN: ${{ inputs.acc-domain }}
@@ -636,14 +649,30 @@ jobs:
               echo "EXTERNAL_BASE_URL_${mode}=${ext}"
             } >> "$GITHUB_ENV"
           done
-          # One Keycloak serves both stacks. KEYCLOAK_URL_<MODE> enables token acquisition in the
-          # Java and .NET harnesses (`system-test run` also exports them from systems.yaml).
-          kc="$(kc_url)"
-          {
-            echo "KEYCLOAK_URL=${kc}"
-            echo "KEYCLOAK_URL_REAL=${kc}"
-            echo "KEYCLOAK_URL_STUB=${kc}"
-          } >> "$GITHUB_ENV"
+          # A system without sign-in leaves every KEYCLOAK_* variable unset, which keeps auth opt-out.
+          if [[ "$HAS_KEYCLOAK" == true ]]; then
+            # One Keycloak serves both stacks. KEYCLOAK_URL_<MODE> enables token acquisition in the
+            # Java and .NET harnesses (`system-test run` also exports them from systems.yaml).
+            kc="$(kc_url)"
+            {
+              echo "KEYCLOAK_URL=${kc}"
+              echo "KEYCLOAK_URL_REAL=${kc}"
+              echo "KEYCLOAK_URL_STUB=${kc}"
+            } >> "$GITHUB_ENV"
+            # Fresh customers per test: the harness signs in to the shared Keycloak as the test realm's service
+            # account (deploy-keycloak reconciles the client and sets this same secret), never as the master
+            # admin. The harness refuses any realm but shop, and shop-prod always.
+            if [[ -z "$KC_TEST_ADMIN_SECRET" ]]; then
+              echo "::error::The system has sign-in (Keycloak) but the KEYCLOAK_TEST_ADMIN_CLIENT_SECRET GitHub secret is not set: the system tests create customers with it. Set it (setup-gcp.sh asks for it), or remove docker/keycloak/Dockerfile for a system without sign-in."
+              exit 1
+            fi
+            echo "::add-mask::${KC_TEST_ADMIN_SECRET}"
+            {
+              echo "KEYCLOAK_TEST_ADMIN_CLIENT_ID=shop-system-test-admin"
+              echo "KEYCLOAK_TEST_ADMIN_CLIENT_SECRET=${KC_TEST_ADMIN_SECRET}"
+              echo "KEYCLOAK_TEST_ADMIN_REALM=shop"
+            } >> "$GITHUB_ENV"
+          fi
 
       # === Checkout Code ===
       - name: Checkout Repository
@@ -738,6 +767,10 @@ jobs:
               ui_name=Monolith api_name="Monolith API"
               ui_health=$'\n'"        healthUrl: ${ui}/health"
             fi
+            local kc_component=""
+            if [[ "$HAS_KEYCLOAK" == true ]]; then
+              kc_component=$'\n'"      - name: Keycloak"$'\n'"        url: ${KEYCLOAK_URL}/realms/shop"
+            fi
             cat <<EOF
             - label: ${label}
               composeFile: docker-compose.local.${label}.yml
@@ -746,9 +779,7 @@ jobs:
                 - name: ${ui_name}
                   url: ${ui}${ui_health}
                 - name: ${api_name}
-                  url: ${api}/health
-                - name: Keycloak
-                  url: ${KEYCLOAK_URL}/realms/shop
+                  url: ${api}/health${kc_component}
               externalSystems:
                 - name: ERP API
                   url: ${erp}/health
