@@ -56,7 +56,8 @@ SYSTEM=""
 if [[ -n "$STATE_PROJECT" ]]; then
   init_state_backend "${STATE_PROJECT}-tfstate" "$REPO${ENVIRONMENT:+/$ENVIRONMENT}" > /dev/null
   # -json, not -raw: with no outputs, -raw prints a warning to stdout and still exits 0
-  OUTPUTS=$(terraform output -json 2> /dev/null) || OUTPUTS="{}"
+  # An empty state prints {}; any error (auth, unreadable state) stops here rather than reading as "already clean"
+  OUTPUTS=$(terraform output -json) || { echo "❌ Could not read the Terraform outputs of state ${REPO}${ENVIRONMENT:+/$ENVIRONMENT} (see the error above)."; exit 1; }
   PROJECT_ID=$(jq -r '.project_id.value // empty' <<< "$OUTPUTS")
   SYSTEM=$(jq -r '.system_name.value // empty' <<< "$OUTPUTS")
 fi
@@ -81,6 +82,7 @@ else
   # Every flavor the setup may have covered (FLAVORS narrows it), so no environment variable is left behind
   all_flavors="${FLAVORS:-multitier-java multitier-dotnet multitier-typescript monolith-java monolith-dotnet monolith-typescript}"
   read -r -a ALL_FLAVORS <<< "${all_flavors//,/ }"
+  GH_ENVS=$(github_environments_for "$ENVIRONMENT" "${ALL_FLAVORS[@]}")   # a failure stops here (set -e)
   while IFS= read -r gh_env; do
     # A GitHub Environment that does not exist (HTTP 404) has no variables; any other failure stops here
     if ! env_vars=$(gh variable list --env "$gh_env" --json name -q '.[].name' 2>&1); then
@@ -90,7 +92,7 @@ else
     for v in "${GH_VARIABLES[@]}"; do
       grep -qx "$v" <<< "$env_vars" && LEFTOVER_VARIABLES+=("$gh_env:$v")
     done
-  done < <(github_environments_for "$ENVIRONMENT" "${ALL_FLAVORS[@]}")
+  done <<< "$GH_ENVS"
 fi
 
 if [[ -z "$ENVIRONMENT" ]]; then

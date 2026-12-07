@@ -119,19 +119,23 @@ parse_script_args() {
   shift
   AUTO_APPROVE=false
   ENVIRONMENT=""
+  local saw_env=false
   while (( $# > 0 )); do
     case "$1" in
       --yes)
         if [[ "$allow_yes" != true ]]; then echo "❌ Unknown argument '$1'." >&2; return 1; fi
         AUTO_APPROVE=true ;;
-      --env=*) ENVIRONMENT="${1#--env=}" ;;
+      --env=*) ENVIRONMENT="${1#--env=}"; saw_env=true ;;
       --env)
         if (( $# < 2 )); then echo "❌ --env needs a name, e.g. --env qa." >&2; return 1; fi
         ENVIRONMENT="$2"
+        saw_env=true
         shift ;;
       *) echo "❌ Unknown argument '$1' (expected $([[ "$allow_yes" == true ]] && echo "[--yes] ")[--env <name>])." >&2; return 1 ;;
     esac
     shift
   done
+  # An empty name (--env "" or --env=, e.g. from an unset variable) must not fall back to the whole-system path
+  if [[ "$saw_env" == true && -z "$ENVIRONMENT" ]]; then echo "❌ --env needs a non-empty name, e.g. --env qa." >&2; return 1; fi
   return 0
 }

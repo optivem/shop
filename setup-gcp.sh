@@ -212,14 +212,24 @@ if [[ -z "$ENVIRONMENT" ]]; then
   gh variable set GCP_SERVICE_ACCOUNT --body "$SA_EMAIL"
 else
   # The environment's own project: variables go on each GitHub Environment of the stage (created when missing)
+  GH_ENVS=$(github_environments_for "$ENVIRONMENT" "${SELECTED_FLAVORS[@]}")   # a failure stops here (set -e)
   while IFS= read -r gh_env; do
-    gh api -X PUT "repos/$REPO/environments/$gh_env" > /dev/null
+    # Create only a missing environment: a PUT without a body would reset an existing one's protection rules
+    if ! env_err=$(gh api "repos/$REPO/environments/$gh_env" 2>&1 > /dev/null); then
+      if [[ "$env_err" == *"HTTP 404"* ]]; then
+        gh api -X PUT "repos/$REPO/environments/$gh_env" > /dev/null
+        echo "  ✅ Created GitHub Environment $gh_env"
+      else
+        echo "❌ Could not read GitHub Environment $gh_env: $env_err"
+        exit 1
+      fi
+    fi
     gh variable set GCP_PROJECT_ID --env "$gh_env" --body "$PROJECT_ID"
     gh variable set GCP_REGION --env "$gh_env" --body "$REGION"
     gh variable set GCP_WORKLOAD_IDENTITY_PROVIDER --env "$gh_env" --body "$WIF_PROVIDER"
     gh variable set GCP_SERVICE_ACCOUNT --env "$gh_env" --body "$SA_EMAIL"
     echo "  ✅ GitHub Environment $gh_env: GCP_PROJECT_ID, GCP_REGION, GCP_WORKLOAD_IDENTITY_PROVIDER, GCP_SERVICE_ACCOUNT"
-  done < <(github_environments_for "$ENVIRONMENT" "${SELECTED_FLAVORS[@]}")
+  done <<< "$GH_ENVS"
 fi
 gh variable set SYSTEM_NAME --body "$SYSTEM"
 
