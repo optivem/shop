@@ -83,6 +83,12 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 5
+    # A Keycloak minor or major upgrade is its own unit of work (back up the DB, quiet window,
+    # keep it warm, check the /health/ready startup probe on a cold start), never a grouped bump
+    # (optivem/shop#261). Patch bumps still come through the group.
+    ignore:
+      - dependency-name: "quay.io/keycloak/keycloak"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
     groups:
       docker-minor-patch:
         patterns: ["*"]
