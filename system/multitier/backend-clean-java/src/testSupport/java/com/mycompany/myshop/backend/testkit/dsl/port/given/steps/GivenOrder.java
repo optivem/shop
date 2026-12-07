@@ -9,7 +9,7 @@ public interface GivenOrder extends GivenStep {
 
     GivenOrder withSku(String sku);
 
-    GivenOrder withQuantity(int quantity);
+    GivenOrder withQuantity(String quantity);
 
     GivenOrder withCountry(String country);
 

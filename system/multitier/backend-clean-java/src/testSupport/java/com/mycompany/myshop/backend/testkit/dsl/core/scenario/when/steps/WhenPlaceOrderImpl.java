@@ -13,11 +13,9 @@ public class WhenPlaceOrderImpl extends BaseWhenStep<PlaceOrderResponse, PlaceOr
         implements WhenPlaceOrder {
 
     private String sku = ScenarioDefaults.DEFAULT_SKU;
-    private int quantity = ScenarioDefaults.DEFAULT_QUANTITY;
     private String country = ScenarioDefaults.DEFAULT_COUNTRY;
     private String couponCode = ScenarioDefaults.EMPTY;
-    private String rawQuantity;
-    private boolean quantityIsRaw;
+    private String quantity = ScenarioDefaults.DEFAULT_QUANTITY;
 
     public WhenPlaceOrderImpl(UseCaseDsl app, ScenarioDslImpl scenario) {
         super(app, scenario);
@@ -30,16 +28,8 @@ public class WhenPlaceOrderImpl extends BaseWhenStep<PlaceOrderResponse, PlaceOr
     }
 
     @Override
-    public WhenPlaceOrderImpl withQuantity(int quantity) {
-        this.quantity = quantity;
-        this.quantityIsRaw = false;
-        return this;
-    }
-
-    @Override
     public WhenPlaceOrderImpl withQuantity(String quantity) {
-        this.rawQuantity = quantity;
-        this.quantityIsRaw = true;
+        this.quantity = quantity;
         return this;
     }
 
@@ -67,7 +57,7 @@ public class WhenPlaceOrderImpl extends BaseWhenStep<PlaceOrderResponse, PlaceOr
             .country(country)
             .couponCode(couponCode);
 
-        var result = (quantityIsRaw ? placeOrder.rawQuantity(rawQuantity) : placeOrder.quantity(quantity))
+        var result = placeOrder.rawQuantity(quantity)
             .execute();
 
         // The SUT generates the order number, so it can only be read back off an accepted response.

@@ -52,8 +52,8 @@ public class GivenCouponImpl extends BaseGivenStep implements GivenCoupon {
     }
 
     @Override
-    public GivenCouponImpl withUsageLimit(int usageLimit) {
-        this.usageLimit = usageLimit;
+    public GivenCouponImpl withUsageLimit(String usageLimit) {
+        this.usageLimit = Integer.valueOf(usageLimit);
         return this;
     }
 

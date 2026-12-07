@@ -11,5 +11,5 @@ public interface WhenPublishCoupon extends WhenStep {
 
     WhenPublishCoupon withValidTo(String validTo);
 
-    WhenPublishCoupon withUsageLimit(int usageLimit);
+    WhenPublishCoupon withUsageLimit(String usageLimit);
 }

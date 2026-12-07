@@ -174,7 +174,7 @@ class TransactionalOutboxComponentTest extends BaseComponentTest {
             .and().country().withCode("US").withTaxRate("0.10")
             .when().placeOrder()
                 .withSku(SKU)
-                .withQuantity(2)
+                .withQuantity("2")
                 .withCountry("US")
             .then().shouldSucceed();
         // One scenario per instance: start a fresh one for the next order in the same test.

@@ -15,7 +15,7 @@ public class WhenPublishCouponImpl extends BaseWhenStep<Void, VoidVerification>
     private String discountRate = ScenarioDefaults.DEFAULT_DISCOUNT_RATE;
     private String validFrom = ScenarioDefaults.EMPTY;
     private String validTo = ScenarioDefaults.EMPTY;
-    private Integer usageLimit = ScenarioDefaults.DEFAULT_USAGE_LIMIT;
+    private Integer usageLimit = Integer.valueOf(ScenarioDefaults.DEFAULT_USAGE_LIMIT);
 
     public WhenPublishCouponImpl(UseCaseDsl app, ScenarioDslImpl scenario) {
         super(app, scenario);
@@ -46,8 +46,8 @@ public class WhenPublishCouponImpl extends BaseWhenStep<Void, VoidVerification>
     }
 
     @Override
-    public WhenPublishCouponImpl withUsageLimit(int usageLimit) {
-        this.usageLimit = usageLimit;
+    public WhenPublishCouponImpl withUsageLimit(String usageLimit) {
+        this.usageLimit = usageLimit == null ? null : Integer.valueOf(usageLimit);
         return this;
     }
 

@@ -11,5 +11,5 @@ public interface GivenCoupon extends GivenStep {
 
     GivenCoupon withValidTo(String validTo);
 
-    GivenCoupon withUsageLimit(int usageLimit);
+    GivenCoupon withUsageLimit(String usageLimit);
 }

@@ -11,7 +11,7 @@ import org.testcontainers.utility.DockerImageName;
  * <p>One container serves all three externals — the simulator exposes ERP, tax and clock as path
  * prefixes off a single port — so it is started once for the whole {@code contractTest} run rather
  * than once per external. Follows the module's singleton-container convention (see
- * {@code BaseComponentTest}): started in a static initializer and never explicitly stopped, leaving
+ * {@code BaseComponentTest}): started on first use and never explicitly stopped, leaving
  * teardown to Testcontainers' reaper.
  *
  * <p>The random mapped port is the point: nothing binds the fixed {@code 9111} the compose stacks
@@ -36,7 +36,13 @@ public final class ExternalSystemReal {
     private static final DockerImageName IMAGE =
         DockerImageName.parse("myshop/external-system-simulators:contract-test");
 
-    private static final String ROOT_URL = resolveRootUrl();
+    /**
+     * Resolved on first use, not in a static initializer: a failure to start the simulator then
+     * surfaces as the {@link IllegalStateException} below, naming {@code EXTERNAL_SIMULATOR_BASE_URL},
+     * instead of an {@code ExceptionInInitializerError} followed by an opaque
+     * {@code NoClassDefFoundError} in every later test.
+     */
+    private static String rootUrl;
 
     private ExternalSystemReal() {
     }
@@ -46,8 +52,11 @@ public final class ExternalSystemReal {
      * {@code baseUrl("/tax")}, {@code baseUrl("/clock")}. The returned value is what the production
      * gateway's URL property gets set to, so the gateway appends its own {@code /api/...} path.
      */
-    public static String baseUrl(String systemPath) {
-        return ROOT_URL + systemPath;
+    public static synchronized String baseUrl(String systemPath) {
+        if (rootUrl == null) {
+            rootUrl = resolveRootUrl();
+        }
+        return rootUrl + systemPath;
     }
 
     private static String resolveRootUrl() {

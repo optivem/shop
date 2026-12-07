@@ -5,12 +5,10 @@ import com.mycompany.myshop.backend.testkit.dsl.port.when.steps.base.WhenStep;
 public interface WhenPlaceOrder extends WhenStep {
     WhenPlaceOrder withSku(String sku);
 
-    WhenPlaceOrder withQuantity(int quantity);
-
     /**
-     * A quantity that is not an integer — {@code "3.5"}, {@code "lala"}, {@code ""}, or {@code null}.
-     * {@code withQuantity(null)} binds here (the {@code int} overload cannot take null), which is what
-     * lets a rejection scenario read the same as it does in the system test.
+     * The quantity as text, the way the system test passes it — {@code "5"}, but also a value that is
+     * not an integer: {@code "3.5"}, {@code "lala"}, {@code ""}, or {@code null}. That lets a rejection
+     * scenario read the same as it does in the system test.
      */
     WhenPlaceOrder withQuantity(String quantity);
 

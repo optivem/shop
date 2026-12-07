@@ -46,8 +46,8 @@ public class GivenOrderImpl extends BaseGivenStep implements GivenOrder {
     }
 
     @Override
-    public GivenOrderImpl withQuantity(int quantity) {
-        this.quantity = quantity;
+    public GivenOrderImpl withQuantity(String quantity) {
+        this.quantity = Integer.parseInt(quantity);
         return this;
     }
 

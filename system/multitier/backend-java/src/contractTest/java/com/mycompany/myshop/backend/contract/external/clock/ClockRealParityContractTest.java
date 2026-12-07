@@ -19,10 +19,10 @@ import com.mycompany.myshop.backend.core.services.external.ClockGateway;
  */
 class ClockRealParityContractTest extends BaseClockTimeParityContractTest {
 
-    private static final String BASE_URL = ExternalSystemReal.baseUrl("/clock");
+    private final String baseUrl = ExternalSystemReal.baseUrl("/clock");
 
     private final ClockGateway clockGateway =
-            new ClockGateway(ExternalSystemMode.STUB.propertyValue(), BASE_URL);
+            new ClockGateway(ExternalSystemMode.STUB.propertyValue(), baseUrl);
 
     @Override
     protected ClockGateway clockGateway() {

@@ -16,11 +16,11 @@ import com.mycompany.myshop.backend.testkit.driver.adapter.external.tax.client.T
  */
 class TaxRealParityContractTest extends BaseTaxCountryParityContractTest {
 
-    private static final String BASE_URL = ExternalSystemReal.baseUrl("/tax");
+    private final String baseUrl = ExternalSystemReal.baseUrl("/tax");
 
-    private final TaxRealClient client = new TaxRealClient(BASE_URL);
+    private final TaxRealClient client = new TaxRealClient(baseUrl);
 
-    private final TaxGateway taxGateway = new TaxGateway(BASE_URL);
+    private final TaxGateway taxGateway = new TaxGateway(baseUrl);
 
     @Override
     protected void arrangeCountry(String code, String taxRate) {

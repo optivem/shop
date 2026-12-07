@@ -23,11 +23,11 @@ import com.mycompany.myshop.backend.testkit.dsl.core.usecase.external.erp.ErpDsl
  */
 class ErpRealParityContractTest extends BaseErpProductParityContractTest {
 
-    private static final String BASE_URL = ExternalSystemReal.baseUrl("/erp");
+    private final String baseUrl = ExternalSystemReal.baseUrl("/erp");
 
-    private final ErpDsl erp = new ErpDsl(new ErpRealDriver(BASE_URL));
+    private final ErpDsl erp = new ErpDsl(new ErpRealDriver(baseUrl));
 
-    private final ErpGateway erpGateway = new ErpGateway(BASE_URL);
+    private final ErpGateway erpGateway = new ErpGateway(baseUrl);
 
     @Override
     protected void arrangeProduct(String sku, String price) {

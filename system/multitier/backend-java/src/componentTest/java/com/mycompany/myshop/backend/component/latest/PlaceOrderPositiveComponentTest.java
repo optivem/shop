@@ -25,7 +25,7 @@ class PlaceOrderPositiveComponentTest extends BaseComponentTest {
             .and().country().withCode("US").withTaxRate("0.10")
             .when().placeOrder()
                 .withSku("BOOK-123")
-                .withQuantity(5)
+                .withQuantity("5")
                 .withCountry("US")
             .then().shouldSucceed();
     }
@@ -42,7 +42,7 @@ class PlaceOrderPositiveComponentTest extends BaseComponentTest {
     void shouldCalculateBasePriceAsProductOfUnitPriceAndQuantity() {
         scenario.given()
                 .product().withUnitPrice("20.00")
-            .when().placeOrder().withQuantity(5)
+            .when().placeOrder().withQuantity("5")
             .then().shouldSucceed()
             .and().order()
                 .hasBasePrice("100.00");
@@ -55,7 +55,7 @@ class PlaceOrderPositiveComponentTest extends BaseComponentTest {
         "15.50, 4,  62.00",
         "99.99, 1,  99.99",
     })
-    void shouldPlaceOrderWithCorrectBasePrice(String unitPrice, int quantity, String basePrice) {
+    void shouldPlaceOrderWithCorrectBasePrice(String unitPrice, String quantity, String basePrice) {
         scenario.given()
                 .product().withUnitPrice(unitPrice)
             .when().placeOrder().withQuantity(quantity)
@@ -98,7 +98,7 @@ class PlaceOrderPositiveComponentTest extends BaseComponentTest {
         scenario.given()
                 .coupon().withDiscountRate("0.15")
             .and().product().withUnitPrice("20.00")
-            .when().placeOrder().withCouponCode().withQuantity(5)
+            .when().placeOrder().withCouponCode().withQuantity("5")
             .then().shouldSucceed()
             .and().order()
                 .hasAppliedCoupon()
@@ -112,7 +112,7 @@ class PlaceOrderPositiveComponentTest extends BaseComponentTest {
     void subtotalPriceShouldBeSameAsBasePriceWhenThereIsNoCoupon() {
         scenario.given()
                 .product().withUnitPrice("20.00")
-            .when().placeOrder().withQuantity(5)
+            .when().placeOrder().withQuantity("5")
             .then().shouldSucceed()
             .and().order()
                 .hasBasePrice("100.00")
@@ -144,7 +144,7 @@ class PlaceOrderPositiveComponentTest extends BaseComponentTest {
         scenario.given()
                 .country().withCode(country).withTaxRate(taxRate)
             .and().product().withUnitPrice(subtotalPrice)
-            .when().placeOrder().withCountry(country).withQuantity(1)
+            .when().placeOrder().withCountry(country).withQuantity("1")
             .then().shouldSucceed()
             .and().order()
                 .hasTaxRate(taxRate)
@@ -209,7 +209,7 @@ class PlaceOrderPositiveComponentTest extends BaseComponentTest {
                 .product().withUnitPrice("10.00")
             .and().promotion().withActive(true).withDiscount("0.9")
             .and().country().withTaxRate("0.10")
-            .when().placeOrder().withQuantity(2)
+            .when().placeOrder().withQuantity("2")
             .then().shouldSucceed()
             .and().order()
                 .hasSubtotalPrice("18.00")   // 20.00 x 0.9

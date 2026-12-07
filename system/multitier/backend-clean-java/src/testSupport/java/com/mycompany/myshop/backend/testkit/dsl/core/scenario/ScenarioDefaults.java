@@ -9,7 +9,7 @@ public final class ScenarioDefaults {
     public static final String DEFAULT_UNIT_PRICE = "20.00";
 
     // Order
-    public static final int DEFAULT_QUANTITY = 1;
+    public static final String DEFAULT_QUANTITY = "1";
     public static final String DEFAULT_COUNTRY = "US";
 
     public static final String DEFAULT_ORDER_NUMBER = "DEFAULT-ORDER";
@@ -26,7 +26,7 @@ public final class ScenarioDefaults {
     // Coupon
     public static final String DEFAULT_COUPON_CODE = "DEFAULT-COUPON";
     public static final String DEFAULT_DISCOUNT_RATE = "0.10";
-    public static final int DEFAULT_USAGE_LIMIT = 1000;
+    public static final String DEFAULT_USAGE_LIMIT = "1000";
 
     // Clock
     public static final String DEFAULT_TIME = "2025-12-24T10:00:00Z";

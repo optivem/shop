@@ -46,7 +46,7 @@ class PlaceOrderNegativeComponentTest extends BaseComponentTest {
     @Test
     void shouldRejectOrderWithNegativeQuantity() {
         scenario.when().placeOrder()
-                .withQuantity(-10)
+                .withQuantity("-10")
             .then().shouldFail()
                 .errorMessage(VALIDATION_FAILED)
                 .fieldErrorMessage("quantity", "Quantity must be positive");
@@ -55,7 +55,7 @@ class PlaceOrderNegativeComponentTest extends BaseComponentTest {
     @Test
     void shouldRejectOrderWithZeroQuantity() {
         scenario.when().placeOrder()
-                .withQuantity(0)
+                .withQuantity("0")
             .then().shouldFail()
                 .errorMessage(VALIDATION_FAILED)
                 .fieldErrorMessage("quantity", "Quantity must be positive");
@@ -150,7 +150,7 @@ class PlaceOrderNegativeComponentTest extends BaseComponentTest {
     @Test
     void cannotPlaceOrderWithCouponThatHasExceededUsageLimit() {
         scenario.given()
-                .coupon().withCouponCode("LIMITED2024").withUsageLimit(2)
+                .coupon().withCouponCode("LIMITED2024").withUsageLimit("2")
             .and().order().withCouponCode("LIMITED2024")
             .and().order().withCouponCode("LIMITED2024")
             .when().placeOrder().withCouponCode("LIMITED2024")
