@@ -1,0 +1,27 @@
+# Component tests of the test kit itself: its unit and architecture suites need no
+# running system, so they run in the commit stage (monolith-java-commit-stage.yml).
+# Discovered by gh-optivem through system-test.path in the gh-optivem-*.yaml configs.
+setupCommands:
+  - name: Pre-warm Gradle
+    command: .\gradlew.bat --version
+compileCommands:
+  - name: Compile test kit + tests
+    command: .\gradlew.bat compileJava compileTestJava
+testFilter: --tests '*.<test>'
+suites:
+  - id: unit
+    name: Unit (test kit)
+    command: .\gradlew.bat test --warning-mode none -DincludeTags=unit -PtestResultsDir=test-results/unit
+    path: .
+    testReportPath: build/reports/tests/test/index.html
+    testCountPath: build/test-results/unit
+    sampleTest: platformErrorPageIsRetried
+  - id: architecture
+    name: Architecture (test kit)
+    command: .\gradlew.bat test --warning-mode none -DincludeTags=architecture -PtestResultsDir=test-results/architecture
+    path: .
+    testReportPath: build/reports/tests/test/index.html
+    testCountPath: build/test-results/architecture
+    sampleTest: verificationMethodsAreFluentOrVoid
+suiteGroups:
+  all: [unit, architecture]

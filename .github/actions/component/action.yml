@@ -31,7 +31,8 @@ runs:
         set -euo pipefail
         case "$PROJECT" in
           system/monolith/java|system/monolith/dotnet|system/monolith/typescript)
-            args=()
+            # The test kit (system-test) is a second component; its suites run in their own step.
+            args=(--component monolith)
             suites=(integration component provider-verification) ;;
           system/multitier/backend-dotnet|system/multitier/backend-typescript)
             args=(--component backend)

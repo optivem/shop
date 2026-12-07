@@ -1,0 +1,29 @@
+# Component tests of the test kit itself: its unit and architecture suites need no
+# running system, so they run in the commit stage (monolith-typescript-commit-stage.yml).
+# Discovered by gh-optivem through system-test.path in the gh-optivem-*.yaml configs.
+setupCommands:
+  - name: Install Dependencies
+    command: npm ci
+compileCommands:
+  - name: Typecheck test kit + tests
+    command: npm run typecheck
+testFilter: -t '<test>'
+suites:
+  - id: unit
+    name: Unit (test kit)
+    command: npx playwright test --project=unit-test
+    env:
+      PLAYWRIGHT_JUNIT_OUTPUT_NAME: unit.xml
+    path: .
+    testReportPath: playwright-report/index.html
+    sampleTest: platform error page is retried
+  - id: architecture
+    name: Architecture (test kit)
+    command: npx playwright test --project=architecture-test
+    env:
+      PLAYWRIGHT_JUNIT_OUTPUT_NAME: architecture.xml
+    path: .
+    testReportPath: playwright-report/index.html
+    sampleTest: A2 - verification public methods are fluent or void
+suiteGroups:
+  all: [unit, architecture]

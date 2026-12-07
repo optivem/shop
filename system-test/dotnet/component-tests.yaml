@@ -1,0 +1,27 @@
+# Component tests of the test kit itself: its unit and architecture suites need no
+# running system, so they run in the commit stage (monolith-dotnet-commit-stage.yml).
+# Discovered by gh-optivem through system-test.path in the gh-optivem-*.yaml configs.
+setupCommands:
+  - name: Restore Dependencies
+    command: dotnet restore
+compileCommands:
+  - name: Compile test kit + tests
+    command: dotnet build
+testFilter: --filter DisplayName~<test>
+suites:
+  - id: unit
+    name: Unit (test kit)
+    command: dotnet test --filter 'FullyQualifiedName~.Latest.UnitTests' --logger 'trx;LogFileName=unit.trx' --logger 'junit;LogFilePath=TestResults/junit/unit.xml' --logger 'html;LogFileName=testResults.html' --logger 'console;verbosity=detailed'
+    path: SystemTests
+    testReportPath: SystemTests/TestResults/testResults.html
+    testCountPath: TestResults/unit.trx
+    sampleTest: PlatformErrorPageIsRetried
+  - id: architecture
+    name: Architecture (test kit)
+    command: dotnet test --filter 'FullyQualifiedName~.Latest.ArchitectureTests' --logger 'trx;LogFileName=architecture.trx' --logger 'junit;LogFilePath=TestResults/junit/architecture.xml' --logger 'html;LogFileName=testResults.html' --logger 'console;verbosity=detailed'
+    path: SystemTests
+    testReportPath: SystemTests/TestResults/testResults.html
+    testCountPath: TestResults/architecture.trx
+    sampleTest: VerificationMethodsAreFluentOrVoid
+suiteGroups:
+  all: [unit, architecture]

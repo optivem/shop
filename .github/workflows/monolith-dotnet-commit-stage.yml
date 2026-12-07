@@ -5,6 +5,7 @@ on:
     branches: [ "main" ]
     paths:
         - 'system/monolith/dotnet/**'
+        - 'system-test/dotnet/**'
         - '!system/monolith/dotnet/VERSION'
         - '.github/workflows/monolith-dotnet-commit-stage.yml'
         - '.github/actions/compile/**'
@@ -16,6 +17,7 @@ on:
     branches: [ "main" ]
     paths:
         - 'system/monolith/dotnet/**'
+        - 'system-test/dotnet/**'
         - '!system/monolith/dotnet/VERSION'
         - '.github/workflows/monolith-dotnet-commit-stage.yml'
         - '.github/actions/compile/**'
@@ -125,6 +127,12 @@ jobs:
         uses: ./.github/actions/component
         with:
           project: system/monolith/dotnet
+
+      # The test kit's own unit and architecture suites (system-test/dotnet/component-tests.yaml,
+      # the `system-test` component) need no running system, so they gate the commit stage too.
+      - name: Run Test Kit Suites (unit, architecture)
+        shell: bash
+        run: gh optivem component-test run --component system-test --suite unit,architecture
 
       # === Run Linter ===
       - name: Run Linter

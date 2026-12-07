@@ -5,6 +5,7 @@ on:
     branches: [ "main" ]
     paths:
         - 'system/monolith/typescript/**'
+        - 'system-test/typescript/**'
         - '!system/monolith/typescript/VERSION'
         - '.github/workflows/monolith-typescript-commit-stage.yml'
         - '.github/actions/compile/**'
@@ -16,6 +17,7 @@ on:
     branches: [ "main" ]
     paths:
         - 'system/monolith/typescript/**'
+        - 'system-test/typescript/**'
         - '!system/monolith/typescript/VERSION'
         - '.github/workflows/monolith-typescript-commit-stage.yml'
         - '.github/actions/compile/**'
@@ -129,6 +131,12 @@ jobs:
         uses: ./.github/actions/component
         with:
           project: system/monolith/typescript
+
+      # The test kit's own unit and architecture suites (system-test/typescript/component-tests.yaml,
+      # the `system-test` component) need no running system, so they gate the commit stage too.
+      - name: Run Test Kit Suites (unit, architecture)
+        shell: bash
+        run: gh optivem component-test run --component system-test --suite unit,architecture
 
       # === Run Linter ===
       - name: Run Linter
