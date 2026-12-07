@@ -317,6 +317,9 @@ runs:
           | jq -c --argjson wanted "$wanted" '[.[] | select(.name as $n | $wanted | index($n))]')"
         [[ "$(jq -c '[.[].name] | sort' <<< "$roles")" == "$wanted" ]] \
           || { echo "::error::realm-management in ${realm} lacks one of ${wanted}: found $(jq -c '[.[].name]' <<< "$roles")"; exit 1; }
+        # fullScopeAllowed is false (system-test-admin-client.json), so the token only carries the roles
+        # scoped to the client: scope-map exactly these three realm-management roles. POST is idempotent.
+        curl -fsS "${auth[@]}" -X POST "${api}/${id}/scope-mappings/clients/${rm_id}" -d "$roles" > /dev/null
         mappings="${admin}/users/${sa}/role-mappings/clients/${rm_id}"
         curl -fsS "${auth[@]}" -X POST "$mappings" -d "$roles" > /dev/null
         # Least privilege: drop any other realm-management role (e.g. one added by hand).

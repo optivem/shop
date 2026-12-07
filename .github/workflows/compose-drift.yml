@@ -13,11 +13,17 @@ on:
     paths:
       - 'docker/**/docker-compose.*.yml'
       - '.github/workflows/compose-drift.yml'
+      - 'system/db/Dockerfile'
+      - 'docker/keycloak/Dockerfile'
+      - 'external-systems/stubs/Dockerfile'
   push:
     branches: [main]
     paths:
       - 'docker/**/docker-compose.*.yml'
       - '.github/workflows/compose-drift.yml'
+      - 'system/db/Dockerfile'
+      - 'docker/keycloak/Dockerfile'
+      - 'external-systems/stubs/Dockerfile'
 
 permissions:
   contents: read
@@ -112,3 +118,47 @@ jobs:
             exit 1
           fi
           echo "All ${#COMPOSE_FILES[@]} compose files share an identical otel-lgtm block."
+
+  image-tags-match-dockerfiles:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Assert flyway, keycloak and wiremock compose tags equal the Dockerfile FROM tags
+        run: |
+          set -euo pipefail
+          # Dependabot bumps the Dockerfile FROM lines (the compose files are not covered), so
+          # a compose image that lags its Dockerfile means the stack under test is not the
+          # image that ships. Compare `repo:tag` (the Dockerfile's @sha256 digest is dropped).
+          check() {
+            local image_repo="$1" dockerfile="$2"
+            local want
+            want=$(grep -m1 -E "^FROM ${image_repo}:" "$dockerfile" | awk '{print $2}' | sed 's/@sha256:.*//')
+            if [ -z "$want" ]; then
+              echo "::error file=$dockerfile::No 'FROM ${image_repo}:<tag>' line found in $dockerfile."
+              return 1
+            fi
+            local status=0 found=0 f img
+            while IFS= read -r f; do
+              while IFS= read -r img; do
+                [ -n "$img" ] || continue
+                found=$((found + 1))
+                if [ "$img" != "$want" ]; then
+                  echo "::error file=$f::${img} does not match ${want} from ${dockerfile}."
+                  status=1
+                fi
+              done < <(yq '.services[].image | select(. == "'"${image_repo}"':*")' "$f")
+            done < <(find docker -type f -name 'docker-compose.*.yml' | sort)
+            if [ "$found" -eq 0 ]; then
+              echo "::error::No compose service uses ${image_repo}; the check would pass vacuously."
+              return 1
+            fi
+            echo "${image_repo}: ${found} compose references checked against ${want}."
+            return $status
+          }
+          rc=0
+          check flyway/flyway system/db/Dockerfile || rc=1
+          check quay.io/keycloak/keycloak docker/keycloak/Dockerfile || rc=1
+          check wiremock/wiremock external-systems/stubs/Dockerfile || rc=1
+          exit $rc

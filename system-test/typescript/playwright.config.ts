@@ -1,5 +1,12 @@
 import { defineConfig, devices } from '@playwright/test';
 
+// Legacy suites (tests/legacy) write to junit-results/legacy/, so junit-results/ holds only
+// the latest suites' results, which the spec gate (spec-typescript.yaml) reads with
+// junit-results/*.xml (non-recursive). Legacy suites set no per-suite file name.
+const junitDir = process.argv.some((arg) => arg.split('\\').join('/').includes('tests/legacy'))
+  ? 'junit-results/legacy'
+  : 'junit-results';
+
 export default defineConfig({
   timeout: 60000,
   forbidOnly: !!process.env.CI,
@@ -14,7 +21,7 @@ export default defineConfig({
     ['./channel-list-reporter.ts'],
     ['html', { open: 'never' }],
     ['json'],
-    ['junit', { outputDir: 'junit-results', fileName: 'results.xml' }],
+    ['junit', { outputDir: junitDir, fileName: 'results.xml' }],
   ],
   use: {
     trace: 'on-first-retry',
