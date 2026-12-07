@@ -14,7 +14,7 @@ export interface TestConfig {
     backendApiUrl: string;
   };
   /**
-   * Keycloak base URL, optional at load time (legacy suites run without it); the latest
+   * Keycloak base URL, optional at load time; the latest
    * acceptance suites fail fast when it is unset.
    */
   keycloakUrl?: string;

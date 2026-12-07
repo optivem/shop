@@ -1,0 +1,23 @@
+{
+  "myShop": {
+    "frontendUrl": "http://localhost:3312",
+    "backendApiUrl": "http://localhost:8312"
+  },
+  "externalSystems": {
+    "erp": {
+      "url": "http://localhost:9312/erp"
+    },
+    "clock": {
+      "url": "http://localhost:9312/clock"
+    },
+    "tax": {
+      "url": "http://localhost:9312/tax"
+    },
+    "payment": {
+      "url": "http://localhost:9312/payment"
+    },
+    "carrier": {
+      "url": "http://localhost:9312/carrier"
+    }
+  }
+}

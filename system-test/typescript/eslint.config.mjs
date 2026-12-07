@@ -15,7 +15,6 @@ import tseslint from 'typescript-eslint';
 //   fixtures, test-setup  -> any kit layer: the composition root that wires a scenario per test
 //   tests/latest/**       -> anything but the drivers: tests talk to the DSL; only the unit tests
 //                            (tests/latest/unit, like the .NET UnitTests) test driver code directly
-//   tests/legacy/**       -> any kit layer: the early course modules use clients and drivers directly
 // No kit file imports tests/** or config/** (except test-setup, which loads the configuration).
 // Each layer name is a unique directory name in the kit, so a relative specifier that passes
 // through it targets that layer.

@@ -1,0 +1,48 @@
+{
+  "name": "@my-company/my-shop-system-test-legacy",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "MyShop - System Tests (legacy suites)",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint . --max-warnings 0",
+    "lint:fix": "eslint . --fix",
+    "test": "npm run test:parallel && npm run test:isolated",
+    "test:parallel": "playwright test --grep-invert @isolated",
+    "test:isolated": "playwright test --workers=1 --grep @isolated",
+    "test:acceptance": "npm run test:acceptance:parallel && npm run test:acceptance:isolated",
+    "test:acceptance:parallel": "playwright test --project=acceptance-test --grep-invert @isolated",
+    "test:acceptance:isolated": "playwright test --project=acceptance-test --workers=1 --grep @isolated",
+    "test:smoke": "playwright test --project=smoke-test",
+    "test:e2e": "playwright test --project=e2e-test",
+    "test:external-contract": "playwright test --project=external-system-contract-test --workers=1",
+    "test:ui": "playwright test --ui",
+    "test:headed": "playwright test --headed"
+  },
+  "keywords": [
+    "atdd",
+    "testing",
+    "e2e",
+    "my-company"
+  ],
+  "author": "Optivem",
+  "license": "MIT-0",
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.0",
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.65.1",
+    "@types/node": "26.6.6",
+    "eslint": "10.15.0",
+    "eslint-plugin-playwright": "2.12.2",
+    "globals": "17.14.0",
+    "ts-morph": "28.0.0",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.73.0"
+  },
+  "dependencies": {
+    "@optivem/optivem-testing": "1.1.9"
+  }
+}
