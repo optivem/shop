@@ -2,19 +2,19 @@
 set -euo pipefail
 
 # Maps the permanent environments of the reference variant (multitier-typescript) to custom domains:
-# acceptance (stub), E2E (real), QA and production. Also maps the one Keycloak every variant and
-# stage shares (KEYCLOAK_DOMAIN). Sets the repo variables the acceptance, QA and production stages
+# acceptance (stub), E2E (real), QA and production. With sign-in, also maps the one Keycloak every
+# variant and stage shares (KEYCLOAK_DOMAIN; leave it unset for a system without Keycloak). Sets the repo variables the acceptance, QA and production stages
 # read. Only the frontend is mapped; the backend stays on run.app (the frontend proxies /api to it).
 #
 # What a set variable does: the stage workflow passes it on, and the stage makes https://<domain> the
 # URL its UI tests (acceptance) or smoke tests (QA, production) use, adds it to the backend's
-# ALLOWED_ORIGINS and to the Keycloak shop-frontend client's redirect URIs and web origins, and waits
+# ALLOWED_ORIGINS and to the Keycloak frontend client's redirect URIs and web origins, and waits
 # for it to serve after the deploy. Unset, everything stays on run.app. To opt out, delete the
 # variable (gh variable delete QA_DOMAIN); the mappings can stay.
 #
-#   ACC_DOMAIN=shop-acc.optivem.com E2E_DOMAIN=shop-e2e.optivem.com \
-#   QA_DOMAIN=shop-qa.optivem.com PROD_DOMAIN=shop.optivem.com \
-#   KEYCLOAK_DOMAIN=shop-auth.optivem.com ./setup-custom-domains.sh
+#   ACC_DOMAIN=<system>-acc.example.com E2E_DOMAIN=<system>-e2e.example.com \
+#   QA_DOMAIN=<system>-qa.example.com PROD_DOMAIN=<system>.example.com \
+#   KEYCLOAK_DOMAIN=<system>-auth.example.com ./setup-custom-domains.sh
 #
 # setup-gcp.sh calls this when any of the five is set; it can also run on its own.
 # Any domain may be left unset to skip it. Idempotent: re-run it until all say "ready".
@@ -27,7 +27,7 @@ set -euo pipefail
 #   - the parent domain verified in Search Console for your gcloud account (gcloud domains list-user-verified)
 #   - a CNAME <domain> -> ghs.googlehosted.com
 #   - one cloud acceptance run of the reference variant (and a QA / production deploy for QA_DOMAIN /
-#     PROD_DOMAIN), so the services to map exist; any variant's acceptance run creates Keycloak
+#     PROD_DOMAIN), so the services to map exist; with sign-in, any variant's acceptance run creates Keycloak
 #
 # Setting KEYCLOAK_DOMAIN switches the token issuer of every realm on the next Keycloak deploy:
 # users log in again once, and a backend rejects tokens until it is redeployed. So redeploy the

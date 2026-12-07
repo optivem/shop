@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Delete EVERYTHING the current accounts can see, not just shop:
+# Delete EVERYTHING the current accounts can see, not just this repo's system:
 #   - every ACTIVE GCP project visible to the gcloud account (including the Terraform state project)
 #   - every Neon project in every Neon organization (and the personal account)
 # Dry run by default; with --execute it lists everything and asks for a typed confirmation before deleting.
@@ -72,7 +72,7 @@ if ! $EXECUTE; then
   exit 0
 fi
 
-echo "⚠️  This permanently deletes ALL of the above, including projects unrelated to shop"
+echo "⚠️  This permanently deletes ALL of the above, including projects unrelated to this repo"
 echo "    and the shared Terraform state project. Neon data cannot be recovered."
 read -rp "  Type 'delete everything' to confirm: " CONFIRM
 if [[ "$CONFIRM" != "delete everything" ]]; then
@@ -114,5 +114,5 @@ fi
 echo "========================================="
 echo ""
 echo "  Not touched: GitHub repo variables/secrets"
-echo "  (run ./teardown-gcp.sh first if you want those cleaned up for shop)."
+echo "  (run ./teardown-gcp.sh first if you want those cleaned up for this repo)."
 [[ ${#FAILED[@]} -eq 0 ]]

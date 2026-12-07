@@ -7,6 +7,8 @@ set -euo pipefail
 #   Keep it to 8 chars or fewer to deploy multitier-typescript to production (12 for multitier-dotnet): Cloud Run caps service names at 49.
 # Optional: BILLING_KILL_SWITCH_AMOUNT=<whole number, default 5> sets the monthly cost at which billing is unlinked (terraform/billing-kill-switch.tf);
 #   after the kill-switch has fired, re-run with a higher amount: the script raises the limit and links billing again before Terraform runs
+# Optional: KEYCLOAK=true|false: whether the system has sign-in (Keycloak). Default: detected, true when
+#   docker/keycloak/Dockerfile exists. false skips the Keycloak database, secrets and GitHub secret.
 # Optional: KC_ADMIN_PASSWORD=<password> sets the Keycloak admin password on first setup (default: generated)
 # Optional: FLAVORS="<architecture>-<language> ..." creates the Neon databases of only these flavors (space or comma
 #   separated; architecture monolith|multitier, language java|dotnet|typescript), e.g. FLAVORS=multitier-java.
@@ -30,6 +32,19 @@ for flavor in "${SELECTED_FLAVORS[@]}"; do
   esac
 done
 (( ${#SELECTED_FLAVORS[@]} > 0 )) || { echo "❌ FLAVORS names no flavor." >&2; exit 1; }
+
+# Sign-in (see KEYCLOAK above): detected from the Keycloak image's build context unless set
+if [[ -z "${KEYCLOAK:-}" ]]; then
+  if [[ -f "$(dirname "$0")/docker/keycloak/Dockerfile" ]]; then KEYCLOAK=true; else KEYCLOAK=false; fi
+fi
+case "$KEYCLOAK" in
+  true|false) ;;
+  *) echo "❌ KEYCLOAK must be true or false, not '$KEYCLOAK'." >&2; exit 1 ;;
+esac
+if [[ "$KEYCLOAK" == false && -n "${KEYCLOAK_DOMAIN:-}" ]]; then
+  echo "❌ KEYCLOAK_DOMAIN is set, but the system has no Keycloak (KEYCLOAK=false): unset KEYCLOAK_DOMAIN, or set KEYCLOAK=true." >&2
+  exit 1
+fi
 
 # Mirror everything (stdout and stderr, prompts included) to a log file, so a run can be followed
 # or reviewed later (newest: ls -t .tmp/logs/setup-gcp-*.log | head -1); .tmp/ is gitignored.
@@ -88,6 +103,7 @@ echo ""
 # Get GitHub repo
 REPO=$(gh repo view --json nameWithOwner -q '.nameWithOwner')
 echo "  📦 GitHub repo: $REPO"
+echo "  🔑 Keycloak (sign-in): $KEYCLOAK"
 echo ""
 
 # The state project comes first: the billing lookup below needs a project to run against
@@ -130,7 +146,7 @@ init_state_backend "$STATE_BUCKET" "$REPO"
 # Plan
 echo ""
 echo "Planning infrastructure..."
-terraform plan -var="github_repo=$REPO" -var="billing_account_id=$BILLING_ACCOUNT" -var="system_name=${SYSTEM_NAME:-}" \
+terraform plan -var="github_repo=$REPO" -var="billing_account_id=$BILLING_ACCOUNT" -var="system_name=${SYSTEM_NAME:-}" -var="keycloak=$KEYCLOAK" \
   -var="billing_kill_switch_amount=${BILLING_KILL_SWITCH_AMOUNT:-5}" -out=tfplan
 
 # Apply: additions go ahead; updates/deletes need confirmation (or --yes)
@@ -171,7 +187,7 @@ REGION=$(terraform output -raw region)
 WIF_PROVIDER=$(terraform output -raw workload_identity_provider)
 SA_EMAIL=$(terraform output -raw service_account_email)
 SYSTEM=$(terraform output -raw system_name)
-DB_PREFIX="${SYSTEM//-/_}"   # Postgres identifiers can't hold the hyphen: my-shop -> my_shop
+DB_PREFIX="${SYSTEM//-/_}"   # Postgres identifiers can't hold the hyphen: my-app -> my_app
 
 # The project exists now, so Application Default Credentials can use it as their quota project
 set_adc_quota_project "$PROJECT_ID"
@@ -191,7 +207,7 @@ echo "  ✅ GCP_WORKLOAD_IDENTITY_PROVIDER"
 echo "  ✅ GCP_SERVICE_ACCOUNT = $SA_EMAIL"
 echo "  ✅ SYSTEM_NAME = $SYSTEM"
 
-# Neon: one project named after the system, one database per stack + Keycloak, all owned by the default role.
+# Neon: one project named after the system, one database per stack (+ Keycloak's), all owned by the default role.
 # Runs on every setup, so a variant added later gets its databases even though the credentials already exist.
 # Sets NEON_PROJECT_ID
 ensure_neon() {
@@ -212,7 +228,8 @@ ensure_neon() {
   for flavor in "${SELECTED_FLAVORS[@]}"; do
     dbs+=("${DB_PREFIX}_${flavor//-/_}"_{real,stub,qa,production})
   done
-  for db in "${dbs[@]}" "${DB_PREFIX}_keycloak"; do
+  [[ "$KEYCLOAK" == true ]] && dbs+=("${DB_PREFIX}_keycloak")
+  for db in "${dbs[@]}"; do
     if grep -qx "$db" <<< "$existing"; then
       echo "  ✅ Database $db exists"
     else
@@ -225,10 +242,11 @@ ensure_neon() {
 # Sets db_json ({host, port, user, password}) for the direct (non-pooler) endpoint
 read_neon_credentials() {
   # Direct endpoint (Flyway and Keycloak need session features the pooler lacks); parse with node so
-  # percent-encoded password characters are decoded
+  # percent-encoded password characters are decoded. Host, user and password are the same for every
+  # database of the project, so any one of them serves.
   local conn
   conn=$(neon_cli connection-string --project-id "$NEON_PROJECT_ID" --role-name "$NEON_ROLE" \
-    --database-name "${DB_PREFIX}_keycloak" | grep -E '^postgres(ql)?://' | tail -1)
+    --database-name "${DB_PREFIX}_${SELECTED_FLAVORS[0]//-/_}_real" | grep -E '^postgres(ql)?://' | tail -1)
   if [[ -z "$conn" ]]; then
     echo "❌ Could not read the Neon connection string for project $NEON_PROJECT_ID."
     exit 1
@@ -255,7 +273,9 @@ else
   echo "  ✅ Stored $SYSTEM-db"
 fi
 
-if secret_has_version "$SYSTEM-keycloak-admin-password"; then
+if [[ "$KEYCLOAK" != true ]]; then
+  echo "  (skipped the Keycloak and production monolith sign-in secrets: KEYCLOAK=false)"
+elif secret_has_version "$SYSTEM-keycloak-admin-password"; then
   echo "  ✅ Keycloak admin password already stored"
 else
   # Nobody types this password (the pipeline reads it from Secret Manager), so generate it unless
@@ -270,8 +290,10 @@ else
 fi
 
 # Production monolith OIDC client secret: random, never typed or committed. deploy-keycloak sets it on the
-# shop-prod realm's shop-monolith client and the production monolith reads it via --set-secrets.
-if secret_has_version "$SYSTEM-monolith-client-secret"; then
+# production realm's monolith client (docker/keycloak) and the production monolith reads it via --set-secrets.
+if [[ "$KEYCLOAK" != true ]]; then
+  :
+elif secret_has_version "$SYSTEM-monolith-client-secret"; then
   echo "  ✅ Monolith production client secret already stored"
 else
   openssl rand -base64 32 | tr -d '\n' | gcloud secrets versions add "$SYSTEM-monolith-client-secret" --data-file=- --project="$PROJECT_ID" --quiet > /dev/null
@@ -280,7 +302,9 @@ fi
 
 # Production TypeScript monolith session secret: random, never typed or committed. It seals the session and
 # login cookies; the production monolith-typescript reads it via --set-secrets AUTH_SESSION_SECRET.
-if secret_has_version "$SYSTEM-monolith-session-secret"; then
+if [[ "$KEYCLOAK" != true ]]; then
+  :
+elif secret_has_version "$SYSTEM-monolith-session-secret"; then
   echo "  ✅ Monolith production session secret already stored"
 else
   openssl rand -base64 32 | tr -d '
@@ -300,7 +324,9 @@ MISSING_GH_SECRETS=()
 repo_secrets=$(gh secret list --json name --jq '.[].name')
 # Organization secrets shared with this repo satisfy the workflows too (best-effort: user repos have none)
 org_secrets=$(gh api "repos/$REPO/actions/organization-secrets" --paginate --jq '.secrets[].name' 2> /dev/null) || org_secrets=""
-for s in GHCR_TOKEN WORKFLOW_TOKEN KEYCLOAK_TEST_ADMIN_CLIENT_SECRET; do
+GH_SECRETS=(GHCR_TOKEN WORKFLOW_TOKEN)
+[[ "$KEYCLOAK" == true ]] && GH_SECRETS+=(KEYCLOAK_TEST_ADMIN_CLIENT_SECRET)
+for s in "${GH_SECRETS[@]}"; do
   if grep -qx "$s" <<< "$repo_secrets"; then
     echo "  ✅ GitHub secret $s exists"
   elif grep -qx "$s" <<< "$org_secrets"; then
@@ -327,7 +353,10 @@ if (( ${#MISSING_GH_SECRETS[@]} > 0 )); then
   for s in "${MISSING_GH_SECRETS[@]}"; do
     echo "    gh secret set $s"
   done
-  echo "    (GHCR_TOKEN: PAT with write:packages, which the cloud stages use to tag images and publish the shared shop-* images; WORKFLOW_TOKEN: PAT with repo + workflow; KEYCLOAK_TEST_ADMIN_CLIENT_SECRET: a random string, e.g. --body \"\$(openssl rand -base64 32)\", the secret of the acceptance realm's shop-system-test-admin service account, which the system tests create customers with)"
+  echo "    (GHCR_TOKEN: PAT with write:packages, which the cloud stages use to tag and publish images; WORKFLOW_TOKEN: PAT with repo + workflow)"
+  if [[ " ${MISSING_GH_SECRETS[*]} " == *" KEYCLOAK_TEST_ADMIN_CLIENT_SECRET "* ]]; then
+    echo "    (KEYCLOAK_TEST_ADMIN_CLIENT_SECRET: a random string, e.g. --body \"\$(openssl rand -base64 32)\", the secret of the acceptance realm's system-test admin service account (docker/keycloak), which the system tests create customers with)"
+  fi
   echo ""
 fi
 echo "  Next steps:"

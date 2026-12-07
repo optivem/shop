@@ -1,10 +1,10 @@
 # GCP Infrastructure with Terraform
 
-This directory contains the Terraform configuration and helper scripts that set up the GCP and Neon infrastructure for the shop project, including:
+This directory contains the Terraform configuration and helper scripts that set up the GCP and Neon infrastructure of the repo's system, including:
 
 - **GCP Project** with automatic naming
 - **Workload Identity Federation** for GitHub Actions authentication
-- **Secret Manager** for the database credentials, the Keycloak admin password and the production monolith's client and session secrets
+- **Secret Manager** for the database credentials and, with sign-in, the Keycloak admin password and the production monolith's client and session secrets
 - **IAM bindings** for GitHub Actions deployment
 - **Neon Postgres** project with one database per variant (created by `neonctl`, not Terraform)
 - **Billing kill-switch**: a budget, a Pub/Sub topic and a Cloud Function that unlinks billing at about $5 (see [Cost](#cost))
@@ -44,8 +44,16 @@ The script will:
 5. Point Application Default Credentials at the new project as their quota project (skipped without ADC)
 6. Configure GitHub repository variables
 7. Create the Neon project and the variant databases (a variant added later gets its databases on the next run)
-8. Store the Neon credentials and the Keycloak admin password in Secret Manager (the password is generated unless `KC_ADMIN_PASSWORD` is set)
-9. Report any missing GitHub secrets (`GHCR_TOKEN`, `WORKFLOW_TOKEN`, `KEYCLOAK_TEST_ADMIN_CLIENT_SECRET`: the acceptance realm's `shop-system-test-admin` service account, which the system tests create customers with)
+8. Store the Neon credentials and, with sign-in, the Keycloak admin password in Secret Manager (the password is generated unless `KC_ADMIN_PASSWORD` is set)
+9. Report any missing GitHub secrets (`GHCR_TOKEN`, `WORKFLOW_TOKEN`, and with sign-in `KEYCLOAK_TEST_ADMIN_CLIENT_SECRET`: the acceptance realm's system-test admin service account, which the system tests create customers with)
+
+### Systems without sign-in (Keycloak)
+
+Keycloak is optional. `./setup-gcp.sh` detects it: a system has sign-in when `docker/keycloak/Dockerfile` exists. Override the detection with `KEYCLOAK=true` or `KEYCLOAK=false` (Terraform: `-var="keycloak=false"`; unset, Terraform detects it the same way). Without sign-in the setup creates no `<system>_keycloak` database, no `<system>-keycloak-admin-password`, `<system>-monolith-client-secret` or `<system>-monolith-session-secret` secret, and does not ask for `KEYCLOAK_TEST_ADMIN_CLIENT_SECRET`. Leave `KEYCLOAK_DOMAIN` unset for such a system (the setup refuses it with `KEYCLOAK=false`).
+
+Switching an existing system to `KEYCLOAK=false` makes the next plan delete its three Keycloak secrets and their values; `./setup-gcp.sh` lists the deletes and asks before applying them (unless `--yes`).
+
+To preview what a system gets, without changing anything: `terraform plan -var="github_repo=<owner>/<repo>" -var="billing_account_id=<id>"` (add `-var="keycloak=false"` for no sign-in).
 
 ### Manual Terraform Usage
 
@@ -69,26 +77,27 @@ terraform output
 
 ## Naming
 
-Every name derives from the GitHub repo, or from the `SYSTEM_NAME` environment variable given to `./setup-gcp.sh`, so each system scaffolded from shop gets its own. For `optivem/shop`:
+Every name derives from the GitHub repo, or from the `SYSTEM_NAME` environment variable given to `./setup-gcp.sh`, so each system gets its own. For a repo `myorg/my-app`:
 
 | What | Name |
 |------|------|
-| System name | `shop` |
-| GCP project | `shop-<random 6 hex>` |
-| Neon project | `shop` |
-| Secrets | `shop-db`, `shop-keycloak-admin-password`, `shop-monolith-client-secret`, `shop-monolith-session-secret` |
-| Databases | `shop_<arch>_<language>_<real\|stub\|qa\|production>` for every variant (`multitier`/`monolith` × `java`/`dotnet`/`typescript`, e.g. `shop_multitier_java_real`), `shop_keycloak` |
+| System name | `my-app` |
+| GCP project | `my-app-<random 6 hex>` |
+| Neon project | `my-app` |
+| Secrets | `my-app-db`; with sign-in also `my-app-keycloak-admin-password`, `my-app-monolith-client-secret`, `my-app-monolith-session-secret` |
+| Databases | `my_app_<arch>_<language>_<real\|stub\|qa\|production>` for every variant (`multitier`/`monolith` × `java`/`dotnet`/`typescript`, e.g. `my_app_multitier_java_real`); with sign-in also `my_app_keycloak` |
 
-Hyphens are valid in GCP names but not in unquoted Postgres identifiers, so database names replace them with underscores. The system name is limited to 14 characters because it prefixes Cloud Run service names, which are limited to 49 (e.g. `<system>-multitier-typescript-real-frontend`). The longest names, `<system>-multitier-typescript-production-{frontend,backend}`, leave only 8 (12 for multitier-dotnet): Terraform warns at plan time and the deploy fails early with the name if it's longer. The names can't simply be shortened, because the imported Keycloak realms hold redirect URIs built from them.
+Hyphens are valid in GCP names but not in unquoted Postgres identifiers, so database names replace them with underscores. The system name is limited to 14 characters because it prefixes Cloud Run service names, which are limited to 49 (e.g. `<system>-multitier-typescript-real-frontend`). The longest names, `<system>-multitier-typescript-production-{frontend,backend}`, leave only 8 (12 for multitier-dotnet): Terraform warns at plan time and the deploy fails early with the name if it's longer. The names can't simply be shortened, because the imported Keycloak realms (with sign-in) hold redirect URIs built from them.
 
 ## Variables
 
 | Variable | Description | Required | Example |
 |----------|-------------|----------|---------|
 | `region` | GCP region | No | `us-central1` |
-| `github_repo` | GitHub repo in `owner/repo` format | Yes | `myorg/shop` |
+| `github_repo` | GitHub repo in `owner/repo` format | Yes | `myorg/my-app` |
 | `billing_account_id` | GCP billing account ID | Yes | `01ABCD-EFGHIJ-KLMNOP` |
-| `system_name` | Overrides the name derived from the repo (4-14 chars) | No | `shop` |
+| `system_name` | Overrides the name derived from the repo (4-14 chars) | No | `my-app` |
+| `keycloak` | Whether the system has sign-in (Keycloak) and gets its secrets; unset: detected from `docker/keycloak/Dockerfile`. `KEYCLOAK` for `./setup-gcp.sh` | No | `false` |
 | `billing_kill_switch_amount` | Monthly cost (billing account currency) at which billing is unlinked; `BILLING_KILL_SWITCH_AMOUNT` for `./setup-gcp.sh` | No | `5` |
 
 Find your billing account ID:
@@ -132,7 +141,7 @@ It asks you to type the GCP project ID before deleting anything, and is safe to 
 Google Cloud Project
 ├── Workload Identity Pool (GitHub OIDC)
 │   └── Service Account (github-deployer)
-├── Secret Manager (<system>-db, <system>-keycloak-admin-password, <system>-monolith-client-secret, <system>-monolith-session-secret)
+├── Secret Manager (<system>-db; with sign-in also <system>-keycloak-admin-password, <system>-monolith-client-secret, <system>-monolith-session-secret)
 ├── Service Account (runtime, Cloud Run runtime identity)
 ├── Billing kill-switch (budget → Pub/Sub topic → Cloud Function, own service accounts)
 └── IAM Roles
@@ -153,7 +162,7 @@ Google Cloud bills **per resource, by usage**. Each service has its own meter (t
 |---|---|---|
 | **Cloud Run** requests (vCPU-s, GiB-s, requests) | Only while a cloud stage runs tests or someone uses QA/production. Every cloud stage is manual (`workflow_dispatch`); the cloud acceptance cron is commented out, and QA/prod have none. | Request-based billing: an instance is billed only while it handles a request, and every service scales to zero (`--min-instances 0`). The free tier is 180,000 vCPU-s, 360,000 GiB-s and 2M requests a month. A cloud acceptance run keeps roughly 5–7 services (Keycloak, two stacks of system or backend+frontend, simulators, stubs) busy for the length of its suites, about 5,000–10,000 vCPU-s at 1 vCPU, so a few dozen runs a month fit. QA and production runs are only a deploy plus smoke tests. |
 | **Network egress** | Responses leaving Google: pages and API responses to the test runners and browsers, and Cloud Run's queries to Neon (AWS us-east-2), which also leave Google. | The free allowance is about 1 GiB a month from North America. Database traffic is a few MB per run; UI suites loading the frontend bundle are the larger part. Past the allowance, egress costs about $0.12/GiB, i.e. cents. |
-| **Image storage** | — | None: Cloud Run deploys the public GHCR images directly (`ghcr.io/<owner>/<repo>/...`, including the shared `shop-*` images), and Cloud Run imports an image once per deploy, not per instance. GitHub doesn't bill public package storage or pulls. The only Artifact Registry storage left is the kill-switch function's build image (a few MB, 0.5 GB free). |
+| **Image storage** | — | None: Cloud Run deploys the public GHCR images directly (`ghcr.io/<owner>/<repo>/...`, including the shared images), and Cloud Run imports an image once per deploy, not per instance. GitHub doesn't bill public package storage or pulls. The only Artifact Registry storage left is the kill-switch function's build image (a few MB, 0.5 GB free). |
 | **Secret Manager** | Every deploy reads `<system>-db`. | 4 secret versions (6 free) and a few accesses per run (10,000 free). |
 | **Cloud Logging** | Cloud Run request and container logs. | 50 GiB per project free. |
 | **Kill-switch** (budget, Pub/Sub, Cloud Function) | A few budget notifications a day. | Budgets are free; Pub/Sub carries a few KB (10 GiB free); the function runs a few times a day (2M invocations free), and its source zip sits in a small Cloud Storage bucket (5 GB free). |
@@ -177,7 +186,7 @@ Not on the GCP bill: **Neon Postgres** bills through the Neon account (free plan
 
 ### Stages
 
-Every flavor has manual QA and production stages (`<flavor>-{qa,prod}-stage.yml`, thin callers of `_qa-stage.yml` / `_prod-stage.yml`). Each has its own services and database, and shares the one Keycloak through its own realm (`shop-qa`, `shop-prod`; see `docker/keycloak/Dockerfile`). `shop-prod` has no test client and no users, so add real users in the Keycloak admin console.
+Every flavor has manual QA and production stages (`<flavor>-{qa,prod}-stage.yml`, thin callers of `_qa-stage.yml` / `_prod-stage.yml`). Each has its own services and database, and with sign-in, shares the one Keycloak through its own QA or production realm (see `docker/keycloak/Dockerfile`). The production realm has no test client and no users, so add real users in the Keycloak admin console.
 
 ### What would start costing money
 

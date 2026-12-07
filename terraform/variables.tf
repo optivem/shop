@@ -20,6 +20,12 @@ variable "system_name" {
   }
 }
 
+variable "keycloak" {
+  description = "Whether the system has sign-in (Keycloak): creates its secrets. null = detected, true when docker/keycloak/Dockerfile exists"
+  type        = bool
+  default     = null
+}
+
 variable "billing_account_id" {
   description = "GCP billing account ID"
   type        = string

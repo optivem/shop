@@ -5,6 +5,9 @@
 # deploy workflows fail early with the offending name, and the check below warns at plan time.
 locals {
   system_name = var.system_name != "" ? var.system_name : trim(substr(replace(lower(element(split("/", var.github_repo), 1)), "/[^a-z0-9-]/", "-"), 0, 14), "-")
+  # Sign-in (Keycloak): its secrets exist only when the system has one (see var.keycloak)
+  keycloak       = var.keycloak != null ? var.keycloak : fileexists("${path.module}/../docker/keycloak/Dockerfile")
+  keycloak_names = local.keycloak ? ["keycloak-admin-password", "monolith-client-secret", "monolith-session-secret"] : []
 }
 
 check "cloud_run_service_name_length" {
@@ -136,12 +139,12 @@ resource "google_service_account" "runtime" {
   depends_on = [google_project_service.required_apis]
 }
 
-# Shared DB credentials (database names come from convention), the Keycloak admin password, the
-# production monolith's OIDC client secret (shop-prod realm; deploy-keycloak sets it in Keycloak) and the
-# production TypeScript monolith's session secret (seals its session and login cookies).
+# Shared DB credentials (database names come from convention) and, with sign-in (local.keycloak), the
+# Keycloak admin password, the production monolith's OIDC client secret (production realm; deploy-keycloak
+# sets it in Keycloak) and the production TypeScript monolith's session secret (seals its session and login cookies).
 # Secret versions are added out of band (gcloud secrets versions add) so values stay out of state
 resource "google_secret_manager_secret" "runtime" {
-  for_each  = toset([for s in ["db", "keycloak-admin-password", "monolith-client-secret", "monolith-session-secret"] : "${local.system_name}-${s}"])
+  for_each  = toset([for s in concat(["db"], local.keycloak_names) : "${local.system_name}-${s}"])
   project   = google_project.this.project_id
   secret_id = each.value
 
