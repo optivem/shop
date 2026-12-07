@@ -98,6 +98,16 @@ fi
 
 echo ""
 
+# Extension point: a system made from shop removes its own additions in teardown-gcp.local.sh (next to this script),
+# which the sync from shop never overwrites. It runs before the core steps, while the project still exists;
+# a failure stops the teardown before anything is deleted.
+if [[ -f "$(dirname "$0")/teardown-gcp.local.sh" ]]; then
+  echo "Running teardown-gcp.local.sh..."
+  (cd "$(dirname "$0")" && PROJECT_ID="$PROJECT_ID" SYSTEM="$SYSTEM" REPO="$REPO" bash ./teardown-gcp.local.sh)   # from the repo root
+  echo "  ✅ teardown-gcp.local.sh done"
+  echo ""
+fi
+
 echo "Step 1/3: Destroying infrastructure with Terraform..."
 if [[ -n "$PROJECT_ID" ]]; then
   # Billing account (needed for terraform destroy)

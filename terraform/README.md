@@ -198,6 +198,27 @@ Every flavor has manual QA and production stages (`<flavor>-{qa,prod}-stage.yml`
 
 Prices and free tiers change. Check the [Cloud Run pricing page](https://cloud.google.com/run/pricing) and the project's **Billing → Reports** for current figures.
 
+## Extension points
+
+A system made from shop re-syncs these setup files from shop (greeter: `scripts/sync-cloud-setup-from-shop.sh`), which overwrites local edits. Put the system's own additions in the files below instead: shop never ships them, and the sync keeps them.
+
+### Setup and teardown hooks
+
+- `setup-gcp.local.sh`, next to `setup-gcp.sh`: runs after the core steps (Terraform, Neon, secrets, custom domains, GitHub secrets check), before the summary.
+- `teardown-gcp.local.sh`, next to `teardown-gcp.sh`: runs after the confirmation and before the core steps, while the GCP project still exists, so it can remove what the system added.
+
+Both run with `bash` (no executable bit needed) from the repo root, and get `PROJECT_ID`, `SYSTEM` and `REPO` in the environment (setup also `REGION`; in teardown `PROJECT_ID` is empty when the state holds no project). A hook that fails stops the script: setup before its summary, teardown before anything is deleted. A setup that is cancelled at the plan confirmation exits before the hook.
+
+```bash
+# setup-gcp.local.sh
+set -euo pipefail
+# Idempotent: setup-gcp.sh is re-run often
+topics=$(gcloud pubsub topics list --project "$PROJECT_ID" --format="value(name)")   # a failed list stops the hook
+if ! grep -qx "projects/$PROJECT_ID/topics/$SYSTEM-events" <<< "$topics"; then
+  gcloud pubsub topics create "$SYSTEM-events" --project "$PROJECT_ID"
+fi
+```
+
 ## Troubleshooting
 
 ### Authentication issues

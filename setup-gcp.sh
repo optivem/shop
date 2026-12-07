@@ -339,6 +339,15 @@ done
 
 echo ""
 
+# Extension point: a system made from shop adds its own setup steps in setup-gcp.local.sh (next to this script),
+# which the sync from shop never overwrites. It runs after the core steps; a failure stops the setup.
+if [[ -f ../setup-gcp.local.sh ]]; then   # cwd is terraform/ (see above)
+  echo "Running setup-gcp.local.sh..."
+  (cd .. && PROJECT_ID="$PROJECT_ID" REGION="$REGION" SYSTEM="$SYSTEM" REPO="$REPO" bash ./setup-gcp.local.sh)   # from the repo root
+  echo "  ✅ setup-gcp.local.sh done"
+  echo ""
+fi
+
 echo "========================================="
 echo " Setup Complete!"
 echo "========================================="
