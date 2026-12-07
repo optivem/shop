@@ -20,6 +20,8 @@ import org.springframework.http.HttpStatus;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 import static com.mycompany.myshop.testkit.dsl.core.usecase.commons.SystemResults.failure;
@@ -39,6 +41,7 @@ public class MyShopUiClient implements AutoCloseable {
     private static final String PROFILE_PATH = "/account";
     private static final String CONTENT_TYPE = "content-type";
     private static final String TEXT_HTML = "text/html";
+    private static final String CSP_CONSOLE_MARKER = "Content Security Policy";
     private static final String HTML_OPENING_TAG = "<html";
     private static final String HTML_CLOSING_TAG = "</html>";
 
@@ -60,6 +63,9 @@ public class MyShopUiClient implements AutoCloseable {
     private PageClient visitorPageClient;
 
     private Response response;
+
+    /** Console errors the browser raised for a violated Content Security Policy; any one fails the test on close. */
+    private final List<String> cspViolations = Collections.synchronizedList(new ArrayList<>());
 
     public MyShopUiClient(String baseUrl, Browser browser) {
         this(baseUrl, browser, null);
@@ -100,6 +106,7 @@ public class MyShopUiClient implements AutoCloseable {
 
         // Each test gets its own page
         this.page = context.newPage();
+        collectCspViolations(page);
 
         this.pageClient = new PageClient(page, login);
         this.homePage = new HomePage(pageClient);
@@ -158,6 +165,7 @@ public class MyShopUiClient implements AutoCloseable {
     public void revisit() {
         Closer.close(page);
         page = context.newPage();
+        collectCspViolations(page);
         pageClient = new PageClient(page, login);
         homePage = new HomePage(pageClient);
         if (visitorPageClient != null) {
@@ -439,5 +447,25 @@ public class MyShopUiClient implements AutoCloseable {
         Closer.close(page);
         Closer.close(context);
         // Don't close browser - it's shared and managed by test lifecycle infrastructure
+        failOnCspViolations();
+    }
+
+    private void collectCspViolations(Page watched) {
+        watched.onConsoleMessage(message -> {
+            if ("error".equals(message.type()) && message.text().contains(CSP_CONSOLE_MARKER)) {
+                cspViolations.add(message.text());
+            }
+        });
+    }
+
+    private void failOnCspViolations() {
+        List<String> violations;
+        synchronized (cspViolations) {
+            violations = List.copyOf(cspViolations);
+            cspViolations.clear();
+        }
+        if (!violations.isEmpty()) {
+            throw new AssertionError("The browser reported Content Security Policy violations:\n" + String.join("\n", violations));
+        }
     }
 }

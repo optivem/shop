@@ -12,6 +12,7 @@ using Driver.Port;
 
 using Driver.Port.Dtos.Error;
 
+using System.Collections.Concurrent;
 using System.Net;
 
 using PlaywrightGateway = Driver.Adapter.Shared.Client.Playwright.PageClient;
@@ -90,15 +91,19 @@ public class MyShopUiClient : IAsyncDisposable
 
 
     private IResponse? _response;
+    /// <summary>Console errors the browser raised for a violated Content Security Policy; any one fails the test on dispose.</summary>
+    private readonly ConcurrentQueue<string> _cspViolations;
 
     /// <summary>Set while the browser session is a visitor's, which never logs in.</summary>
     private PlaywrightGateway? _visitorPageClient;
 
 
 
-    private MyShopUiClient(string baseUrl, IBrowser browser, IBrowserContext context, IPage page, HomePage homePage, KeycloakUiLogin? login, string? keycloakBaseUrl)
+    private MyShopUiClient(string baseUrl, IBrowser browser, IBrowserContext context, IPage page, HomePage homePage, KeycloakUiLogin? login, string? keycloakBaseUrl, ConcurrentQueue<string> cspViolations)
 
     {
+
+        _cspViolations = cspViolations;
 
         _baseUrl = baseUrl;
 
@@ -128,9 +133,10 @@ public class MyShopUiClient : IAsyncDisposable
 
 
 
-        var (context, page, login, homePage) = await OpenSessionAsync(browser, baseUrl, keycloakBaseUrl, TestUser.Customer);
+        var cspViolations = new ConcurrentQueue<string>();
+        var (context, page, login, homePage) = await OpenSessionAsync(browser, baseUrl, keycloakBaseUrl, TestUser.Customer, cspViolations);
 
-        return new MyShopUiClient(baseUrl, browser, context, page, homePage, login, keycloakBaseUrl);
+        return new MyShopUiClient(baseUrl, browser, context, page, homePage, login, keycloakBaseUrl, cspViolations);
 
     }
 
@@ -158,7 +164,7 @@ public class MyShopUiClient : IAsyncDisposable
         var browser = await BrowserPool.RentAsync(IsHeadless);
         try
         {
-            var (context, page, login, _) = await OpenSessionAsync(browser, baseUrl, keycloakBaseUrl, TestUser.Customer);
+            var (context, page, login, _) = await OpenSessionAsync(browser, baseUrl, keycloakBaseUrl, TestUser.Customer, new ConcurrentQueue<string>());
             try
             {
                 await page.GotoAsync(baseUrl);
@@ -196,14 +202,14 @@ public class MyShopUiClient : IAsyncDisposable
 
         await _page.CloseAsync();
         await _context.CloseAsync();
-        (_context, _page, _login, _homePage) = await OpenSessionAsync(_browser, _baseUrl, _keycloakBaseUrl, user);
+        (_context, _page, _login, _homePage) = await OpenSessionAsync(_browser, _baseUrl, _keycloakBaseUrl, user, _cspViolations);
         _response = null;
         _visitorPageClient = null;
         return true;
     }
 
     private static async Task<(IBrowserContext Context, IPage Page, KeycloakUiLogin? Login, HomePage HomePage)> OpenSessionAsync(
-        IBrowser browser, string baseUrl, string? keycloakBaseUrl, TestUser user)
+        IBrowser browser, string baseUrl, string? keycloakBaseUrl, TestUser user, ConcurrentQueue<string> cspViolations)
     {
         // Create isolated browser context with specific configuration
         var contextOptions = new BrowserNewContextOptions
@@ -215,12 +221,26 @@ public class MyShopUiClient : IAsyncDisposable
 
         // Each test gets its own page
         var page = await context.NewPageAsync();
+        WatchForCspViolations(page, cspViolations);
 
         var login = KeycloakUiLogin.ForBaseUrl(keycloakBaseUrl, user);
         var pageClient = new PlaywrightGateway(page, baseUrl, login);
         var homePage = new HomePage(pageClient);
 
         return (context, page, login, homePage);
+    }
+
+    private const string CspConsoleMarker = "Content Security Policy";
+
+    private static void WatchForCspViolations(IPage page, ConcurrentQueue<string> violations)
+    {
+        page.Console += (_, message) =>
+        {
+            if (message.Type == "error" && message.Text.Contains(CspConsoleMarker))
+            {
+                violations.Enqueue(message.Text);
+            }
+        };
     }
 
     public async Task<HomePage> OpenHomePageAsync()
@@ -254,7 +274,7 @@ public class MyShopUiClient : IAsyncDisposable
     {
         await _page.CloseAsync();
         await _context.CloseAsync();
-        (_context, _page, _login, _homePage) = await OpenSessionAsync(_browser, _baseUrl, _keycloakBaseUrl, _login?.User ?? TestUser.Customer);
+        (_context, _page, _login, _homePage) = await OpenSessionAsync(_browser, _baseUrl, _keycloakBaseUrl, _login?.User ?? TestUser.Customer, _cspViolations);
         _visitorPageClient = null;
         _response = await _page.GotoAsync(_baseUrl);
         var anonymousPageClient = new PlaywrightGateway(_page, _baseUrl);
@@ -271,7 +291,7 @@ public class MyShopUiClient : IAsyncDisposable
     {
         await _page.CloseAsync();
         await _context.CloseAsync();
-        (_context, _page, _login, _homePage) = await OpenSessionAsync(_browser, _baseUrl, _keycloakBaseUrl, _login?.User ?? TestUser.Customer);
+        (_context, _page, _login, _homePage) = await OpenSessionAsync(_browser, _baseUrl, _keycloakBaseUrl, _login?.User ?? TestUser.Customer, _cspViolations);
         _response = null;
         _visitorPageClient = new PlaywrightGateway(_page, _baseUrl);
     }
@@ -321,6 +341,7 @@ public class MyShopUiClient : IAsyncDisposable
     {
         await _page.CloseAsync();
         _page = await _context.NewPageAsync();
+        WatchForCspViolations(_page, _cspViolations);
         _homePage = new HomePage(new PlaywrightGateway(_page, _baseUrl, _login));
         _response = null;
         if (_visitorPageClient != null)
@@ -362,7 +383,7 @@ public class MyShopUiClient : IAsyncDisposable
     {
         await _page.CloseAsync();
         await _context.CloseAsync();
-        (_context, _page, _login, _homePage) = await OpenSessionAsync(_browser, _baseUrl, _keycloakBaseUrl, user);
+        (_context, _page, _login, _homePage) = await OpenSessionAsync(_browser, _baseUrl, _keycloakBaseUrl, user, _cspViolations);
         _response = null;
         _visitorPageClient = null;
     }
@@ -638,6 +659,12 @@ public class MyShopUiClient : IAsyncDisposable
             BrowserPool.Return(_browser);
 
         GC.SuppressFinalize(this);
+
+        if (!_cspViolations.IsEmpty)
+        {
+            throw new InvalidOperationException(
+                "The browser reported Content Security Policy violations:\n" + string.Join("\n", _cspViolations));
+        }
 
     }
 

@@ -32,6 +32,7 @@ const CHECKOUT_PATH = '/checkout';
 const PROFILE_PATH = '/account';
 const PROCEED_TO_CHECKOUT_SELECTOR = "a[aria-label='Proceed to Checkout']";
 const FORBIDDEN_STATUS = 403;
+const CSP_CONSOLE_MARKER = 'Content Security Policy';
 
 export const AUTHENTICATION_REQUIRED = 'Authentication is required';
 export const PERMISSION_DENIED = 'You do not have permission to perform this action';
@@ -43,6 +44,8 @@ export class MyShopUiClient {
   private lastResponseStatus: number | undefined;
   /** Set while the browser session is a visitor's, which never logs in. */
   private visitorSession = false;
+  /** Console errors the browser raised for a violated Content Security Policy; any one fails the test on close. */
+  private readonly cspViolations: string[] = [];
 
   /**
    * @param keycloakBaseUrl when undefined or empty, the app is assumed to have no login screen.
@@ -69,7 +72,7 @@ export class MyShopUiClient {
     try {
       if (!this.context) {
         this.context = await this.browser.newContext({ viewport: { width: 1920, height: 1080 } });
-        this.currentPage = await this.context.newPage();
+        this.currentPage = await this.newWatchedPage(this.context);
       }
       const page = this.requirePage();
       const response = await page.goto(this.baseUrl);
@@ -97,7 +100,7 @@ export class MyShopUiClient {
   async openCatalogAnonymously(): Promise<CatalogPage | null> {
     await this.close();
     this.context = await this.browser.newContext({ viewport: { width: 1920, height: 1080 } });
-    this.currentPage = await this.context.newPage();
+    this.currentPage = await this.newWatchedPage(this.context);
     const page = this.currentPage;
     await page.goto(this.baseUrl);
     await page
@@ -113,7 +116,7 @@ export class MyShopUiClient {
   async startVisitorSession(): Promise<void> {
     await this.close();
     this.context = await this.browser.newContext({ viewport: { width: 1920, height: 1080 } });
-    this.currentPage = await this.context.newPage();
+    this.currentPage = await this.newWatchedPage(this.context);
     this.visitorSession = true;
   }
 
@@ -162,7 +165,7 @@ export class MyShopUiClient {
       throw new Error('MyShopUiClient: a page must be open before the visitor can leave and come back');
     }
     await this.currentPage?.close();
-    this.currentPage = await this.context.newPage();
+    this.currentPage = await this.newWatchedPage(this.context);
   }
 
   /** Signs in as `user` with the header's "Sign In" link, from the page that is open. */
@@ -421,6 +424,20 @@ export class MyShopUiClient {
       await this.context.close();
       this.context = null;
     }
+    if (this.cspViolations.length > 0) {
+      const violations = this.cspViolations.splice(0);
+      throw new Error(`The browser reported Content Security Policy violations:\n${violations.join('\n')}`);
+    }
+  }
+
+  private async newWatchedPage(context: BrowserContext): Promise<Page> {
+    const page = await context.newPage();
+    page.on('console', (message) => {
+      if (message.type() === 'error' && message.text().includes(CSP_CONSOLE_MARKER)) {
+        this.cspViolations.push(message.text());
+      }
+    });
+    return page;
   }
 
   /** The server-rendered UIs refuse with a 403 response; the React frontend renders a "Not authorized" page. */
