@@ -1,6 +1,6 @@
 package com.mycompany.myshop.backend.testkit.dsl.core.usecase;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.mycompany.myshop.backend.testkit.driver.port.MyShopDriver;
 import com.mycompany.myshop.backend.testkit.driver.port.external.clock.ClockDriver;
 import com.mycompany.myshop.backend.testkit.driver.port.external.erp.ErpDriver;

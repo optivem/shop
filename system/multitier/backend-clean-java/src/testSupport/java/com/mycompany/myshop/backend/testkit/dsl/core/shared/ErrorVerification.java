@@ -2,7 +2,7 @@ package com.mycompany.myshop.backend.testkit.dsl.core.shared;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 
 public class ErrorVerification {
 

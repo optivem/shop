@@ -1,7 +1,7 @@
 package com.mycompany.myshop.backend.core.outbox;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
@@ -52,7 +52,7 @@ public class OrderPlacedAuditHandler implements OutboxEventHandler {
     private OrderPlaced read(String payload) {
         try {
             return objectMapper.readValue(payload, OrderPlaced.class);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalArgumentException("Unreadable " + OrderPlaced.EVENT_TYPE + " payload", e);
         }
     }

@@ -1,7 +1,7 @@
 package com.mycompany.myshop.backend.presentation.config;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.mycompany.myshop.backend.usecases.queries.order.ViewOrderDetailsResponse;
 import com.mycompany.myshop.backend.usecases.queries.report.ViewSalesReportTopSkuResponse;
 import org.junit.jupiter.api.Test;
@@ -13,9 +13,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class MoneyJsonModuleTest {
 
-    private final ObjectMapper objectMapper = new ObjectMapper()
-            .registerModule(new JavaTimeModule())
-            .registerModule(new MoneyJsonModule());
+    private final ObjectMapper objectMapper = JsonMapper.builder().addModule(new MoneyJsonModule()).build();
 
     @Test
     void writesAmountsAsTwoDecimalStringsAndRatesAsFourDecimalStrings() throws Exception {

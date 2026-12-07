@@ -1,6 +1,6 @@
 package com.mycompany.myshop.core.services;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.mycompany.myshop.core.dtos.CurrentUser;
 import com.mycompany.myshop.core.dtos.PlaceOrderRequest;
 import com.mycompany.myshop.core.dtos.PlaceOrderResponse;
@@ -39,7 +39,7 @@ class IdempotencyKeyStoreTest {
 
     @BeforeEach
     void setUp() {
-        store = new IdempotencyKeyStore(repository, new ObjectMapper(), Clock.fixed(NOW, ZoneOffset.UTC));
+        store = new IdempotencyKeyStore(repository, JsonMapper.builder().build(), Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
     @Test

@@ -1,14 +1,15 @@
 spring:
   application:
     name: backend
-  # Boot 4 defaults HTTP JSON to Jackson 3; stay on the Jackson 2 mapper (spring-boot-jackson2) for now.
-  http:
-    converters:
-      preferred-json-mapper: jackson2
-  jackson2:
+  # Jackson 3 (tools.jackson). The Jackson 2 defaults keep the wire format the clients and the contract tests
+  # rely on (property order, null handling); the money format itself comes from MoneyJsonModule.
+  jackson:
+    use-jackson2-defaults: true
     deserialization:
       ACCEPT_FLOAT_AS_INT: false
-      ADJUST_DATES_TO_CONTEXT_TIME_ZONE: false
+    datatype:
+      datetime:
+        ADJUST_DATES_TO_CONTEXT_TIME_ZONE: false
     time-zone: UTC
   datasource:
     url: jdbc:postgresql://${POSTGRES_DB_HOST:localhost}:${POSTGRES_DB_PORT:5432}/${POSTGRES_DB_NAME:app}

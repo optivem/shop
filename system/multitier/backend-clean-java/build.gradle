@@ -88,9 +88,6 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-validation'
 	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
 	implementation 'org.springframework.boot:spring-boot-starter-actuator'
-	// Boot 4 defaults to Jackson 3; this keeps the Jackson 2 ObjectMapper (MoneyJsonModule, gateways,
-	// ProblemDetail handlers) on the HTTP converters until the code moves to Jackson 3.
-	implementation 'org.springframework.boot:spring-boot-jackson2'
 	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.1'
 	// Resilience on the outbound ERP/Clock/Tax calls (timeout, retry, circuit breaker); see GatewayHttpClient.
 	// Core modules rather than the Spring Boot starter: the policy is applied in code, so it also holds

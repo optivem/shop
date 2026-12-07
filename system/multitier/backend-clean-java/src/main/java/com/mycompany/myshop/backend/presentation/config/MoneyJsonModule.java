@@ -1,15 +1,13 @@
 package com.mycompany.myshop.backend.presentation.config;
 
-import com.fasterxml.jackson.core.JsonGenerator;
-import com.fasterxml.jackson.databind.BeanProperty;
-import com.fasterxml.jackson.databind.JsonSerializer;
-import com.fasterxml.jackson.databind.SerializerProvider;
-import com.fasterxml.jackson.databind.module.SimpleModule;
-import com.fasterxml.jackson.databind.ser.ContextualSerializer;
-import com.fasterxml.jackson.databind.ser.std.StdSerializer;
+import tools.jackson.core.JsonGenerator;
+import tools.jackson.databind.BeanProperty;
+import tools.jackson.databind.SerializationContext;
+import tools.jackson.databind.ValueSerializer;
+import tools.jackson.databind.module.SimpleModule;
+import tools.jackson.databind.ser.std.StdSerializer;
 import org.springframework.stereotype.Component;
 
-import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.Map;
@@ -42,7 +40,7 @@ public class MoneyJsonModule extends SimpleModule {
         addSerializer(BigDecimal.class, new DecimalStringSerializer(null));
     }
 
-    static final class DecimalStringSerializer extends StdSerializer<BigDecimal> implements ContextualSerializer {
+    static final class DecimalStringSerializer extends StdSerializer<BigDecimal> {
 
         private final transient Integer scale;
 
@@ -52,7 +50,7 @@ public class MoneyJsonModule extends SimpleModule {
         }
 
         @Override
-        public JsonSerializer<?> createContextual(SerializerProvider provider, BeanProperty property) {
+        public ValueSerializer<?> createContextual(SerializationContext context, BeanProperty property) {
             if (property == null) {
                 return this;
             }
@@ -60,7 +58,7 @@ public class MoneyJsonModule extends SimpleModule {
         }
 
         @Override
-        public void serialize(BigDecimal value, JsonGenerator generator, SerializerProvider provider) throws IOException {
+        public void serialize(BigDecimal value, JsonGenerator generator, SerializationContext context) {
             var scaled = scale == null ? value : value.setScale(scale, RoundingMode.HALF_UP);
             generator.writeString(scaled.toPlainString());
         }

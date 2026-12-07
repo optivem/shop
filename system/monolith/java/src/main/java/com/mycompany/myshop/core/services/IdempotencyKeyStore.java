@@ -1,7 +1,7 @@
 package com.mycompany.myshop.core.services;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import com.mycompany.myshop.core.dtos.CurrentUser;
 import com.mycompany.myshop.core.dtos.PlaceOrderRequest;
 import com.mycompany.myshop.core.entities.IdempotencyKey;
@@ -150,7 +150,7 @@ public class IdempotencyKeyStore {
     private String writeBody(Object body) {
         try {
             return objectMapper.writeValueAsString(body);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("Could not serialize the response to store it", e);
         }
     }
@@ -158,7 +158,7 @@ public class IdempotencyKeyStore {
     private <T> T readBody(String body, Class<T> bodyType) {
         try {
             return objectMapper.readValue(body, bodyType);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("Could not read the stored response", e);
         }
     }

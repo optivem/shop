@@ -1,6 +1,8 @@
 package com.mycompany.myshop.backend.core.services.external;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.json.JsonMapper;
 import com.mycompany.myshop.backend.core.dtos.external.TaxDetailsResponse;
 import com.mycompany.myshop.backend.core.exceptions.TaxGatewayException;
 import io.micrometer.observation.ObservationRegistry;
@@ -17,7 +19,7 @@ import java.util.Optional;
 public class TaxGateway {
 
     private static final Logger log = LoggerFactory.getLogger(TaxGateway.class);
-    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+    private static final ObjectMapper OBJECT_MAPPER = JsonMapper.builder().enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES).build();
 
     private final String taxUrl;
     private final ObservationRegistry observationRegistry;

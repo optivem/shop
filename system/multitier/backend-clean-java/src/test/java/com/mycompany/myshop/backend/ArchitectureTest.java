@@ -38,6 +38,9 @@ class ArchitectureTest {
 
     private static final String SPRING = "org.springframework..";
     private static final String LOMBOK = "lombok..";
+    // Jackson 3 keeps its annotations in com.fasterxml.jackson.annotation; everything else moved to tools.jackson.
+    private static final String JACKSON_ANNOTATIONS = "com.fasterxml.jackson..";
+    private static final String JACKSON_3 = "tools.jackson..";
 
     @ArchTest
     static final ArchRule DOMAIN_IS_FRAMEWORK_FREE = noClasses()
@@ -45,7 +48,8 @@ class ArchitectureTest {
             .should().dependOnClassesThat().resideInAnyPackage(
                     SPRING,
                     "jakarta..",
-                    "com.fasterxml.jackson..",
+                    JACKSON_ANNOTATIONS,
+                    JACKSON_3,
                     LOMBOK,
                     "org.hibernate..")
             .because("the domain is the centre: dependencies point inward, and it depends on nothing");
@@ -117,7 +121,7 @@ class ArchitectureTest {
     @ArchTest
     static final ArchRule JACKSON_IS_CONFINED_TO_THE_OUTSIDE = noClasses()
             .that().resideInAnyPackage(DOMAIN, USECASES)
-            .should().dependOnClassesThat().resideInAPackage("com.fasterxml.jackson..")
+            .should().dependOnClassesThat().resideInAnyPackage(JACKSON_ANNOTATIONS, JACKSON_3)
             .because("serialization is an outer-ring concern");
 
     // OrderJpaRepository.updateStatus writes one column, because status is the only field an existing

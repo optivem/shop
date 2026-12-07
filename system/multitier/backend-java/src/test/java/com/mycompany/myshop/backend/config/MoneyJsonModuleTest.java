@@ -1,6 +1,7 @@
 package com.mycompany.myshop.backend.config;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.mycompany.myshop.backend.core.dtos.ViewOrderDetailsResponse;
 import org.junit.jupiter.api.Test;
 
@@ -11,7 +12,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class MoneyJsonModuleTest {
 
-    private final ObjectMapper objectMapper = new ObjectMapper().registerModule(new MoneyJsonModule());
+    private final ObjectMapper objectMapper = JsonMapper.builder().addModule(new MoneyJsonModule()).build();
 
     @Test
     void writesAmountsAsTwoDecimalStringsAndRatesAsFourDecimalStrings() throws Exception {

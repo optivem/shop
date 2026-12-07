@@ -1,6 +1,8 @@
 package com.mycompany.myshop.backend.infrastructure.external.tax;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.json.JsonMapper;
 import com.mycompany.myshop.backend.domain.values.TaxRate;
 import com.mycompany.myshop.backend.domain.values.Country;
 import com.mycompany.myshop.backend.domain.values.Rate;
@@ -22,7 +24,7 @@ import java.util.Optional;
 public class HttpTaxGateway implements TaxGateway {
 
     private static final Logger log = LoggerFactory.getLogger(HttpTaxGateway.class);
-    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+    private static final ObjectMapper OBJECT_MAPPER = JsonMapper.builder().enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES).build();
 
     private final String taxUrl;
     private final ObservationRegistry observationRegistry;

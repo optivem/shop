@@ -2,7 +2,7 @@ package com.mycompany.myshop.backend.testkit.dsl.core.shared;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 
 /**
  * A rejected call's RFC 7807 {@code ProblemDetail} body. The backend raises validation failures in

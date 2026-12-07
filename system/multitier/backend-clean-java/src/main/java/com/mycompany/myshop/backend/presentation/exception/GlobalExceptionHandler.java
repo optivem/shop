@@ -1,6 +1,6 @@
 package com.mycompany.myshop.backend.presentation.exception;
 
-import com.fasterxml.jackson.databind.exc.MismatchedInputException;
+import tools.jackson.databind.exc.MismatchedInputException;
 import com.mycompany.myshop.backend.domain.gateways.ErpGatewayException;
 import com.mycompany.myshop.backend.domain.gateways.GatewayException;
 import org.slf4j.Logger;
@@ -122,8 +122,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         }
 
         var reference = path.get(path.size() - 1);
-        var fieldName = reference.getFieldName();
-        var owner = resolveOwnerClass(reference.getFrom());
+        var fieldName = reference.getPropertyName();
+        var owner = resolveOwnerClass(reference.from());
         if (fieldName == null || owner == null) {
             return null;
         }

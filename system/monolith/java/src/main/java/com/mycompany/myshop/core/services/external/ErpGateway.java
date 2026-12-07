@@ -1,7 +1,9 @@
 package com.mycompany.myshop.core.services.external;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.json.JsonMapper;
 import com.mycompany.myshop.core.dtos.external.ErpGetPromotionResponse;
 import com.mycompany.myshop.core.dtos.external.ErpProductDetailsResponse;
 import com.mycompany.myshop.core.dtos.external.ErpProductImage;
@@ -20,7 +22,7 @@ import java.util.Optional;
 @Service
 public class ErpGateway {
 
-    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+    private static final ObjectMapper OBJECT_MAPPER = JsonMapper.builder().enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES).build();
     private static final TypeReference<List<ErpProductDetailsResponse>> PRODUCT_LIST_TYPE = new TypeReference<>() {
     };
 
