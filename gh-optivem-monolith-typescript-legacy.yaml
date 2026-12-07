@@ -16,8 +16,8 @@ system:
     sonar-project: optivem_shop-monolith-typescript
     db-migration-path: system/db/migrations
 system-test:
-    path: system-test/typescript
-    config: system-test/typescript/tests.legacy.yaml
+    path: system-test-legacy/typescript
+    config: system-test-legacy/typescript/tests.yaml
     repo: optivem/shop
     lang: typescript
     sonar-project: optivem_shop-tests-typescript

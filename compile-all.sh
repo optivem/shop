@@ -21,10 +21,11 @@
 # exempt from the check — it registers via a `kind: component` config, which
 # this glob picks up like any other.
 #
-# `*-legacy.yaml` variants are excluded from compiling — they share
-# `system.config` and `system.path` with their non-legacy sibling and differ
-# only in the `system_test.config` pointer, so compile is pure duplicate work.
-# They are still read by the coverage check, since they declare coverage.
+# `*-legacy.yaml` variants share `system.config` and `system.path` with their
+# non-legacy sibling, so compiling the whole variant would build the system twice.
+# They differ in the system-test project (system-test-legacy/<lang>), so for them
+# only the system-test tier is compiled (`gh optivem system-test compile`). The
+# coverage check reads them too, since they declare coverage.
 #
 # Exits non-zero on any failure (zero-failures policy). Continues past the
 # first failure so a single run reports every broken variant.
@@ -55,7 +56,7 @@ declared_pairs() {
   for cfg in "${all_configs[@]}"; do
     grep -hE '^[[:space:]]*[A-Za-z_][A-Za-z0-9_-]*:[[:space:]]*[^[:space:]#]' "$cfg" \
       | sed -E 's/^[[:space:]]*[A-Za-z_][A-Za-z0-9_-]*:[[:space:]]*//; s/[[:space:]]*#.*$//; s/^["'"'"']//; s/["'"'"']$//' \
-      | grep -E '^(system|system-test|external-systems)/' \
+      | grep -E '^(system|system-test|system-test-legacy|external-systems)/' \
       | sed "s|^|$cfg\||"
   done | sort -u
 }
@@ -90,7 +91,7 @@ check_coverage() {
 
   # Forward: a project directory no config claims.
   shopt -s nullglob
-  for d in system/monolith/*/ system/multitier/*/ system-test/*/ external-systems/*/; do
+  for d in system/monolith/*/ system/multitier/*/ system-test/*/ system-test-legacy/*/ external-systems/*/; do
     d="${d%/}"
     is_project_dir "$d" || continue
     local covered=0
@@ -144,6 +145,7 @@ check_coverage || exit 1
 
 shopt -s nullglob extglob
 configs=(gh-optivem-!(*-legacy).yaml)
+legacy_configs=(gh-optivem-*-legacy.yaml)
 shopt -u nullglob extglob
 
 if [ ${#configs[@]} -eq 0 ]; then
@@ -173,11 +175,25 @@ for cfg in "${configs[@]}"; do
   RESULTS+=("$cfg|$status|$((end - start))")
 done
 
+# Legacy variants: system-test tier only (the system tier is compiled above).
+for cfg in "${legacy_configs[@]}"; do
+  echo
+  echo "=================================================================="
+  echo "  $cfg (system-test tier)"
+  echo "=================================================================="
+
+  start=$(date +%s)
+  status="PASSED"
+  gh optivem system-test compile -c "$cfg" || status="FAILED"
+  end=$(date +%s)
+  RESULTS+=("$cfg|$status|$((end - start))")
+done
+
 OVERALL_END=$(date +%s)
 
 # Belt and braces: stop any daemon a wrapper still started, and the .NET servers.
 # Each Gradle version has its own daemons, so stop through every project's wrapper.
-for gw in $(find system system-test external-systems -maxdepth 4 -name gradlew -not -path '*/node_modules/*' 2>/dev/null); do
+for gw in $(find system system-test system-test-legacy external-systems -maxdepth 4 -name gradlew -not -path '*/node_modules/*' 2>/dev/null); do
   "$gw" --stop >/dev/null 2>&1 || true
 done
 command -v dotnet >/dev/null 2>&1 && dotnet build-server shutdown >/dev/null 2>&1 || true

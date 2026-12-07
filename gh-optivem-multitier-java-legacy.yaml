@@ -22,8 +22,8 @@ system:
         sonar-project: optivem_shop-multitier-frontend-react
     db-migration-path: system/db/migrations
 system-test:
-    path: system-test/java
-    config: system-test/java/tests.legacy.yaml
+    path: system-test-legacy/java
+    config: system-test-legacy/java/tests.yaml
     repo: optivem/shop
     lang: java
     sonar-project: optivem_shop-tests-java

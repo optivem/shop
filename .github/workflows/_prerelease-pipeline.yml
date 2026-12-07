@@ -126,6 +126,7 @@ jobs:
             system/multitier/backend-typescript/package-lock.json
             system/multitier/frontend-react/package-lock.json
             system-test/typescript/package-lock.json
+            system-test-legacy/typescript/package-lock.json
 
       - name: Setup Java
         if: inputs.language == 'java'

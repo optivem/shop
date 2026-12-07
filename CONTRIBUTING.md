@@ -131,7 +131,7 @@ gh optivem system-test run --sample
 gh optivem system stop
 ```
 
-For the legacy suites, switch the env var to the `-legacy` sibling and re-run setup (legacy has its own setupCommands block):
+The legacy suites live in their own projects, `system-test-legacy/<language>`. To run them, switch the env var to the `-legacy` sibling and re-run setup (legacy has its own setupCommands block):
 
 ```pwsh
 $env:GH_OPTIVEM_CONFIG = "gh-optivem-<architecture>-<language>-legacy.yaml"
@@ -151,7 +151,8 @@ variables that the raw toolchain does not.
 The acceptance and stub contract suites come in two partitions per channel:
 `acceptance-parallel-<channel>` / `contract-stub` and
 `acceptance-isolated-<channel>` / `contract-stub-isolated` (see `suites` in each
-`system-test/<language>/tests.yaml`). The split controls parallelism *within*
+`system-test/<language>/tests.yaml`; the legacy suites have their own in
+`system-test-legacy/<language>/tests.yaml`). The split controls parallelism *within*
 one suite run:
 
 - **Parallel (non-isolated)** tests run concurrently, several test classes or

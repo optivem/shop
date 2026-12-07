@@ -146,7 +146,7 @@ stop_build_servers() {
   local gw
   while IFS= read -r gw; do
     "$gw" --stop >/dev/null       || echo "WARNING: '$gw --stop' failed; a Gradle daemon may still be running." >&2
-  done < <(find "$REPO_ROOT/system" "$REPO_ROOT/system-test" "$REPO_ROOT/external-systems" -maxdepth 4 -name gradlew -not -path '*/node_modules/*')
+  done < <(find "$REPO_ROOT/system" "$REPO_ROOT/system-test" "$REPO_ROOT/system-test-legacy" "$REPO_ROOT/external-systems" -maxdepth 4 -name gradlew -not -path '*/node_modules/*')
   if command -v dotnet >/dev/null 2>&1; then
     dotnet build-server shutdown >/dev/null       || echo "WARNING: 'dotnet build-server shutdown' failed; a build server may still be running." >&2
   fi

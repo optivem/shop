@@ -4,7 +4,7 @@
 # ones that need a human to read the changelog.
 #
 # The directory lists name every project that has a manifest of that ecosystem. Keep them in
-# sync when a project is added, moved or removed under system/, system-test/ or external-systems/.
+# sync when a project is added, moved or removed under system/, system-test/, system-test-legacy/ or external-systems/.
 #
 # Pinning: every Dockerfile FROM is `tag@sha256:digest`, so builds are reproducible and Dependabot
 # still renovates them (it bumps the digest when the tag moves, and tag plus digest on a new
@@ -23,6 +23,7 @@ updates:
       - /system/multitier/backend-java
       - /system/multitier/backend-clean-java
       - /system-test/java
+      - /system-test-legacy/java
     schedule:
       interval: weekly
       day: monday
@@ -37,6 +38,7 @@ updates:
       - /system/monolith/dotnet
       - /system/multitier/backend-dotnet
       - /system-test/dotnet
+      - /system-test-legacy/dotnet
     schedule:
       interval: weekly
       day: monday
@@ -52,6 +54,7 @@ updates:
       - /system/multitier/backend-typescript
       - /system/multitier/frontend-react
       - /system-test/typescript
+      - /system-test-legacy/typescript
       - /external-systems/simulators
     schedule:
       interval: weekly

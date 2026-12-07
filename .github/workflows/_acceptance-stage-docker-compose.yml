@@ -55,6 +55,8 @@ env:
   PREFIX: ${{ inputs.architecture }}-${{ inputs.language }}
   VERSION_FILE: system/${{ inputs.architecture }}/${{ inputs.language }}/VERSION
   TEST_LANGUAGE: ${{ inputs.test-language || inputs.language }}
+  # The legacy suites live in their own project, so deleting system-test-legacy drops them without touching system-test.
+  TEST_DIR: ${{ inputs.suite-set == 'legacy' && 'system-test-legacy' || 'system-test' }}/${{ inputs.test-language || inputs.language }}
   COMPOSE_DIR: docker/${{ inputs.test-language || inputs.language }}/${{ inputs.architecture }}
   # Host-port digit of the compose stack: UI 3d11/3d12, API 8d11/8d12, external 9d11/9d12, Keycloak 8d91/8d92 (real/stub).
   PORT_DIGIT: ${{ ((inputs.test-language || inputs.language) == 'java' && '1') || ((inputs.test-language || inputs.language) == 'dotnet' && '2') || '3' }}
@@ -219,6 +221,7 @@ jobs:
           tag-patterns: ${{ env.PREFIX }}-v*-rc.*
           paths: |
             system-test/${{ env.TEST_LANGUAGE }}
+            ${{ inputs.suite-set == 'legacy' && format('system-test-legacy/{0}', env.TEST_LANGUAGE) || '' }}
             .github/workflows/${{ env.PREFIX }}-acceptance-stage-docker-compose${{ inputs.suite-set == 'legacy' && '-legacy' || '' }}.yml
             .github/workflows/_acceptance-stage-docker-compose.yml
 
@@ -342,7 +345,7 @@ jobs:
         with:
           timeout_minutes: 5
           max_attempts: 3
-          command: cd system-test/java && ./gradlew --version
+          command: cd ${{ env.TEST_DIR }} && ./gradlew --version
 
       - name: Setup .NET
         if: env.TEST_LANGUAGE == 'dotnet'
@@ -355,7 +358,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/.nuget/packages
-          key: nuget-${{ runner.os }}-${{ hashFiles('system-test/dotnet/**/*.csproj') }}
+          key: nuget-${{ runner.os }}-${{ hashFiles(format('{0}/**/*.csproj', env.TEST_DIR)) }}
           restore-keys: nuget-${{ runner.os }}-
 
       - name: Setup Node
@@ -364,14 +367,14 @@ jobs:
         with:
           node-version: 26.x
           cache: 'npm'
-          cache-dependency-path: system-test/typescript/package-lock.json
+          cache-dependency-path: ${{ env.TEST_DIR }}/package-lock.json
 
       - name: Cache Playwright Browsers
         id: cache-playwright
         uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ (env.TEST_LANGUAGE == 'java' && hashFiles('system-test/java/build.gradle')) || (env.TEST_LANGUAGE == 'dotnet' && hashFiles('system-test/dotnet/**/*.csproj')) || hashFiles('system-test/typescript/package-lock.json') }}
+          key: playwright-${{ runner.os }}-${{ (env.TEST_LANGUAGE == 'java' && hashFiles(format('{0}/build.gradle', env.TEST_DIR))) || (env.TEST_LANGUAGE == 'dotnet' && hashFiles(format('{0}/**/*.csproj', env.TEST_DIR))) || hashFiles(format('{0}/package-lock.json', env.TEST_DIR)) }}
 
       - name: Compile System Tests
         # .NET-only pre-build: Java/TS pre-build implicitly via setupCommands.
@@ -379,21 +382,21 @@ jobs:
         # suite's testInstallCommand and the legacy browser install to invoke.
         if: env.TEST_LANGUAGE == 'dotnet'
         run: dotnet build
-        working-directory: system-test/dotnet
+        working-directory: ${{ env.TEST_DIR }}
 
       # Legacy only (the latest suites install the browser through their own setup).
-      # Playwright version pinned to match system-test/java/build.gradle:44 (source of truth; bump both together)
+      # Playwright version pinned to match system-test/java/build.gradle (source of truth; bump both together)
       - name: Install Playwright Browser (retry transient CDN flakes)
         if: inputs.suite-set == 'legacy' && env.TEST_LANGUAGE == 'java' && steps.cache-playwright.outputs.cache-hit != 'true'
         uses: nick-fields/retry@v4
         with:
           timeout_minutes: 10
           max_attempts: 3
-          command: cd system-test/java && npx playwright@1.64.0 install chromium
+          command: cd ${{ env.TEST_DIR }} && npx playwright@1.64.0 install chromium
 
       - name: Install Playwright Browser
         if: inputs.suite-set == 'legacy' && env.TEST_LANGUAGE == 'dotnet' && steps.cache-playwright.outputs.cache-hit != 'true'
-        working-directory: system-test/dotnet
+        working-directory: ${{ env.TEST_DIR }}
         run: pwsh SystemTests/bin/Debug/net11.0/playwright.ps1 install chromium
 
       - name: Install gh-optivem CLI extension

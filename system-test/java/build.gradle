@@ -93,7 +93,7 @@ tasks.named('test') {
 		// the patterns registered by repeated includeTestsMatching calls, so a
 		// second call widens the selection instead of narrowing it. Registering
 		// "*latest*contract*" and "*Stub*" separately selected any latest contract
-		// test (real included) OR any Stub contract test (legacy included) — 11
+		// test (real included) OR any Stub contract test — 11
 		// tests where 4 were intended.
 		//
 		// Segments are appended in the order they appear in the fully-qualified

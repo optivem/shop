@@ -194,6 +194,8 @@ Pick based on your preferred test language (independent of system language):
 | .NET | `system-test/dotnet/` | xUnit + Playwright |
 | TypeScript | `system-test/typescript/` | Jest + Playwright |
 
+The legacy suites used by the course's migration exercises are separate projects, `system-test-legacy/java/`, `system-test-legacy/dotnet/` and `system-test-legacy/typescript/`. Delete that folder and `system-test/` is unaffected.
+
 Each system-test includes docker-compose files for both architectures in `local` and `pipeline` variants (e.g. `docker-compose.local.monolith.real.yml`, `docker-compose.pipeline.multitier.stub.yml`). Remove the files for the architecture you don't need.
 
 ## CI/CD Pipelines

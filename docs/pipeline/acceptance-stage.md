@@ -33,7 +33,9 @@ the same thing a developer runs locally before committing (see the repo `CLAUDE.
 
 The legacy suites (`modNN-*`) live in their own caller, `<flavor>-acceptance-stage-docker-compose-legacy.yml`,
 and their own pipeline job, `acceptance-stage-legacy`. A project that doesn't need them deletes
-that one file and that one job, and nothing else changes. Legacy never runs on the cloud: it would
+that one file and that one job, and nothing else changes. The legacy tests are their own
+projects too, `system-test-legacy/{java,dotnet,typescript}`, so deleting that folder removes them
+from the repo while `system-test/<language>` keeps compiling. Legacy never runs on the cloud: it would
 need its own Cloud Run services and databases, and it gates nothing the latest suites don't.
 
 ## Docker Compose gate
