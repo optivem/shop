@@ -1,5 +1,5 @@
 // Mock API server using json-server
-// Serves ERP and Clock APIs under namespaced paths
+// Serves ERP, Tax, Clock and Payment APIs under namespaced paths
 const fs = require('fs');
 const path = require('path');
 const jsonServer = require('json-server');
@@ -36,6 +36,15 @@ server.get('/clock/health', (req, res) => {
   res.status(200).json({
     status: 'UP',
     subsystem: 'Clock',
+    timestamp: new Date().toISOString()
+  });
+});
+
+// Payment subsystem health check
+server.get('/payment/health', (req, res) => {
+  res.status(200).json({
+    status: 'UP',
+    subsystem: 'Payment',
     timestamp: new Date().toISOString()
   });
 });
@@ -240,6 +249,37 @@ server.get('/clock/api/time', (req, res) => {
   });
 });
 
+// Payment API - takes a payment. The paymentToken picks the outcome, so a test can ask for each one:
+//   tok_declined     -> 200 with status DECLINED (a business outcome, not a transport error)
+//   tok_unavailable  -> 503, the provider is down
+//   anything else    -> 200 with status APPROVED and a payment reference
+let paymentSequence = 0;
+server.get('/payment/api', (req, res) => {
+  res.status(200).json({
+    message: 'Payment API',
+    endpoints: ['/payment/api/payments']
+  });
+});
+server.post('/payment/api/payments', (req, res) => {
+  const { amount, paymentToken } = req.body || {};
+  if (paymentToken === 'tok_unavailable') {
+    return res.status(503).json({ message: 'Payment provider is temporarily unavailable' });
+  }
+  if (typeof amount !== 'number' || !(amount > 0)) {
+    return res.status(400).json({ message: 'amount must be a positive number' });
+  }
+  if (paymentToken === 'tok_declined') {
+    return res.status(200).json({ status: 'DECLINED', paymentReference: null, amount, reason: 'Card declined' });
+  }
+  paymentSequence += 1;
+  res.status(200).json({
+    status: 'APPROVED',
+    paymentReference: `PAY-${String(paymentSequence).padStart(6, '0')}`,
+    amount,
+    reason: null
+  });
+});
+
 const port = 9000;
 server.listen(port, () => {
   console.log(`Mock API Server running on http://localhost:${port}`);
@@ -249,4 +289,6 @@ server.listen(port, () => {
   console.log(`Tax API: http://localhost:${port}/tax/api/countries`);
   console.log(`Clock Health: http://localhost:${port}/clock/health`);
   console.log(`Clock API: http://localhost:${port}/clock/api/time`);
+  console.log(`Payment Health: http://localhost:${port}/payment/health`);
+  console.log(`Payment API: http://localhost:${port}/payment/api/payments`);
 });

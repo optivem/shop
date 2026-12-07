@@ -13,3 +13,6 @@ test:
   tax:
     api:
       baseUrl: http://localhost:9112/tax
+  payment:
+    api:
+      baseUrl: http://localhost:9112/payment

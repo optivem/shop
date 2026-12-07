@@ -12,6 +12,9 @@
     },
     "tax": {
       "url": "http://localhost:9312/tax"
+    },
+    "payment": {
+      "url": "http://localhost:9312/payment"
     }
   }
 }

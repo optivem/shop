@@ -3,6 +3,7 @@ package com.mycompany.myshop.systemtest.configuration;
 import com.mycompany.myshop.testkit.dsl.core.usecase.UseCaseDsl;
 import com.mycompany.myshop.testkit.driver.port.external.clock.ClockDriver;
 import com.mycompany.myshop.testkit.driver.port.external.erp.ErpDriver;
+import com.mycompany.myshop.testkit.driver.port.external.payment.PaymentDriver;
 import com.mycompany.myshop.testkit.driver.port.external.tax.TaxDriver;
 import com.mycompany.myshop.testkit.channel.ChannelType;
 import com.mycompany.myshop.testkit.dsl.port.ChannelMode;
@@ -12,6 +13,8 @@ import com.mycompany.myshop.testkit.driver.adapter.external.clock.ClockRealDrive
 import com.mycompany.myshop.testkit.driver.adapter.external.clock.ClockStubDriver;
 import com.mycompany.myshop.testkit.driver.adapter.external.erp.ErpRealDriver;
 import com.mycompany.myshop.testkit.driver.adapter.external.erp.ErpStubDriver;
+import com.mycompany.myshop.testkit.driver.adapter.external.payment.PaymentRealDriver;
+import com.mycompany.myshop.testkit.driver.adapter.external.payment.PaymentStubDriver;
 import com.mycompany.myshop.testkit.driver.adapter.external.tax.TaxRealDriver;
 import com.mycompany.myshop.testkit.driver.adapter.external.tax.TaxStubDriver;
 import com.mycompany.myshop.testkit.driver.adapter.api.MyShopApiDriver;
@@ -94,6 +97,14 @@ public abstract class BaseConfigurableTest {
         return switch (configuration.getExternalSystemMode()) {
             case REAL -> new TaxRealDriver(configuration.getTaxBaseUrl());
             case STUB -> new TaxStubDriver(configuration.getTaxBaseUrl());
+        };
+    }
+
+    // The contract tests of an external system that has no scenario steps yet drive it directly.
+    protected PaymentDriver createPaymentDriver(Configuration configuration) {
+        return switch (configuration.getExternalSystemMode()) {
+            case REAL -> new PaymentRealDriver(configuration.getPaymentBaseUrl());
+            case STUB -> new PaymentStubDriver(configuration.getPaymentBaseUrl());
         };
     }
 }

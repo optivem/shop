@@ -13,9 +13,11 @@ public class Configuration
     private readonly string? keycloakBaseUrl;
     private readonly ExternalSystemMode externalSystemMode;
     private readonly ChannelMode channelMode;
+    private readonly string? paymentBaseUrl;
 
     public Configuration(string shopUiBaseUrl, string shopApiBaseUrl, string erpBaseUrl, string taxBaseUrl,
-        string clockBaseUrl, string? keycloakBaseUrl, ExternalSystemMode externalSystemMode, ChannelMode channelMode = ChannelMode.Dynamic)
+        string clockBaseUrl, string? keycloakBaseUrl, ExternalSystemMode externalSystemMode, ChannelMode channelMode = ChannelMode.Dynamic,
+        string? paymentBaseUrl = null)
     {
         this.shopUiBaseUrl = shopUiBaseUrl;
         this.shopApiBaseUrl = shopApiBaseUrl;
@@ -25,6 +27,7 @@ public class Configuration
         this.keycloakBaseUrl = keycloakBaseUrl;
         this.externalSystemMode = externalSystemMode;
         this.channelMode = channelMode;
+        this.paymentBaseUrl = paymentBaseUrl;
     }
 
     public string MyShopUiBaseUrl => shopUiBaseUrl;
@@ -38,4 +41,8 @@ public class Configuration
 
     public ExternalSystemMode ExternalSystemMode => externalSystemMode;
     public ChannelMode ChannelMode => channelMode;
+
+    /// <summary>Only the Payment contract tests need it; fail fast if it is missing.</summary>
+    public string PaymentBaseUrl => paymentBaseUrl
+        ?? throw new InvalidOperationException("Payment base URL is not configured. Set Payment:ApiBaseUrl in the appsettings file or PAYMENT_API_BASE_URL_<MODE>.");
 }
