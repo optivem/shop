@@ -13,7 +13,7 @@ title: Place Order
 2. The system checks that the user is allowed to place orders.
 3. The system checks with the Clock that orders are being accepted at this time ([BR-9](business-rules.md)).
 4. The system validates the quantity and the shipping address ([BR-10](business-rules.md)).
-5. The system gets the product and its unit price from the ERP, and whether a promotion is active.
+5. The system gets the product, its unit price and its available quantity from the ERP, and whether a promotion is active. It checks the ordered quantity against the available quantity ([BR-12](business-rules.md)).
 6. The system validates the coupon ([BR-8](business-rules.md)).
 7. The system calculates the price: the base price, the promotion if the ERP reports one, the coupon discount, the subtotal, tax at the rate of the shipping address's country and the total, rounding each amount once ([BR-1 to BR-7](business-rules.md)).
 8. The system stores the order with its shipping address and records the coupon use ([BR-11](business-rules.md)).
@@ -36,6 +36,8 @@ title: Place Order
     - The system tells the customer product information can't be retrieved right now. The use case ends.
 - 5b. The SKU is missing, or no product has that SKU:
     - The system tells the customer the product doesn't exist. Resume at step 1.
+- 5c. The quantity is above the product's available quantity ([BR-12](business-rules.md)):
+    - The system tells the customer the order is rejected because only that many units are in stock. Resume at step 1.
 - 6a. The coupon doesn't exist, is not yet valid, has expired or has reached its usage limit ([BR-8](business-rules.md)):
     - The system tells the customer the coupon can't be used. Resume at step 1.
 

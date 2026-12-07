@@ -13,3 +13,4 @@ Use case: [UC-001 Place Order](use-case-narrative.md). Acceptance criteria: [acc
 - BR-9. Year-end closing: no orders are placed on December 31st from 23:59:00 to 23:59:59 (UTC, by the Clock). Orders are accepted again from 00:00:00 on January 1st.
 - BR-10. A shipping address needs a first name, last name, street, postal code, city and country; a field that holds only spaces counts as empty. The country must be a supported shipping country: one the tax service has a rate for (today US, DE and GB, the same list as UC-010 Manage Profile).
 - BR-11. The order keeps the shipping address it was placed with, and the order details show it.
+- BR-12. Stock: an order is placed only when its quantity is no more than the product's available quantity, as the ERP reports it; an order for exactly the available quantity is placed. An order above it is rejected with the number of units in stock. A product with 0 available is out of stock, so no quantity can be ordered.

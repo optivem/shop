@@ -10,3 +10,4 @@ Use case: [UC-008 Manage Cart](use-case-narrative.md). Acceptance criteria: [acc
 - BR-6. The visitor can change a line's quantity by typing it or with the stepper, which raises or lowers it by 1 within 1 to 99. The line total, subtotal and cart badge follow the new quantity.
 - BR-7. Removing a line takes the product out of the cart entirely. The subtotal and cart badge follow.
 - BR-8. Keeping a cart needs no sign-in. The cart stays with the visitor's browser across pages and visits, and it is still there, unchanged, after the visitor signs in.
+- BR-9. Stock: a product whose available quantity, as the ERP reports it, is 0 cannot be added to the cart. A cart line above the available quantity is flagged and blocks checkout, because Place Order (UC-001, BR-12) would reject it. The cart itself keeps its quantities; stock is checked against the ERP again every time the cart is shown and when the order is placed.
