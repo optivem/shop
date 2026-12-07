@@ -10,9 +10,11 @@ git config core.hooksPath .githooks
 
 The hook at `.githooks/pre-commit` rejects commits matching the accidental-rehearsal-leak shape (generic "Sync changes" message + touching `system/**` or `system-test/**` + Claude co-author trailer). It exists because of incident `d325a797` (reverted in `7ce32f0e`).
 
-## Rehearsal branches: keep permanently — NEVER delete
+## Rehearsal branches and issues: keep permanently — NEVER delete
 
 `rehearsal/*` branches (e.g. `rehearsal/69-reject-order-with-line-quantity-of-100`, `rehearsal/76-bug-order-cancellation-blackout-on-dec`) are kept **permanently** because they are used for student demos. Never delete them — not on the remote, not locally — and never propose them for cleanup, even when they look stale (months old, unmerged, far behind `main`). This applies to branch cleanups, stale-branch audits, and any helper script that prunes branches.
+
+The same goes for the **issues** those branches implement (the `<N>` in `rehearsal/<N>-<slug>`): each carries the `rehearsal` label. Never delete them, never close them as done, obsolete, duplicate or not planned, and never rewrite them into a different story. Triage, issue cleanups and "delete idea #N" requests must skip any issue labelled `rehearsal`. When you create a new `rehearsal/*` branch, add the `rehearsal` label to its issue.
 
 ## Documentation: No GitHub Pages
 
