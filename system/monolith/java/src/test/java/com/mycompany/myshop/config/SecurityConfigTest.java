@@ -254,9 +254,10 @@ class SecurityConfigTest {
             .andExpect(jsonPath("$.detail").value("You do not have permission to perform this action"));
     }
 
+    /** No CSRF token, as a real anonymous API client sends: asked to authenticate, not forbidden by the CSRF check. */
     @Test
     void anonymousCannotPlaceOrder() throws Exception {
-        mockMvc.perform(post("/api/orders").with(csrf())
+        mockMvc.perform(post("/api/orders")
                 .contentType("application/json").content("{}"))
             .andExpect(status().isUnauthorized())
             .andExpect(jsonPath("$.detail").value("Authentication is required"));
