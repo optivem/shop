@@ -25,9 +25,19 @@ const BREAKER_FAILURE_THRESHOLD = 0.5;
 const BREAKER_SAMPLING_DURATION_MS = 10_000;
 const BREAKER_MINIMUM_CALLS = 5;
 
+// Stub stacks only (the same variables the Java backends read): the failure-rate threshold in percent and the number
+// of half-open trial calls. The outage request's last retry can take a trial permit as the breaker half-opens, so the
+// next page's concurrent ERP calls need more than one permit; with a 100% threshold a single good trial among them
+// still closes the breaker. Cockatiel needs a threshold below 1, so 100% becomes 99.9%.
+const BREAKER_MAX_THRESHOLD = 0.999;
+
 export interface ResilienceOptions {
   timeoutMs: number;
   halfOpenAfterMs: number;
+  /** Share of calls that must fail to open the breaker, 0 to 1 exclusive. */
+  failureThreshold: number;
+  /** Half-open trial calls; unset keeps cockatiel's single trial call. */
+  halfOpenCalls?: number;
 }
 
 /** An outbound call; it must pass the signal to fetch so a timed-out attempt really aborts. */
@@ -48,6 +58,17 @@ export function resilienceOptionsFrom(
       configService.get<string>(
         'EXTERNAL_BREAKER_HALF_OPEN_AFTER_MS',
         DEFAULT_BREAKER_HALF_OPEN_AFTER_MS,
+      ),
+    ),
+    failureThreshold: failureThresholdFrom(
+      configService.get<string>(
+        'RESILIENCE_CIRCUITBREAKER_FAILURERATETHRESHOLD',
+      ),
+    ),
+    halfOpenCalls: optionalPositiveInteger(
+      'RESILIENCE_CIRCUITBREAKER_PERMITTEDCALLSINHALFOPENSTATE',
+      configService.get<string>(
+        'RESILIENCE_CIRCUITBREAKER_PERMITTEDCALLSINHALFOPENSTATE',
       ),
     ),
   };
@@ -71,8 +92,16 @@ export function idempotentCallPolicy(
   });
   const breakerPolicy = circuitBreaker(handleWhen(isTransient), {
     halfOpenAfter: options.halfOpenAfterMs,
+    ...(options.halfOpenCalls === undefined
+      ? {}
+      : {
+          halfOpenSampling: {
+            calls: options.halfOpenCalls,
+            threshold: options.failureThreshold,
+          },
+        }),
     breaker: new SamplingBreaker({
-      threshold: BREAKER_FAILURE_THRESHOLD,
+      threshold: options.failureThreshold,
       duration: BREAKER_SAMPLING_DURATION_MS,
       minimumRps: BREAKER_MINIMUM_CALLS / (BREAKER_SAMPLING_DURATION_MS / 1000),
     }),
@@ -96,6 +125,29 @@ function isTransient(error: unknown): boolean {
     (error instanceof Error &&
       (error.name === 'AbortError' || error.name === 'TimeoutError'))
   );
+}
+
+function failureThresholdFrom(percent: string | undefined): number {
+  const key = 'RESILIENCE_CIRCUITBREAKER_FAILURERATETHRESHOLD';
+  if (percent === undefined || percent === '') {
+    return BREAKER_FAILURE_THRESHOLD;
+  }
+  const parsed = positiveInteger(key, percent);
+  if (parsed > 100) {
+    throw new Error(
+      `${key} must be a percentage from 1 to 100, got: ${percent}`,
+    );
+  }
+  return Math.min(parsed / 100, BREAKER_MAX_THRESHOLD);
+}
+
+function optionalPositiveInteger(
+  key: string,
+  value: string | undefined,
+): number | undefined {
+  return value === undefined || value === ''
+    ? undefined
+    : positiveInteger(key, value);
 }
 
 function positiveInteger(key: string, value: string): number {

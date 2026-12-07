@@ -25,6 +25,12 @@ const BREAKER_FAILURE_THRESHOLD = 0.5;
 const BREAKER_SAMPLING_DURATION_MS = 10_000;
 const BREAKER_MINIMUM_CALLS = 5;
 
+// Stub stacks only (the same variables the Java backends read): the failure-rate threshold in percent and the number
+// of half-open trial calls. The outage request's last retry can take a trial permit as the breaker half-opens, so the
+// next page's concurrent ERP calls need more than one permit; with a 100% threshold a single good trial among them
+// still closes the breaker. Cockatiel needs a threshold below 1, so 100% becomes 99.9%.
+const BREAKER_MAX_THRESHOLD = 0.999;
+
 /** A non-2xx answer from an external system; 5xx is retried and trips the breaker, 4xx is not. */
 export class HttpStatusError extends Error {
   constructor(
@@ -72,10 +78,12 @@ function idempotentCallPolicy(): IdempotentCallPolicy {
     maxAttempts: RETRIES,
     backoff: new ExponentialBackoff({ initialDelay: BACKOFF_INITIAL_DELAY_MS, maxDelay: BACKOFF_MAX_DELAY_MS }),
   });
+  const failureThreshold = breakerFailureThreshold();
   const breakerPolicy = circuitBreaker(handleWhen(isTransient), {
     halfOpenAfter: EXTERNAL_BREAKER_HALF_OPEN_AFTER_MS(),
+    ...halfOpenSampling(failureThreshold),
     breaker: new SamplingBreaker({
-      threshold: BREAKER_FAILURE_THRESHOLD,
+      threshold: failureThreshold,
       duration: BREAKER_SAMPLING_DURATION_MS,
       minimumRps: BREAKER_MINIMUM_CALLS / (BREAKER_SAMPLING_DURATION_MS / 1000),
     }),
@@ -97,6 +105,25 @@ function isTransient(error: unknown): boolean {
     error instanceof TypeError ||
     (error instanceof Error && (error.name === 'AbortError' || error.name === 'TimeoutError'))
   );
+}
+
+function breakerFailureThreshold(): number {
+  const key = 'RESILIENCE_CIRCUITBREAKER_FAILURERATETHRESHOLD';
+  const percent = process.env[key];
+  if (percent === undefined || percent === '') {
+    return BREAKER_FAILURE_THRESHOLD;
+  }
+  const parsed = positiveInteger(key, percent);
+  if (parsed > 100) {
+    throw new Error(`${key} must be a percentage from 1 to 100, got: ${percent}`);
+  }
+  return Math.min(parsed / 100, BREAKER_MAX_THRESHOLD);
+}
+
+function halfOpenSampling(threshold: number): { halfOpenSampling?: { calls: number; threshold: number } } {
+  const key = 'RESILIENCE_CIRCUITBREAKER_PERMITTEDCALLSINHALFOPENSTATE';
+  const calls = process.env[key];
+  return calls === undefined || calls === '' ? {} : { halfOpenSampling: { calls: positiveInteger(key, calls), threshold } };
 }
 
 function positiveInteger(key: string, value: string): number {
