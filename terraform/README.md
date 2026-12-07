@@ -268,6 +268,50 @@ if ! grep -qx "projects/$PROJECT_ID/topics/$SYSTEM-events" <<< "$topics"; then
 fi
 ```
 
+### Extra service per environment
+
+To deploy an extra service (a worker, an API next to the shop) to every environment, add a local composite action at `.github/actions/local-deploy/action.yml`. Shop never ships it. The stage workflows `_acceptance-stage.yml` (acceptance) and `_deploy-stage.yml` (QA and production) run it as the last step of their `deploy-stack` job, after the system and its external systems are deployed and healthy, before the smoke and acceptance tests run. Without the file the step is skipped and nothing changes.
+
+Inputs the action receives:
+
+| Input | Value |
+|-------|-------|
+| `stage` | `acceptance`, `qa` or `production` |
+| `environment` | the GitHub Environment the job runs in, e.g. `multitier-java-qa` |
+| `project-id` | `GCP_PROJECT_ID` of that environment |
+| `region` | `GCP_REGION` of that environment |
+| `system-name` | `SYSTEM_NAME` |
+| `architecture` | `multitier` or `monolith` |
+| `language` | `java`, `dotnet` or `typescript` |
+| `stack` | `real` or `stub`, in acceptance only (empty otherwise) |
+
+Declare the inputs the action uses. Acceptance deploys two stacks per run (`real` and `stub`, in parallel), so the action runs twice there: include `stack` in the service name, or the two runs overwrite each other.
+
+The action authenticates nothing itself: the job's Google Cloud auth and `gcloud` setup steps have already run, so `gcloud` is logged in as the deployer service account. That account can deploy Cloud Run services in the project; anything beyond that (other APIs, roles) comes from your own `*.local.tf` files. A failing step fails the job, and so the stage.
+
+```yaml
+# .github/actions/local-deploy/action.yml
+name: local-deploy
+description: Deploy the extra service
+inputs:
+  stage: { required: true }
+  project-id: { required: true }
+  region: { required: true }
+  system-name: { required: true }
+  stack: { required: false, default: '' }
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        set -euo pipefail
+        gcloud run deploy "${{ inputs.system-name }}-extra-${{ inputs.stage }}${{ inputs.stack && format('-{0}', inputs.stack) || '' }}" \
+          --project "${{ inputs.project-id }}" --region "${{ inputs.region }}" \
+          --image ghcr.io/my-org/my-extra:latest --allow-unauthenticated
+```
+
+Greeter's sync (`scripts/sync-cloud-setup-from-shop.sh` in optivem/greeter) does not sync `.github/`, so the action is kept. If a system syncs the workflows later, keep `.github/actions/local-deploy/`.
+
 ## Troubleshooting
 
 ### Authentication issues

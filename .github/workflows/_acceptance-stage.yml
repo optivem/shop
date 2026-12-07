@@ -400,6 +400,11 @@ jobs:
       EXT_PORT: ${{ matrix.ext-port }}
       DOMAIN: ${{ matrix.stack == 'real' && inputs.e2e-domain || matrix.stack == 'stub' && inputs.acc-domain || '' }}
     steps:
+      # For the system's own local deploy action (last step). Before the Google auth step: a
+      # checkout cleans the workspace, which is where that step writes its credentials file.
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v3
         with:
@@ -596,6 +601,24 @@ jobs:
           max-attempts: '30'
           wait-seconds: '10'
           timeout-seconds: '300'
+
+      # Extension point (terraform/README.md, "Extra service per environment"): a system made from
+      # shop adds .github/actions/local-deploy/action.yml, which shop never ships, to deploy its own
+      # extra service here. Skipped when the file is absent. It resolves against the workflow's own
+      # checkout (the workspace root), the same tree hashFiles reads; a failure fails the stage.
+      # Runs once per stack (real and stub), so `stack` lets the action name the two apart.
+      - name: Deploy Extra Service (local-deploy, ${{ matrix.stack }})
+        if: hashFiles('.github/actions/local-deploy/action.yml') != ''
+        uses: ./.github/actions/local-deploy
+        with:
+          stage: acceptance
+          environment: ${{ inputs.architecture }}-${{ inputs.language }}-acceptance
+          project-id: ${{ vars.GCP_PROJECT_ID }}
+          region: ${{ vars.GCP_REGION }}
+          system-name: ${{ vars.SYSTEM_NAME }}
+          architecture: ${{ inputs.architecture }}
+          language: ${{ inputs.language }}
+          stack: ${{ matrix.stack }}
 
   # === Run System Tests ===
   run:
