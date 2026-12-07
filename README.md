@@ -87,6 +87,7 @@ graph LR
     Customer([Customer])
     ERP([ERP])
     Clock([Clock])
+    Payment([Payment])
 
     Customer --> PlaceOrder(Place Order)
     Customer --> ViewOrder(View Order)
@@ -95,6 +96,7 @@ graph LR
 
     PlaceOrder --> ERP
     PlaceOrder --> Clock
+    PlaceOrder --> Payment
 ```
 
 ### Use case dependencies

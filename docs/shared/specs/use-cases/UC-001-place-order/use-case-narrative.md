@@ -6,7 +6,7 @@ title: Place Order
 # UC-001 Place Order
 
 **Primary actor:** Customer
-**Secondary actors:** ERP, Clock, Tax
+**Secondary actors:** ERP, Clock, Tax, Payment
 
 ## Main Success Scenario
 1. The customer submits an order for a product: its SKU, a quantity, a shipping address (first name, last name, street, postal code, city and country) and, optionally, a coupon code.
@@ -16,7 +16,7 @@ title: Place Order
 5. The system gets the product, its unit price and its available quantity from the ERP, and whether a promotion is active. It checks the ordered quantity against the available quantity ([BR-12](business-rules.md)).
 6. The system validates the coupon ([BR-8](business-rules.md)).
 7. The system calculates the price: the base price, the promotion if the ERP reports one, the coupon discount, the subtotal, tax at the rate of the shipping address's country and the total, rounding each amount once ([BR-1 to BR-7](business-rules.md)).
-8. The system stores the order with its shipping address and records the coupon use ([BR-11](business-rules.md)).
+8. The system takes the payment for the total from the Payment provider ([BR-13](business-rules.md)), stores the order with its shipping address and the payment reference, and records the coupon use ([BR-11](business-rules.md)).
 9. The system shows the customer the order confirmation with the order number.
 
 ## Extensions
@@ -41,13 +41,18 @@ title: Place Order
 - 6a. The coupon doesn't exist, is not yet valid, has expired or has reached its usage limit ([BR-8](business-rules.md)):
     - The system tells the customer the coupon can't be used. Resume at step 1.
 
+- 8a. The Payment provider declines the payment ([BR-13](business-rules.md)):
+    - The system places no order and records no coupon use, and tells the customer the payment was declined. The use case ends.
+- 8b. The Payment provider is unavailable ([BR-13](business-rules.md)):
+    - The system places no order and records no coupon use, and tells the customer payment is temporarily unavailable. The use case ends.
+
 ## Dependencies
 
 What this use case's acceptance tests run to set a scenario up (Given) and to check its outcome (Then) ([how these are derived](../README.md#dependencies)).
 
 - **Use cases (Given):** [UC-014 Create Admin](../UC-014-create-admin/use-case-narrative.md) (the scenario's admin publishes the coupons), [UC-004 Publish Coupon](../UC-004-publish-coupon/use-case-narrative.md), [UC-001 Place Order](../UC-001-place-order/use-case-narrative.md) (orders placed earlier)
 - **Use cases (Then):** [UC-002 View Order](../UC-002-view-order/use-case-narrative.md) (the placed order), [UC-005 Browse Coupons](../UC-005-browse-coupons/use-case-narrative.md) (the coupon's usage count)
-- **External systems (stubbed):** ERP, Tax, Clock
+- **External systems (stubbed):** ERP, Tax, Clock, Payment
 
 ## Acceptance criteria
 

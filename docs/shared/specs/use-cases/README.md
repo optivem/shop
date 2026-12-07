@@ -16,6 +16,7 @@ graph LR
     ERP([ERP])
     Clock([Clock])
     Tax([Tax])
+    Payment([Payment])
 
     Visitor --> BrowseCatalog(UC-006 Browse Catalog)
     Visitor --> ViewProduct(UC-007 View Product)
@@ -43,6 +44,7 @@ graph LR
     PlaceOrder --> Clock
     CancelOrder --> Clock
     PlaceOrder --> Tax
+    PlaceOrder --> Payment
 ```
 
 GitHub renders Mermaid without clickable links, so use the table below to open each use case.
@@ -85,7 +87,7 @@ The use cases are grouped by area; the IDs keep their original numbering, so the
 | UC-013 | [Create Customer](UC-013-create-customer/use-case-narrative.md) | Visitor | implemented |
 | UC-014 | [Create Admin](UC-014-create-admin/use-case-narrative.md) | Admin | planned |
 
-Secondary actors: ERP supplies product data (Place Order, Browse Catalog, View Product, and current prices in Manage Cart). Clock supplies the current time where time matters (Place Order, including coupon validity; Cancel Order). Check Out reaches both through Place Order. The sign-in accounts of Create Customer and Create Admin live in the identity provider (Keycloak).
+Secondary actors: ERP supplies product data (Place Order, Browse Catalog, View Product, and current prices in Manage Cart). Clock supplies the current time where time matters (Place Order, including coupon validity; Cancel Order). Payment takes the order's payment (Place Order). Check Out reaches ERP, Clock and Payment through Place Order. The sign-in accounts of Create Customer and Create Admin live in the identity provider (Keycloak).
 
 ## Dependencies
 
