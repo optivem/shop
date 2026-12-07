@@ -3,7 +3,7 @@
 #
 # One state project per Google account, found by label (so every machine and every
 # scaffolded system finds the same one), holding one versioned bucket; each repo
-# keeps its state under its own prefix (owner/repo).
+# keeps its state under its own prefix (owner/repo, or owner/repo/<env> with --env).
 
 STATE_PROJECT_LABEL="purpose=terraform-state"
 
@@ -83,4 +83,55 @@ init_state_backend() {
   else
     terraform init "${args[@]}" -reconfigure
   fi
+}
+
+# --env <name>: one GCP project, Terraform state prefix and set of GitHub Environment variables per environment.
+# Fails fast on a name that is not a lowercase word of 1-20 chars
+validate_environment_name() {
+  local name="$1"
+  if [[ ! "$name" =~ ^[a-z][a-z0-9-]{0,19}$ ]]; then
+    echo "❌ Invalid --env '$name': use a lowercase name matching [a-z][a-z0-9-]{0,19} (e.g. acceptance, qa, production, or a scratch name)." >&2
+    return 1
+  fi
+}
+
+# Prints the GitHub Environments an environment's GCP variables belong to, one per line.
+# Stages: acceptance, qa and production cover the stage's environment and one per flavor; any other name is a
+# scratch environment: a GitHub Environment of that exact name. Flavors: "<architecture>-<language>" arguments after the name
+github_environments_for() {
+  local env="$1" flavor
+  shift
+  case "$env" in
+    acceptance|qa)
+      echo "$env"
+      for flavor in "$@"; do echo "${flavor}-${env}"; done ;;
+    production)
+      echo "production"
+      echo "production-release"
+      for flavor in "$@"; do echo "${flavor}-production"; done ;;
+    *) echo "$env" ;;
+  esac
+}
+
+# Parses the scripts' arguments into AUTO_APPROVE (--yes, only when allow_yes is true) and ENVIRONMENT (--env <name> or --env=<name>)
+parse_script_args() {
+  local allow_yes="$1"
+  shift
+  AUTO_APPROVE=false
+  ENVIRONMENT=""
+  while (( $# > 0 )); do
+    case "$1" in
+      --yes)
+        if [[ "$allow_yes" != true ]]; then echo "❌ Unknown argument '$1'." >&2; return 1; fi
+        AUTO_APPROVE=true ;;
+      --env=*) ENVIRONMENT="${1#--env=}" ;;
+      --env)
+        if (( $# < 2 )); then echo "❌ --env needs a name, e.g. --env qa." >&2; return 1; fi
+        ENVIRONMENT="$2"
+        shift ;;
+      *) echo "❌ Unknown argument '$1' (expected $([[ "$allow_yes" == true ]] && echo "[--yes] ")[--env <name>])." >&2; return 1 ;;
+    esac
+    shift
+  done
+  return 0
 }

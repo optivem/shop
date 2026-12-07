@@ -18,8 +18,11 @@ check "cloud_run_service_name_length" {
 }
 
 resource "google_project" "this" {
-  name       = local.system_name
+  # The environment goes into the display name and a label, never into the ID (GCP caps IDs at 30 chars);
+  # with no environment both stay as they were, so an existing single-project system plans no change
+  name       = var.environment == "" ? local.system_name : substr("${local.system_name} ${var.environment}", 0, 30) # GCP caps display names at 30 chars
   project_id = "${local.system_name}-${random_id.project_suffix.hex}"
+  labels     = var.environment == "" ? null : { environment = var.environment }
   # Set on the project itself so billing is linked before any API is enabled (Cloud Run requires it)
   billing_account     = var.billing_account_id
   auto_create_network = false

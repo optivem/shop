@@ -16,10 +16,20 @@ set -euo pipefail
 # Optional: ACC_DOMAIN / E2E_DOMAIN / QA_DOMAIN / PROD_DOMAIN=<domain> map the permanent environments, and
 #   KEYCLOAK_DOMAIN=<domain> the shared Keycloak, to custom domains: this script then runs setup-custom-domains.sh,
 #   whose header lists what you need first (domain verified for your gcloud account, a CNAME to ghs.googlehosted.com)
-# Usage: ./setup-gcp.sh [--yes]   (--yes applies Terraform plans that change/destroy resources without asking)
+# Usage: ./setup-gcp.sh [--yes] [--env <name>]
+#   --yes applies Terraform plans that change/destroy resources without asking.
+#   --env <name> (lowercase, [a-z][a-z0-9-]{0,19}) sets up that environment on its own: its own GCP project, Terraform
+#   state (prefix <owner/repo>/<name>) and GitHub Environment variables (GCP_PROJECT_ID, GCP_REGION,
+#   GCP_WORKLOAD_IDENTITY_PROVIDER, GCP_SERVICE_ACCOUNT) on every GitHub Environment of the stage:
+#     acceptance: acceptance, <architecture>-<language>-acceptance     qa: qa, <architecture>-<language>-qa
+#     production: production, production-release, <architecture>-<language>-production
+#     any other name: a GitHub Environment of that name
+#   Without --env: one project for the whole system, state prefix <owner/repo>, repo-level variables.
 
-AUTO_APPROVE=false
-[[ "${1:-}" == "--yes" ]] && AUTO_APPROVE=true
+# shellcheck source=terraform/state-backend.sh
+source "$(dirname "$0")/terraform/state-backend.sh"
+parse_script_args true "$@" || exit 1
+[[ -z "$ENVIRONMENT" ]] || validate_environment_name "$ENVIRONMENT" || exit 1
 
 # Flavors whose databases to create (see FLAVORS above). Checked before anything is created.
 DEFAULT_FLAVORS="multitier-java multitier-dotnet multitier-typescript monolith-java monolith-dotnet monolith-typescript"
@@ -61,8 +71,6 @@ echo ""
 
 # shellcheck source=terraform/neon.sh
 source "$(dirname "$0")/terraform/neon.sh"
-# shellcheck source=terraform/state-backend.sh
-source "$(dirname "$0")/terraform/state-backend.sh"
 # shellcheck source=terraform/kill-switch.sh
 source "$(dirname "$0")/terraform/kill-switch.sh"
 
@@ -104,6 +112,8 @@ echo ""
 REPO=$(gh repo view --json nameWithOwner -q '.nameWithOwner')
 echo "  📦 GitHub repo: $REPO"
 echo "  🔑 Keycloak (sign-in): $KEYCLOAK"
+STATE_PREFIX="$REPO${ENVIRONMENT:+/$ENVIRONMENT}"   # one Terraform state per environment
+[[ -z "$ENVIRONMENT" ]] || echo "  🌍 Environment: $ENVIRONMENT (state prefix $STATE_PREFIX)"
 echo ""
 
 # The state project comes first: the billing lookup below needs a project to run against
@@ -139,14 +149,14 @@ echo ""
 echo "Initializing Terraform (remote state in GCS)..."
 cd "$(dirname "$0")/terraform"
 STATE_BUCKET=$(ensure_state_backend "$STATE_PROJECT" "$BILLING_ACCOUNT")
-echo "  ✅ State: gs://$STATE_BUCKET/$REPO"
+echo "  ✅ State: gs://$STATE_BUCKET/$STATE_PREFIX"
 use_state_project_for_quota "$STATE_PROJECT"
-init_state_backend "$STATE_BUCKET" "$REPO"
+init_state_backend "$STATE_BUCKET" "$STATE_PREFIX"
 
 # Plan
 echo ""
 echo "Planning infrastructure..."
-terraform plan -var="github_repo=$REPO" -var="billing_account_id=$BILLING_ACCOUNT" -var="system_name=${SYSTEM_NAME:-}" -var="keycloak=$KEYCLOAK" \
+terraform plan -var="github_repo=$REPO" -var="billing_account_id=$BILLING_ACCOUNT" -var="system_name=${SYSTEM_NAME:-}" -var="keycloak=$KEYCLOAK" -var="environment=$ENVIRONMENT" \
   -var="billing_kill_switch_amount=${BILLING_KILL_SWITCH_AMOUNT:-5}" -out=tfplan
 
 # Apply: additions go ahead; updates/deletes need confirmation (or --yes)
@@ -164,7 +174,7 @@ elif [[ -n "$RISKY" && "$AUTO_APPROVE" != "true" ]]; then
   echo "Proceed with applying? (yes/no)"
   read -r PROCEED
   if [[ "$PROCEED" != "yes" ]]; then
-    echo "Cancelled. Run './setup-gcp.sh' again to continue."
+    echo "Cancelled. Run './setup-gcp.sh${ENVIRONMENT:+ --env $ENVIRONMENT}' again to continue."
     rm -f tfplan
     exit 0
   fi
@@ -195,10 +205,22 @@ set_adc_quota_project "$PROJECT_ID"
 # Configure GitHub repo with variables
 echo ""
 echo "Configuring GitHub repository..."
-gh variable set GCP_PROJECT_ID --body "$PROJECT_ID"
-gh variable set GCP_REGION --body "$REGION"
-gh variable set GCP_WORKLOAD_IDENTITY_PROVIDER --body "$WIF_PROVIDER"
-gh variable set GCP_SERVICE_ACCOUNT --body "$SA_EMAIL"
+if [[ -z "$ENVIRONMENT" ]]; then
+  gh variable set GCP_PROJECT_ID --body "$PROJECT_ID"
+  gh variable set GCP_REGION --body "$REGION"
+  gh variable set GCP_WORKLOAD_IDENTITY_PROVIDER --body "$WIF_PROVIDER"
+  gh variable set GCP_SERVICE_ACCOUNT --body "$SA_EMAIL"
+else
+  # The environment's own project: variables go on each GitHub Environment of the stage (created when missing)
+  while IFS= read -r gh_env; do
+    gh api -X PUT "repos/$REPO/environments/$gh_env" > /dev/null
+    gh variable set GCP_PROJECT_ID --env "$gh_env" --body "$PROJECT_ID"
+    gh variable set GCP_REGION --env "$gh_env" --body "$REGION"
+    gh variable set GCP_WORKLOAD_IDENTITY_PROVIDER --env "$gh_env" --body "$WIF_PROVIDER"
+    gh variable set GCP_SERVICE_ACCOUNT --env "$gh_env" --body "$SA_EMAIL"
+    echo "  ✅ GitHub Environment $gh_env: GCP_PROJECT_ID, GCP_REGION, GCP_WORKLOAD_IDENTITY_PROVIDER, GCP_SERVICE_ACCOUNT"
+  done < <(github_environments_for "$ENVIRONMENT" "${SELECTED_FLAVORS[@]}")
+fi
 gh variable set SYSTEM_NAME --body "$SYSTEM"
 
 echo "  ✅ GCP_PROJECT_ID = $PROJECT_ID"
@@ -371,5 +393,5 @@ fi
 echo "  Next steps:"
 echo "    - Trigger the acceptance stage of a flavor: gh workflow run <architecture>-<language>-acceptance-stage.yml"
 echo "                       (gh workflow list shows the workflow names; flavors set up: ${SELECTED_FLAVORS[*]})"
-echo "    - To tear down:    ./teardown-gcp.sh   (GCP project, Neon project, GitHub variables)"
+echo "    - To tear down:    ./teardown-gcp.sh   (GCP project, Neon project, GitHub variables; ./teardown-gcp.sh --env <name> removes one environment only)"
 echo ""

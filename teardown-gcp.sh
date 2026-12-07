@@ -3,9 +3,20 @@ set -euo pipefail
 
 # Tear down what setup-gcp.sh creates: the GCP project (Terraform), the Neon project
 # and the GitHub repo variables
+#
+# Usage: ./teardown-gcp.sh [--env <name>]
+#   --env <name> tears down only that environment (see setup-gcp.sh): its GCP project, found through the Terraform
+#   state under <owner/repo>/<name>, and the GCP_* variables setup-gcp.sh set on its GitHub Environments (the GitHub
+#   Environments themselves stay: they may hold protection rules and secrets). The Neon project and the repo-level
+#   variables belong to the whole system, so they stay. Other environments are left alone.
+
+# shellcheck source=terraform/state-backend.sh
+source "$(dirname "$0")/terraform/state-backend.sh"
+parse_script_args false "$@" || exit 1
+[[ -z "$ENVIRONMENT" ]] || validate_environment_name "$ENVIRONMENT" || exit 1
 
 echo "========================================="
-echo " GCP Infrastructure Teardown"
+echo " GCP Infrastructure Teardown${ENVIRONMENT:+ ($ENVIRONMENT environment)}"
 echo "========================================="
 echo ""
 
@@ -39,13 +50,11 @@ REPO=$(gh repo view --json nameWithOwner -q '.nameWithOwner')
 
 # Find the project through the remote state (works from any clone/machine)
 cd "$(dirname "$0")/terraform"
-# shellcheck source=terraform/state-backend.sh
-source ./state-backend.sh
 STATE_PROJECT=$(find_state_project)
 PROJECT_ID=""
 SYSTEM=""
 if [[ -n "$STATE_PROJECT" ]]; then
-  init_state_backend "${STATE_PROJECT}-tfstate" "$REPO" > /dev/null
+  init_state_backend "${STATE_PROJECT}-tfstate" "$REPO${ENVIRONMENT:+/$ENVIRONMENT}" > /dev/null
   # -json, not -raw: with no outputs, -raw prints a warning to stdout and still exits 0
   OUTPUTS=$(terraform output -json 2> /dev/null) || OUTPUTS="{}"
   PROJECT_ID=$(jq -r '.project_id.value // empty' <<< "$OUTPUTS")
@@ -59,19 +68,45 @@ if [[ -z "$SYSTEM" ]]; then
   SYSTEM="${SYSTEM_NAME:-$(echo "${REPO#*/}" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9-]/-/g' | cut -c1-14 | sed 's/^-*//; s/-*$//')}"
 fi
 
-GH_VARIABLES=(GCP_PROJECT_ID GCP_REGION GCP_WORKLOAD_IDENTITY_PROVIDER GCP_SERVICE_ACCOUNT SYSTEM_NAME ACC_DOMAIN E2E_DOMAIN QA_DOMAIN PROD_DOMAIN KEYCLOAK_DOMAIN)
-EXISTING_VARIABLES=$(gh variable list --json name -q '.[].name')
+# Each entry is "<github-environment>:<variable>" (--env) or "<variable>" (repo level)
 LEFTOVER_VARIABLES=()
-for v in "${GH_VARIABLES[@]}"; do
-  grep -qx "$v" <<< "$EXISTING_VARIABLES" && LEFTOVER_VARIABLES+=("$v")
-done
+if [[ -z "$ENVIRONMENT" ]]; then
+  GH_VARIABLES=(GCP_PROJECT_ID GCP_REGION GCP_WORKLOAD_IDENTITY_PROVIDER GCP_SERVICE_ACCOUNT SYSTEM_NAME ACC_DOMAIN E2E_DOMAIN QA_DOMAIN PROD_DOMAIN KEYCLOAK_DOMAIN)
+  EXISTING_VARIABLES=$(gh variable list --json name -q '.[].name')
+  for v in "${GH_VARIABLES[@]}"; do
+    grep -qx "$v" <<< "$EXISTING_VARIABLES" && LEFTOVER_VARIABLES+=("$v")
+  done
+else
+  GH_VARIABLES=(GCP_PROJECT_ID GCP_REGION GCP_WORKLOAD_IDENTITY_PROVIDER GCP_SERVICE_ACCOUNT)
+  # Every flavor the setup may have covered (FLAVORS narrows it), so no environment variable is left behind
+  all_flavors="${FLAVORS:-multitier-java multitier-dotnet multitier-typescript monolith-java monolith-dotnet monolith-typescript}"
+  read -r -a ALL_FLAVORS <<< "${all_flavors//,/ }"
+  while IFS= read -r gh_env; do
+    # A GitHub Environment that does not exist (HTTP 404) has no variables; any other failure stops here
+    if ! env_vars=$(gh variable list --env "$gh_env" --json name -q '.[].name' 2>&1); then
+      if [[ "$env_vars" == *"HTTP 404"* || "$env_vars" == *"not found"* ]]; then env_vars=""
+      else echo "❌ Could not list the variables of GitHub Environment $gh_env: $env_vars" >&2; exit 1; fi
+    fi
+    for v in "${GH_VARIABLES[@]}"; do
+      grep -qx "$v" <<< "$env_vars" && LEFTOVER_VARIABLES+=("$gh_env:$v")
+    done
+  done < <(github_environments_for "$ENVIRONMENT" "${ALL_FLAVORS[@]}")
+fi
 
-neon_resolve_org || exit 1
-NEON_PROJECT_ID=$(neon_find_project "$SYSTEM") || exit 1
+if [[ -z "$ENVIRONMENT" ]]; then
+  neon_resolve_org || exit 1
+  NEON_PROJECT_ID=$(neon_find_project "$SYSTEM") || exit 1
+else
+  NEON_PROJECT_ID=""   # one Neon project per system, shared by every environment: kept
+fi
 
 echo "  GCP Project: ${PROJECT_ID:-(none in the Terraform state)}"
-echo "  Neon project: ${NEON_PROJECT_ID:-(none named '$SYSTEM')}"
-echo "  GitHub repo variables: ${LEFTOVER_VARIABLES[*]:-(none)}"
+if [[ -n "$ENVIRONMENT" ]]; then
+  echo "  Neon project: (kept: shared by every environment)"
+else
+  echo "  Neon project: ${NEON_PROJECT_ID:-(none named '$SYSTEM')}"
+fi
+echo "  GitHub ${ENVIRONMENT:+Environment }${ENVIRONMENT:-repo }variables: ${LEFTOVER_VARIABLES[*]:-(none)}"
 echo ""
 
 if [[ -z "$PROJECT_ID" && -z "$NEON_PROJECT_ID" && ${#LEFTOVER_VARIABLES[@]} -eq 0 ]]; then
@@ -82,7 +117,7 @@ fi
 echo "⚠️  This will permanently delete:"
 [[ -n "$PROJECT_ID" ]] && echo "     - GCP project '$PROJECT_ID' and ALL its resources"
 [[ -n "$NEON_PROJECT_ID" ]] && echo "     - Neon project '$SYSTEM' ($NEON_PROJECT_ID) and ALL its databases"
-[[ ${#LEFTOVER_VARIABLES[@]} -gt 0 ]] && echo "     - GitHub repo variables: ${LEFTOVER_VARIABLES[*]}"
+[[ ${#LEFTOVER_VARIABLES[@]} -gt 0 ]] && echo "     - GitHub ${ENVIRONMENT:+Environment }${ENVIRONMENT:-repo }variables: ${LEFTOVER_VARIABLES[*]}"
 echo ""
 CONFIRM_VALUE="${PROJECT_ID:-$SYSTEM}"
 if [[ -n "$PROJECT_ID" ]]; then
@@ -103,7 +138,7 @@ echo ""
 # a failure stops the teardown before anything is deleted.
 if [[ -f "$(dirname "$0")/teardown-gcp.local.sh" ]]; then
   echo "Running teardown-gcp.local.sh..."
-  (cd "$(dirname "$0")" && PROJECT_ID="$PROJECT_ID" SYSTEM="$SYSTEM" REPO="$REPO" bash ./teardown-gcp.local.sh)   # from the repo root
+  (cd "$(dirname "$0")" && PROJECT_ID="$PROJECT_ID" SYSTEM="$SYSTEM" REPO="$REPO" ENVIRONMENT="$ENVIRONMENT" bash ./teardown-gcp.local.sh)   # from the repo root
   echo "  ✅ teardown-gcp.local.sh done"
   echo ""
 fi
@@ -124,6 +159,7 @@ if [[ -n "$PROJECT_ID" ]]; then
     -var="github_repo=$REPO" \
     -var="billing_account_id=$BILLING_ACCOUNT" \
     -var="system_name=$SYSTEM" \
+    -var="environment=$ENVIRONMENT" \
     -auto-approve
 
   echo "  ✅ GCP infrastructure destroyed"
@@ -134,7 +170,9 @@ fi
 echo ""
 
 echo "Step 2/3: Deleting the Neon project..."
-if [[ -n "$NEON_PROJECT_ID" ]]; then
+if [[ -n "$ENVIRONMENT" ]]; then
+  echo "  (skipped: the Neon project is shared by every environment; run without --env to remove it)"
+elif [[ -n "$NEON_PROJECT_ID" ]]; then
   neon_cli projects delete "$NEON_PROJECT_ID" > /dev/null
   echo "  ✅ Neon project $NEON_PROJECT_ID deleted"
 else
@@ -143,15 +181,16 @@ fi
 echo ""
 
 # Remove GitHub variables
-echo "Step 3/3: Removing GitHub repo variables..."
+echo "Step 3/3: Removing GitHub ${ENVIRONMENT:+Environment }${ENVIRONMENT:-repo }variables..."
 # Best-effort deletes — variable/secret may already be gone. Soft-fail but
 # surface any non-"not found" stderr so auth/scope issues stay visible.
 GH_DELETE_FAILED=0
 delete_gh_thing() {
   local kind="$1"  # "variable" or "secret"
   local name="$2"
+  local gh_env="${3:-}"  # GitHub Environment (--env); empty = repo level
   local err rc
-  err=$(gh "$kind" delete "$name" 2>&1) && return 0
+  err=$(gh "$kind" delete "$name" ${gh_env:+--env "$gh_env"} 2>&1) && return 0
   rc=$?
   if [[ "$err" == *"could not find"* || "$err" == *"not found"* || "$err" == *"HTTP 404"* ]]; then
     echo "  (skipped $kind $name: not present)"
@@ -161,7 +200,11 @@ delete_gh_thing() {
   fi
 }
 for v in "${LEFTOVER_VARIABLES[@]}"; do
-  delete_gh_thing variable "$v"
+  if [[ -n "$ENVIRONMENT" ]]; then
+    delete_gh_thing variable "${v#*:}" "${v%%:*}"
+  else
+    delete_gh_thing variable "$v"
+  fi
 done
 if [[ "$GH_DELETE_FAILED" == 1 ]]; then
   echo "  ⚠️  Some GitHub variables were not removed (see above)"
@@ -178,7 +221,11 @@ else
 fi
 echo "========================================="
 echo ""
-echo "  All GCP and Neon resources have been removed."
+if [[ -n "$ENVIRONMENT" ]]; then
+  echo "  The $ENVIRONMENT environment's GCP project has been removed; other environments and the Neon project are untouched."
+else
+  echo "  All GCP and Neon resources have been removed."
+fi
 if [[ "$GH_DELETE_FAILED" == 1 ]]; then
   echo "  ⚠️  Some GitHub repo variables could not be removed — see the warnings above"
   echo "     and delete them with: gh variable delete <name>"
