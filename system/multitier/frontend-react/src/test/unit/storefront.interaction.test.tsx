@@ -251,6 +251,18 @@ describe('cart page (UC-008)', () => {
     expect(quantity).toHaveValue('4');
   });
 
+  it.each([
+    [1, 'Increase', 2],
+    [2, 'Decrease', 1],
+    [1, 'Decrease', 1],
+    [99, 'Increase', 99],
+  ] as const)('keeps the stepper between 1 and 99: %i %s -> %i (UC-008.6)', async (before, action, after) => {
+    storeCart([{ sku: 'HP-15', quantity: before }]);
+    renderStore(<Cart />, { path: '/cart', entry: '/cart' });
+    await userEvent.click(screen.getByRole('button', { name: `${action} Quantity for HP-15` }));
+    expect(screen.getByLabelText('Quantity for HP-15')).toHaveValue(String(after));
+  });
+
   it.each(['0', '-1', '1.5', 'abc', '100'])('keeps the previous quantity when the new one is %s', async (value) => {
     storeCart([{ sku: 'HP-15', quantity: 2 }]);
     renderStore(<Cart />, { path: '/cart', entry: '/cart' });

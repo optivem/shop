@@ -118,7 +118,11 @@ describe('checkout page', () => {
     renderCheckout(savedProfile);
     expect(await screen.findByLabelText('Use Saved Address')).toBeChecked();
     expect(screen.getByText('Ana Novak, Main St 1, 10115 Berlin, DE')).toBeInTheDocument();
+    expect(screen.getByLabelText('Review Quantity HP-15')).toHaveTextContent('2');
+    expect(screen.getByLabelText('Review Quantity DELL-XPS')).toHaveTextContent('1');
     expect(screen.getByLabelText('Review Line Total HP-15')).toHaveTextContent('$1,399.98');
+    expect(screen.getByLabelText('Review Line Total DELL-XPS')).toHaveTextContent('$1,299.99');
+    expect(screen.getByText('Discount and tax are worked out per order when it is placed.')).toBeInTheDocument();
     expect(screen.getByLabelText('Review Subtotal')).toHaveTextContent('$2,699.97');
     expect(screen.getByLabelText('Tax Country')).toHaveTextContent('DE');
     expect(screen.getByLabelText('Estimated Tax Rate')).toHaveTextContent('19%');
@@ -222,6 +226,24 @@ describe('checkout page', () => {
     await fillAddress({ ...ANA, street: '' });
     await userEvent.click(screen.getByRole('button', { name: 'Place order' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Street is required');
+    expect(place).not.toHaveBeenCalled();
+    expect(storedCart()).toEqual([{ sku: 'HP-15', quantity: 1 }]);
+  });
+
+  it.each([
+    ['firstName', 'First name is required'],
+    ['lastName', 'Last name is required'],
+    ['street', 'Street is required'],
+    ['postalCode', 'Postal code is required'],
+    ['city', 'City is required'],
+    ['country', 'Country is required'],
+  ] as const)('rejects an address with an empty %s and keeps the cart (UC-009.11)', async (field, message) => {
+    localStorage.setItem(CART_STORAGE_KEY, JSON.stringify([{ sku: 'HP-15', quantity: 1 }]));
+    const place = vi.spyOn(orderService, 'placeOrderTo');
+    renderCheckout(emptyProfile);
+    await fillAddress({ ...ANA, [field]: '' });
+    await userEvent.click(screen.getByRole('button', { name: 'Place order' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(message);
     expect(place).not.toHaveBeenCalled();
     expect(storedCart()).toEqual([{ sku: 'HP-15', quantity: 1 }]);
   });
