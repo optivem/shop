@@ -1,0 +1,67 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>12.0</LangVersion>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="10.1.1">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="JunitXml.TestLogger" Version="8.1.0" />
+    <PackageReference Include="Meziantou.Xunit.ParallelTestFramework" Version="2.3.0" />
+    <PackageReference Include="Microsoft.Extensions.Configuration" Version="11.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="11.0.0" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+    <PackageReference Include="Microsoft.Playwright" Version="1.65.0" />
+    <PackageReference Include="Optivem.Testing" Version="1.1.9" />
+    <PackageReference Include="Shouldly" Version="4.3.0" />
+    <PackageReference Include="TngTech.ArchUnitNET.xUnit" Version="0.13.5" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="Xunit.SkippableFact" Version="1.5.85" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\system-test\dotnet\Dsl.Core\Dsl.Core.csproj" />
+    <ProjectReference Include="..\..\..\system-test\dotnet\Driver.Adapter\Driver.Adapter.csproj" />
+    <ProjectReference Include="..\..\..\system-test\dotnet\Common\Common.csproj" />
+  </ItemGroup>
+
+  <!-- The legacy suites reuse the test commons, the configuration loader and the settings files of
+       system-test/dotnet by compiling them in place: no copy to keep in sync, and system-test/dotnet never
+       refers to this project. Deleting system-test-legacy leaves system-test compiling. -->
+  <PropertyGroup>
+    <SharedSystemTests>$(MSBuildThisFileDirectory)..\..\..\system-test\dotnet\SystemTests\</SharedSystemTests>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(SharedSystemTests)GlobalUsings.cs" Link="Shared\GlobalUsings.cs" />
+    <Compile Include="$(SharedSystemTests)Commons\**\*.cs" LinkBase="Shared\Commons" />
+    <Compile Include="$(SharedSystemTests)TestInfrastructure\**\*.cs" LinkBase="Shared\TestInfrastructure" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="$(SharedSystemTests)xunit.runner.json" Link="xunit.runner.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <None Include="$(SharedSystemTests)appsettings.*.json" LinkBase=".">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+  <!-- tests.yaml setup runs this before a run: the spec gate (spec-dotnet.yaml) reads every
+       TestResults/junit/*.xml, so a leftover file from an earlier run would be read as this run's (REL #69). -->
+  <Target Name="ClearJUnitResults">
+    <RemoveDir Directories="$(MSBuildProjectDirectory)/TestResults/junit" />
+  </Target>
+
+</Project>

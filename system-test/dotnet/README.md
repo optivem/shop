@@ -33,14 +33,6 @@ Run all latest test suites:
 gh optivem system-test run
 ```
 
-Run legacy test suites — switch the env var first, then re-run setup (legacy has its own setupCommands block):
-
-```pwsh
-$env:GH_OPTIVEM_CONFIG = "gh-optivem-monolith-dotnet-legacy.yaml"
-gh optivem system-test setup
-gh optivem system-test run
-```
-
 Run only sample tests (one per suite, fast smoke):
 
 ```bash
@@ -89,7 +81,7 @@ You can also pass a **group alias** to `--suite`: `acceptance` runs every accept
 
 The API client acquires Keycloak access tokens (password grant, client `shop-system-test`, realm `shop`) and sends them as the `Authorization` header.
 
-Required for the latest acceptance suites (a missing URL fails them with a configuration error); set `KEYCLOAK_URL_REAL` / `KEYCLOAK_URL_STUB` (per external-system mode) or `KEYCLOAK_URL` (fallback), e.g. `KEYCLOAK_URL_REAL=http://localhost:8291` and `KEYCLOAK_URL_STUB=http://localhost:8292` for the local .NET multitier stack. The identity scenarios live in the use-case acceptance tests (e.g. `ViewOrderNegativeTest`, `CancelOrderNegativeTest`, `BrowseOrderHistoryPositiveTest`) and use the DSL steps `LoggedInAsCustomer(...)` / `LoggedInAsAdmin()` / `NotLoggedIn()` / `PlacedByCustomer(...)`; the legacy `Mod04` e2e `ApiAuthorizationTest` exercises the API client's identities directly.
+Required for the latest acceptance suites (a missing URL fails them with a configuration error); set `KEYCLOAK_URL_REAL` / `KEYCLOAK_URL_STUB` (per external-system mode) or `KEYCLOAK_URL` (fallback), e.g. `KEYCLOAK_URL_REAL=http://localhost:8291` and `KEYCLOAK_URL_STUB=http://localhost:8292` for the local .NET multitier stack. The identity scenarios live in the use-case acceptance tests (e.g. `ViewOrderNegativeTest`, `CancelOrderNegativeTest`, `BrowseOrderHistoryPositiveTest`) and use the DSL steps `LoggedInAsCustomer(...)` / `LoggedInAsAdmin()` / `NotLoggedIn()` / `PlacedByCustomer(...)`.
 
 Each driver operation picks its default user: admin-only operations (deliver order, browse customers, publish and browse coupons) run as the scenario's own admin, which the DSL creates in Keycloak the first time one is needed (`UseCaseDsl.AdminAsync()`, `NewAdminAsync(...)`) and deletes when the scenario ends; everything else uses `customer1`. No test signs in as a shared admin. The API client on its own calls as `customer1`; a test can override this with `apiClient.As(ApiIdentity.Anonymous | Customer)` or `apiClient.AsUser(user)`.
 

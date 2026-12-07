@@ -6,7 +6,6 @@ _Shared instructions (ATDD rules, architecture, git safety) are in the `eshop-te
 
 - **Acceptance tests** go in `SystemTests/Latest/AcceptanceTests/`
 - **Contract tests** go in `SystemTests/Latest/ExternalSystemContractTests/<System>/` (e.g. `Erp/`, `Tax/`, `Clock/`)
-- Do **NOT** add new tests to `Legacy/` — that folder is read-only course reference material.
 
 ## Test Pattern
 
