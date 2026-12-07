@@ -9,7 +9,7 @@ export const CONTENT_SECURITY_POLICY =
 
 // Every browser feature the app never uses, switched off.
 export const PERMISSIONS_POLICY =
-  "accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()";
+  'accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()';
 
 // HSTS goes on every response because TLS ends at the Cloud Run front and the app itself only sees http.
 export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
