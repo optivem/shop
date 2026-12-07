@@ -84,7 +84,7 @@ fi
 check "$cloud_kind" "gcloud CLI" "gcloud --version" "" "gcloud auth list --filter=status:ACTIVE --format='value(account)' | grep -q ." authenticated Google.CloudSDK --cask\ google-cloud-sdk "https://cloud.google.com/sdk/docs/install" "gcloud auth login"
 check "$cloud_kind" "terraform CLI" "terraform version" "" "" "" Hashicorp.Terraform hashicorp/tap/terraform "https://developer.hashicorp.com/terraform/install"
 # neonctl: a global install, or npx, which terraform/neon.sh uses to run the pinned NEONCTL_VERSION when it is missing
-NEONCTL_PIN=$(sed -n 's/^NEONCTL_VERSION=//p' "$(dirname "$0")/terraform/neon.sh" | tr -d '')
+NEONCTL_PIN=$(sed -n 's/^NEONCTL_VERSION=//p' "$(dirname "$0")/terraform/neon.sh" | tr -d '\r')
 [[ -n "$NEONCTL_PIN" ]] || { echo "❌ Could not read NEONCTL_VERSION from terraform/neon.sh"; exit 1; }
 check "$cloud_kind" "neonctl CLI (or npx)" "if command -v neonctl >/dev/null; then neonctl --version; else command -v npx >/dev/null && echo 'via npx: neonctl@$NEONCTL_PIN'; fi" "" "" "" "" "" "npm i -g neonctl@$NEONCTL_PIN (or install Node.js, whose npx runs the pinned version)" "neonctl auth"
 check "$cloud_kind" "jq" "jq --version" "" "" "" jqlang.jq jq "https://jqlang.org/download"
