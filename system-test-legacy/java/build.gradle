@@ -1,0 +1,307 @@
+plugins {
+	id 'java'
+	id 'org.springframework.boot' version '4.2.0'
+	id 'io.spring.dependency-management' version '1.1.7'
+}
+
+group = 'com.mycompany.myshop.systemtest'
+version = '0.0.1-SNAPSHOT'
+description = 'MyShop - System Test (legacy)'
+
+java {
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(21)
+	}
+}
+
+// The legacy suites reuse the test kit and the test commons of system-test/java
+// by compiling their sources in place, so there is no copy to keep in sync and
+// system-test/java never refers to this project. Deleting system-test-legacy
+// leaves system-test compiling.
+def systemTestDir = '../../system-test/java/src'
+sourceSets {
+	main {
+		java.srcDir "${systemTestDir}/main/java"
+		resources.srcDir "${systemTestDir}/main/resources"
+	}
+	test {
+		java {
+			srcDir "${systemTestDir}/test/java"
+			// from the shared dir take only the commons; everything else of it stays in system-test
+			include '**/systemtest/commons/**'
+			include '**/systemtest/legacy/**'
+		}
+		resources.srcDir "${systemTestDir}/test/resources"
+	}
+}
+
+repositories {
+	mavenCentral()
+	// Fallback mirror in case Maven Central has a transient outage (502/503).
+	maven { url = 'https://maven-central.storage-download.googleapis.com/maven2/' }
+}
+
+dependencies {
+	implementation 'org.springframework.boot:spring-boot-starter'
+	implementation 'org.yaml:snakeyaml:2.7'
+	implementation 'com.optivem:optivem-testing:1.1.9'
+
+	// JSON serialization
+	implementation 'com.fasterxml.jackson.core:jackson-databind'
+	implementation 'com.fasterxml.jackson.datatype:jackson-datatype-jsr310'
+	implementation 'org.springframework:spring-web'
+
+	// Playwright (browser automation for UI tests)
+	implementation 'com.microsoft.playwright:playwright:1.65.0'
+	// axe-core accessibility checks on the UI channel (FT Step 4)
+	implementation 'com.deque.html.axe-core:playwright:4.14.0'
+
+	// WireMock (stub server for contract tests)
+	implementation 'org.wiremock:wiremock-standalone:3.13.2'
+
+	// Assertions
+	implementation 'org.assertj:assertj-core'
+
+	// Logging
+	implementation 'org.slf4j:slf4j-api'
+	implementation 'ch.qos.logback:logback-classic'
+
+	// JUnit
+	implementation 'org.junit.jupiter:junit-jupiter-api'
+
+	compileOnly 'org.projectlombok:lombok'
+	annotationProcessor 'org.projectlombok:lombok'
+
+	testImplementation 'org.springframework.boot:spring-boot-starter-test'
+	testImplementation 'org.junit.platform:junit-platform-launcher'
+
+	// ArchUnit: structural rule checks over the test-kit (tagged "architecture")
+	testImplementation 'com.tngtech.archunit:archunit-junit5:1.5.1'
+
+	testCompileOnly 'org.projectlombok:lombok'
+	testAnnotationProcessor 'org.projectlombok:lombok'
+}
+
+tasks.register('installPlaywright', JavaExec) {
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'com.microsoft.playwright.CLI'
+	args = ['install']
+}
+
+tasks.named('test') {
+	dependsOn 'installPlaywright'
+
+	def partitionDir = project.findProperty('testResultsDir') as String
+	if (partitionDir) {
+		reports.junitXml.outputLocation = layout.buildDirectory.dir(partitionDir)
+	}
+
+	filter {
+		def type               = System.getProperty('type')               // smoke | acceptance | e2e | contract
+		def version            = System.getProperty('version')            // mod02 | mod03 | ... | latest
+		def externalSystemMode = System.getProperty('externalSystemMode') // stub | real (contract tests only)
+
+		// Every criterion must be folded into ONE pattern: Gradle's TestFilter ORs
+		// the patterns registered by repeated includeTestsMatching calls, so a
+		// second call widens the selection instead of narrowing it. Registering
+		// "*latest*contract*" and "*Stub*" separately selected any latest contract
+		// test (real included) OR any Stub contract test (legacy included) — 11
+		// tests where 4 were intended.
+		//
+		// Segments are appended in the order they appear in the fully-qualified
+		// name: com.mycompany.myshop.systemtest.<version>.<type>.<domain>.<Domain><Mode>ContractTest
+		def segments = []
+		if (version) {
+			segments << version
+		}
+		if (type) {
+			segments << type
+		}
+		if (type == 'contract' && externalSystemMode == 'stub') {
+			segments << 'Stub'
+		}
+		if (type == 'contract' && externalSystemMode == 'real') {
+			segments << 'Real'
+		}
+		if (segments) {
+			includeTestsMatching '*' + segments.join('*') + '*'
+		}
+
+		// The acceptance and contract categories run as several
+		// tag/channel-partitioned sub-suites (isolated vs not, API vs UI,
+		// stub vs real). A `--tests` run naming a single test matches only the
+		// partition that test lives in, so the other sub-suites legitimately
+		// select nothing. The harness verifies across all sub-suites that every
+		// named test executed somewhere, so an empty match here must not fail
+		// the build — without this, a non-matching sub-suite aborts the run
+		// with "No tests found for given includes".
+		setFailOnNoMatchingTests(false)
+	}
+
+	useJUnitPlatform {
+		if (System.getProperty('includeTags')) {
+			includeTags System.getProperty('includeTags').split(',')
+		}
+		if (System.getProperty('excludeTags')) {
+			excludeTags System.getProperty('excludeTags').split(',')
+		}
+	}
+
+	// Gradle's JUnit XML omits @Tag values. SpecTagListener records them per
+	// test method; doLast writes them into each <testcase> as
+	// <property name="tag" value="..."/> for the spec-coverage gate.
+	def specTagsDir = layout.buildDirectory.dir('spec-tags')
+	doFirst {
+		delete specTagsDir
+		systemProperty 'spec.tags.dir', specTagsDir.get().asFile.absolutePath
+	}
+	doLast {
+		def tags = [:]
+		def tagFiles = specTagsDir.get().asFile.listFiles()
+		tagFiles?.each { f ->
+			f.eachLine { line ->
+				def parts = line.split('	', -1)
+				if (parts.length == 3 && parts[2]) {
+					tags[parts[0] + '#' + parts[1].replaceAll(/\(.*$/, '')] = parts[2].split(',')
+				}
+			}
+		}
+		reports.junitXml.outputLocation.get().asFile.eachFileMatch(~/TEST-.*\.xml/) { xml ->
+			def text = xml.getText('UTF-8')
+			def injected = text.replaceAll(/<testcase name="([^"]*)" classname="([^"]*)"([^>]*?)(\/?)>/) { all, name, cls, rest, selfClose ->
+				def method = name.replaceAll(/[ (].*$/, '')
+				def ids = tags[cls + '#' + method]
+				if (!ids) {
+					return all
+				}
+				def props = '<properties>' + ids.collect { '<property name="tag" value="' + it + '"/>' }.join('') + '</properties>'
+				def open = '<testcase name="' + name + '" classname="' + cls + '"' + rest + '>'
+				return selfClose ? open + props + '</testcase>' : open + props
+			}
+			if (injected != text) {
+				xml.setText(injected, 'UTF-8')
+			}
+		}
+	}
+
+	jvmArgs '-Duser.timezone=UTC', '-Xmx512m'
+
+	// Forward -D properties only when set so the test JVM falls through to its
+	// own env-var fallbacks (PropertyLoader) when the workflow drives values via
+	// shell env instead of -D. Passing null here would surface in the test JVM
+	// as a literal "null" string and break enum parsing.
+	['environment', 'externalSystemMode', 'channel', 'channelMode'].each { name ->
+		def value = System.getProperty(name)
+		if (value != null) {
+			systemProperty name, value
+		}
+	}
+
+	// Lift the permanent WIP-test gate (@EnabledIfEnvironmentVariable on the
+	// acceptance tests) for the forked test JVM. providers.environmentVariable
+	// reads the variable as a per-invocation build input from the invoking
+	// client, so it is honored even when a warm Gradle daemon's cached
+	// environment predates the variable being set — unlike System.getenv,
+	// which would read the stale daemon environment.
+	def wipTests = providers.environmentVariable('GH_OPTIVEM_RUN_WIP_TESTS')
+	if (wipTests.isPresent()) {
+		environment 'GH_OPTIVEM_RUN_WIP_TESTS', wipTests.get()
+	}
+
+	def includeTags = System.getProperty('includeTags')
+	if (includeTags?.contains('isolated')) {
+		systemProperty 'junit.jupiter.execution.parallel.enabled', 'false'
+		maxParallelForks = 1
+	} else {
+		maxParallelForks = Math.max(1, Runtime.runtime.availableProcessors().intdiv(2))
+	}
+
+	// Capture per-test failures so the listener's afterSuite below can replay
+	// them in a single block right before "BUILD FAILED". Without the replay,
+	// each assertion is printed inline at the moment it fails — and gets
+	// scrolled past by subsequent parallel-fork output and the Gradle summary
+	// footer, leaving operators with only the HTML-report link to click.
+	// (A TestListener via addTestListener: the Closure forms afterTest/afterSuite/
+	// beforeTest are deprecated for removal in Gradle 10.)
+	def failedTests = []
+
+	addTestListener(new TestListener() {
+		void beforeSuite(TestDescriptor suite) { }
+
+		void beforeTest(TestDescriptor descriptor) {
+			logger.lifecycle("Running: ${descriptor.className}.${descriptor.name}")
+		}
+
+		void afterTest(TestDescriptor desc, TestResult result) {
+			if (result.failedTestCount > 0) {
+				failedTests << [
+					className : desc.className,
+					name      : desc.name,
+					exceptions: result.exceptions,
+				]
+			}
+		}
+
+		void afterSuite(TestDescriptor desc, TestResult result) {
+			if (!desc.parent) {
+				println "\nTest Summary: ${result.resultType}"
+				println "Total: ${result.testCount}, Passed: ${result.successfulTestCount}, Failed: ${result.failedTestCount}, Skipped: ${result.skippedTestCount}"
+				if (failedTests) {
+					def bar = '=' * 70
+					def sub = '-' * 70
+					println ""
+					println bar
+					println "Failed tests (assertion details):"
+					println bar
+					failedTests.each { t ->
+						println ""
+						println "${t.className}.${t.name}"
+						println sub
+						t.exceptions.each { ex ->
+							println ex.toString()
+							ex.stackTrace.take(15).each { line -> println "    at ${line}" }
+							def cause = ex.cause
+							while (cause != null) {
+								println "Caused by: ${cause}"
+								cause.stackTrace.take(8).each { line -> println "    at ${line}" }
+								cause = cause.cause
+							}
+						}
+					}
+					println bar
+				}
+			}
+		}
+	})
+
+	testLogging {
+		events "passed", "skipped", "failed"
+		// false: SUT app logs (Spring Boot startup, request/response dumps)
+		// would otherwise bury the assertion stack in thousands of lines.
+		showStandardStreams = false
+		exceptionFormat = 'full'
+		showExceptions = true
+		showCauses = true
+		showStackTraces = true
+
+		displayGranularity = 2
+	}
+}
+
+// Runs ONLY the @Tag("architecture") structural checks, independently of the behavioral tests (which still run them via `test`).
+tasks.register('architectureTest', Test) {
+	useJUnitPlatform {
+		includeTags 'architecture'
+	}
+	testClassesDirs = sourceSets.test.output.classesDirs
+	classpath = sourceSets.test.runtimeClasspath
+	jvmArgs '-Duser.timezone=UTC'
+}
+
+tasks.named('bootJar') {
+	enabled = false
+}
+
+tasks.named('jar') {
+	enabled = true
+}
