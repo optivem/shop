@@ -1,3 +1,4 @@
+using Common;
 using Driver.Adapter.External.Carrier;
 using Driver.Port.External.Carrier;
 using Driver.Port.External.Carrier.Dtos;
@@ -42,7 +43,7 @@ public abstract class BaseCarrierContractTest : BaseConfigurableTest, IAsyncLife
     {
         var result = await _driver.GoToCarrierAsync();
 
-        Assert.True(result.IsSuccess, $"go to carrier failed: {result.Error}");
+        result.ShouldBeSuccess();
     }
 
     [Fact]
@@ -52,7 +53,7 @@ public abstract class BaseCarrierContractTest : BaseConfigurableTest, IAsyncLife
 
         var result = await _driver.CreateShipmentAsync(ShipmentFor("ORD-1001"));
 
-        Assert.True(result.IsSuccess, $"create shipment failed: {result.Error}");
+        result.ShouldBeSuccess();
         Assert.False(string.IsNullOrWhiteSpace(result.Value.TrackingNumber));
         Assert.Equal("IN_TRANSIT", result.Value.Status);
     }
@@ -65,7 +66,7 @@ public abstract class BaseCarrierContractTest : BaseConfigurableTest, IAsyncLife
 
         var result = await _driver.GetShipmentAsync(trackingNumber);
 
-        Assert.True(result.IsSuccess, $"get shipment failed: {result.Error}");
+        result.ShouldBeSuccess();
         Assert.Equal(trackingNumber, result.Value.TrackingNumber);
         Assert.Equal("IN_TRANSIT", result.Value.Status);
     }
@@ -78,7 +79,7 @@ public abstract class BaseCarrierContractTest : BaseConfigurableTest, IAsyncLife
 
         var result = await _driver.GetShipmentAsync(trackingNumber);
 
-        Assert.True(result.IsSuccess, $"get shipment failed: {result.Error}");
+        result.ShouldBeSuccess();
         Assert.Equal("DELIVERED", result.Value.Status);
     }
 
@@ -86,7 +87,7 @@ public abstract class BaseCarrierContractTest : BaseConfigurableTest, IAsyncLife
     {
         Assert.True((await _driver.ReturnsShipmentCreatedAsync(StagedTrackingNumber)).IsSuccess);
         var created = await _driver.CreateShipmentAsync(ShipmentFor("ORD-1001"));
-        Assert.True(created.IsSuccess, $"create shipment failed: {created.Error}");
+        created.ShouldBeSuccess();
         return created.Value.TrackingNumber;
     }
 

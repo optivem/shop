@@ -1,3 +1,4 @@
+using Common;
 using Driver.Adapter.External.Payment;
 using Driver.Port.External.Payment;
 using Driver.Port.External.Payment.Dtos;
@@ -42,7 +43,7 @@ public abstract class BasePaymentContractTest : BaseConfigurableTest, IAsyncLife
     {
         var result = await _driver.GoToPaymentAsync();
 
-        Assert.True(result.IsSuccess, $"go to payment failed: {result.Error}");
+        result.ShouldBeSuccess();
     }
 
     [Fact]
@@ -52,7 +53,7 @@ public abstract class BasePaymentContractTest : BaseConfigurableTest, IAsyncLife
 
         var result = await _driver.PayAsync(Pay("tok_approved"));
 
-        Assert.True(result.IsSuccess, $"pay failed: {result.Error}");
+        result.ShouldBeSuccess();
         Assert.Equal("APPROVED", result.Value.Status);
         Assert.False(string.IsNullOrWhiteSpace(result.Value.PaymentReference));
     }
@@ -64,7 +65,7 @@ public abstract class BasePaymentContractTest : BaseConfigurableTest, IAsyncLife
 
         var result = await _driver.PayAsync(Pay("tok_declined"));
 
-        Assert.True(result.IsSuccess, $"pay failed: {result.Error}");
+        result.ShouldBeSuccess();
         Assert.Equal("DECLINED", result.Value.Status);
         Assert.Null(result.Value.PaymentReference);
     }
