@@ -9,7 +9,6 @@ import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.sql.Connection;
 import java.sql.SQLException;
-import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 import javax.sql.DataSource;
 
@@ -105,6 +104,6 @@ class StatusServiceTest {
 
     @Test
     void unknownSystemIsEmpty() {
-        assertThat(service("stub").isUp("bogus")).isEqualTo(Optional.empty());
+        assertThat(service("stub").isUp("bogus")).isEmpty();
     }
 }
