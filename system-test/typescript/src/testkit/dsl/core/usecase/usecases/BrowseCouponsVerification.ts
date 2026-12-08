@@ -47,6 +47,12 @@ export class BrowseCouponsVerification extends ResponseVerification<BrowseCoupon
     return this;
   }
 
+  couponHasStatus(couponCodeAlias: string, expectedStatus: string): this {
+    const coupon = this.findCouponByCode(couponCodeAlias);
+    expect(coupon.status, `Status for coupon '${couponCodeAlias}'`).toBe(expectedStatus);
+    return this;
+  }
+
   private findCouponByCode(couponCodeAlias: string): BrowseCouponItem {
     expect(couponCodeAlias).not.toBeNull();
     expect(this.getResponse()).not.toBeNull();

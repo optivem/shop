@@ -32,6 +32,7 @@ public class CouponManagementPage extends BasePage {
     private static final String TABLE_CELL_VALID_TO_SELECTOR = "table.table tbody tr td:nth-child(4)";
     private static final String TABLE_CELL_USAGE_LIMIT_SELECTOR = "table.table tbody tr td:nth-child(5)";
     private static final String TABLE_CELL_USED_COUNT_SELECTOR = "table.table tbody tr td:nth-child(6)";
+    private static final String TABLE_CELL_STATUS_SELECTOR = "table.table tbody tr td:nth-child(7)";
     // The list has finished loading once it shows either a coupon row or its empty-state row
     private static final String TABLE_DATA_OR_EMPTY_SELECTOR =
             TABLE_CELL_DISCOUNT_SELECTOR + ", table.table tbody tr td:has-text(\"No coupons found\") >> nth=0";
@@ -97,13 +98,15 @@ public class CouponManagementPage extends BasePage {
         var validTos = pageClient.readAllTextContents(TABLE_CELL_VALID_TO_SELECTOR);
         var usageLimits = pageClient.readAllTextContents(TABLE_CELL_USAGE_LIMIT_SELECTOR);
         var usedCounts = pageClient.readAllTextContents(TABLE_CELL_USED_COUNT_SELECTOR);
+        var statuses = pageClient.readAllTextContents(TABLE_CELL_STATUS_SELECTOR);
 
         var rowCount = codes.size();
 
         // Double-check we have data before trying to access it
         // Also verify all columns have the same row count (handles empty tables or malformed data)
         if (rowCount == 0 || discountRates.size() != rowCount || validFroms.size() != rowCount
-                || validTos.size() != rowCount || usageLimits.size() != rowCount || usedCounts.size() != rowCount) {
+                || validTos.size() != rowCount || usageLimits.size() != rowCount || usedCounts.size() != rowCount
+                || statuses.size() != rowCount) {
             return new ArrayList<>();
         }
 
@@ -123,6 +126,7 @@ public class CouponManagementPage extends BasePage {
                     .validTo(toInstant(validToText))
                     .usageLimit(parseUsageLimit(usageLimitText))
                     .usedCount(Converter.toInteger(usedCountText))
+                    .status(statuses.get(i).trim())
                     .build();
 
             coupons.add(coupon);

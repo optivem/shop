@@ -29,6 +29,7 @@ public class CouponManagementPage : BasePage
     private const string TableCellValidToSelector = "table.table tbody tr td:nth-child(4)";
     private const string TableCellUsageLimitSelector = "table.table tbody tr td:nth-child(5)";
     private const string TableCellUsedCountSelector = "table.table tbody tr td:nth-child(6)";
+    private const string TableCellStatusSelector = "table.table tbody tr td:nth-child(7)";
 
     // The list has finished loading once it shows either a coupon row or its empty-state row
     private const string TableDataOrEmptySelector =
@@ -104,13 +105,15 @@ public class CouponManagementPage : BasePage
         var validTos = await PageClient.ReadAllTextContentsAsync(TableCellValidToSelector);
         var usageLimits = await PageClient.ReadAllTextContentsAsync(TableCellUsageLimitSelector);
         var usedCounts = await PageClient.ReadAllTextContentsAsync(TableCellUsedCountSelector);
+        var statuses = await PageClient.ReadAllTextContentsAsync(TableCellStatusSelector);
 
         var rowCount = codes.Count;
 
         // Double-check we have data before trying to access it
         // Also verify all columns have the same row count (handles empty tables or malformed data)
         if (rowCount == 0 || discountRates.Count != rowCount || validFroms.Count != rowCount
-                || validTos.Count != rowCount || usageLimits.Count != rowCount || usedCounts.Count != rowCount)
+                || validTos.Count != rowCount || usageLimits.Count != rowCount || usedCounts.Count != rowCount
+                || statuses.Count != rowCount)
         {
             return new List<CouponDto>();
         }
@@ -132,7 +135,8 @@ public class CouponManagementPage : BasePage
                 ValidFrom = ToDateTime(validFromText),
                 ValidTo = ToDateTime(validToText),
                 UsageLimit = ParseUsageLimit(usageLimitText),
-                UsedCount = Converter.ToInteger(usedCountText) ?? 0
+                UsedCount = Converter.ToInteger(usedCountText) ?? 0,
+                Status = statuses[i].Trim()
             };
 
             coupons.Add(coupon);

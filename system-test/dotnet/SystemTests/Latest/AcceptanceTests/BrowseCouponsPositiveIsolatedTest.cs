@@ -69,4 +69,69 @@ public class BrowseCouponsPositiveIsolatedTest : BaseAcceptanceTest
             .And().Coupon("LIMITED2026")
             .HasUsedCount(2);
     }
+
+    // UI only: the API response has no status, the coupon table works it out against the Clock's time.
+    [Theory]
+    [Isolated(CouponListReason)]
+    [ChannelData(ChannelType.UI)]
+    [Trait("tag", "UC-005.2")]
+    public async Task ShouldShowACurrentCouponAsActive(Channel channel)
+    {
+        await Scenario(channel)
+            .Given().Coupon().WithCouponCode("SAVE10").WithDiscountRate("0.10")
+            .And().LoggedInAsAdmin()
+            .When().BrowseCoupons()
+            .Then().ShouldSucceed()
+            .And().Coupon("SAVE10")
+            .HasStatus("Active");
+    }
+
+    // UI only: the API response has no status, the coupon table works it out against the Clock's time.
+    [Theory]
+    [Isolated(CouponListReason)]
+    [ChannelData(ChannelType.UI)]
+    [Trait("tag", "UC-005.2")]
+    public async Task ShouldShowACouponNotYetValidAsNotYetValid(Channel channel)
+    {
+        await Scenario(channel)
+            .Given().Coupon().WithCouponCode("FUTURE2099").WithDiscountRate("0.10").WithValidFrom("2099-01-01T00:00:00Z")
+            .And().LoggedInAsAdmin()
+            .When().BrowseCoupons()
+            .Then().ShouldSucceed()
+            .And().Coupon("FUTURE2099")
+            .HasStatus("Not Yet Valid");
+    }
+
+    // UI only: the API response has no status, the coupon table works it out against the Clock's time.
+    [Theory]
+    [Isolated(CouponListReason)]
+    [ChannelData(ChannelType.UI)]
+    [Trait("tag", "UC-005.2")]
+    public async Task ShouldShowAPastCouponAsExpired(Channel channel)
+    {
+        await Scenario(channel)
+            .Given().Coupon().WithCouponCode("PAST2000").WithDiscountRate("0.10")
+                .WithValidFrom("2000-01-01T00:00:00Z").WithValidTo("2000-12-31T23:59:59Z")
+            .And().LoggedInAsAdmin()
+            .When().BrowseCoupons()
+            .Then().ShouldSucceed()
+            .And().Coupon("PAST2000")
+            .HasStatus("Expired");
+    }
+
+    // UI only: the API response has no status, the coupon table works it out against the Clock's time.
+    [Theory]
+    [Isolated(CouponListReason)]
+    [ChannelData(ChannelType.UI)]
+    [Trait("tag", "UC-005.2")]
+    public async Task ShouldShowACouponAtItsUsageLimitAsLimitReached(Channel channel)
+    {
+        await Scenario(channel)
+            .Given().Coupon().WithCouponCode("ONCE").WithDiscountRate("0.10").WithUsageLimit("1")
+            .And().Order().WithOrderNumber("ORD-1").WithCouponCode("ONCE")
+            .When().BrowseCoupons()
+            .Then().ShouldSucceed()
+            .And().Coupon("ONCE")
+            .HasStatus("Limit Reached");
+    }
 }

@@ -90,4 +90,89 @@ test.describe('@isolated', () => {
                 .hasUsedCount(2);
         });
     });
+    // UI only: the API response has no status, the coupon table works it out against the Clock's time.
+    forChannels(ChannelType.UI)(() => {
+        test('shouldShowACurrentCouponAsActive', criteria('UC-005.2'), async ({ scenario }) => {
+            await scenario
+                .given()
+                .coupon()
+                .withCouponCode('SAVE10')
+                .withDiscountRate('0.10')
+                .and()
+                .loggedInAsAdmin()
+                .when()
+                .browseCoupons()
+                .then()
+                .shouldSucceed()
+                .and()
+                .coupon('SAVE10')
+                .hasStatus('Active');
+        });
+    });
+
+    // UI only: the API response has no status, the coupon table works it out against the Clock's time.
+    forChannels(ChannelType.UI)(() => {
+        test('shouldShowACouponNotYetValidAsNotYetValid', criteria('UC-005.2'), async ({ scenario }) => {
+            await scenario
+                .given()
+                .coupon()
+                .withCouponCode('FUTURE2099')
+                .withDiscountRate('0.10')
+                .withValidFrom('2099-01-01T00:00:00Z')
+                .and()
+                .loggedInAsAdmin()
+                .when()
+                .browseCoupons()
+                .then()
+                .shouldSucceed()
+                .and()
+                .coupon('FUTURE2099')
+                .hasStatus('Not Yet Valid');
+        });
+    });
+
+    // UI only: the API response has no status, the coupon table works it out against the Clock's time.
+    forChannels(ChannelType.UI)(() => {
+        test('shouldShowAPastCouponAsExpired', criteria('UC-005.2'), async ({ scenario }) => {
+            await scenario
+                .given()
+                .coupon()
+                .withCouponCode('PAST2000')
+                .withDiscountRate('0.10')
+                .withValidFrom('2000-01-01T00:00:00Z')
+                .withValidTo('2000-12-31T23:59:59Z')
+                .and()
+                .loggedInAsAdmin()
+                .when()
+                .browseCoupons()
+                .then()
+                .shouldSucceed()
+                .and()
+                .coupon('PAST2000')
+                .hasStatus('Expired');
+        });
+    });
+
+    // UI only: the API response has no status, the coupon table works it out against the Clock's time.
+    forChannels(ChannelType.UI)(() => {
+        test('shouldShowACouponAtItsUsageLimitAsLimitReached', criteria('UC-005.2'), async ({ scenario }) => {
+            await scenario
+                .given()
+                .coupon()
+                .withCouponCode('ONCE')
+                .withDiscountRate('0.10')
+                .withUsageLimit('1')
+                .and()
+                .order()
+                .withOrderNumber('ORD-1')
+                .withCouponCode('ONCE')
+                .when()
+                .browseCoupons()
+                .then()
+                .shouldSucceed()
+                .and()
+                .coupon('ONCE')
+                .hasStatus('Limit Reached');
+        });
+    });
 });

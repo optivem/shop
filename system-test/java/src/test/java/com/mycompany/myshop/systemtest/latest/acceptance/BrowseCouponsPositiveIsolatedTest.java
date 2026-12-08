@@ -83,4 +83,71 @@ class BrowseCouponsPositiveIsolatedTest extends BaseAcceptanceTest {
                 .and().coupon("LIMITED2026")
                     .hasUsedCount(2);
     }
+
+    // UI only: the API response has no status, the coupon table works it out against the Clock's time.
+    @Tag("UC-005.2")
+    @TestTemplate
+    @Channel(ChannelType.UI)
+    void shouldShowACurrentCouponAsActive() {
+        scenario
+                .given().coupon()
+                    .withCouponCode("SAVE10")
+                    .withDiscountRate("0.10")
+                .and().loggedInAsAdmin()
+                .when().browseCoupons()
+                .then().shouldSucceed()
+                .and().coupon("SAVE10")
+                    .hasStatus("Active");
+    }
+
+    @Tag("UC-005.2")
+    @TestTemplate
+    @Channel(ChannelType.UI)
+    void shouldShowACouponNotYetValidAsNotYetValid() {
+        scenario
+                .given().coupon()
+                    .withCouponCode("FUTURE2099")
+                    .withDiscountRate("0.10")
+                    .withValidFrom("2099-01-01T00:00:00Z")
+                .and().loggedInAsAdmin()
+                .when().browseCoupons()
+                .then().shouldSucceed()
+                .and().coupon("FUTURE2099")
+                    .hasStatus("Not Yet Valid");
+    }
+
+    @Tag("UC-005.2")
+    @TestTemplate
+    @Channel(ChannelType.UI)
+    void shouldShowAPastCouponAsExpired() {
+        scenario
+                .given().coupon()
+                    .withCouponCode("PAST2000")
+                    .withDiscountRate("0.10")
+                    .withValidFrom("2000-01-01T00:00:00Z")
+                    .withValidTo("2000-12-31T23:59:59Z")
+                .and().loggedInAsAdmin()
+                .when().browseCoupons()
+                .then().shouldSucceed()
+                .and().coupon("PAST2000")
+                    .hasStatus("Expired");
+    }
+
+    @Tag("UC-005.2")
+    @TestTemplate
+    @Channel(ChannelType.UI)
+    void shouldShowACouponAtItsUsageLimitAsLimitReached() {
+        scenario
+                .given().coupon()
+                    .withCouponCode("ONCE")
+                    .withDiscountRate("0.10")
+                    .withUsageLimit("1")
+                .and().order()
+                    .withOrderNumber("ORD-1")
+                    .withCouponCode("ONCE")
+                .when().browseCoupons()
+                .then().shouldSucceed()
+                .and().coupon("ONCE")
+                    .hasStatus("Limit Reached");
+    }
 }

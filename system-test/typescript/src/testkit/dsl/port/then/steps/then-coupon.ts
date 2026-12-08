@@ -11,4 +11,6 @@ export interface ThenCoupon extends PromiseLike<void> {
   /** The coupon has no usage limit. */
   hasUnlimitedUsage(): this;
   hasUsedCount(expectedUsedCount: number): this;
+  /** The status the UI shows: Active, Not Yet Valid, Expired or Limit Reached. The API reports none, so check it on the UI only. */
+  hasStatus(expectedStatus: string): this;
 }

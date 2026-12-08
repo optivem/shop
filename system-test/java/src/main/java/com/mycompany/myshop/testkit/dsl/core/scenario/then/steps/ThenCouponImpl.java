@@ -62,6 +62,11 @@ public class ThenCouponImpl<R, V extends ResponseVerification<R>>
         return this;
     }
 
+    public ThenCouponImpl<R, V> hasStatus(String expectedStatus) {
+        verification.couponHasStatus(couponCode, expectedStatus);
+        return this;
+    }
+
     @Override
     public ThenCouponImpl<R, V> and() {
         return this;

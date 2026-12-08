@@ -142,6 +142,16 @@ export class ThenBrowseCouponsCoupon implements PromiseLike<void> {
     return this;
   }
 
+  hasStatus(expectedStatus: string): this {
+    this.stage._addCouponsAssertion((response, useCaseContext) => {
+      const code = useCaseContext.getParamValue(this.couponCode);
+      const coupon = response.coupons.find((listed) => listed.code === code);
+      expect(coupon, `Coupon '${code}' should be listed`).toBeDefined();
+      expect(coupon?.status, `Status for coupon '${code}'`).toBe(expectedStatus);
+    });
+    return this;
+  }
+
   hasUsedCount(expectedUsedCount: number): this {
     this.stage._addCouponsAssertion((response, useCaseContext) => {
       const code = useCaseContext.getParamValue(this.couponCode);

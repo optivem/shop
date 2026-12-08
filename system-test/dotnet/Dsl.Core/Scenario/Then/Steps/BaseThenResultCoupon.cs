@@ -93,6 +93,14 @@ public abstract class BaseThenResultCoupon<TSuccessResponse, TSuccessVerificatio
 
     IThenCoupon IThenCoupon.HasUsedCount(int expectedUsedCount) => HasUsedCount(expectedUsedCount);
 
+    public TDerived HasStatus(string expectedStatus)
+    {
+        _verifications.Add((v, code) => v.CouponHasStatus(code, expectedStatus));
+        return Self;
+    }
+
+    IThenCoupon IThenCoupon.HasStatus(string expectedStatus) => HasStatus(expectedStatus);
+
     public TaskAwaiter GetAwaiter() => Execute().GetAwaiter();
 
     private async Task Execute()

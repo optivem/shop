@@ -82,6 +82,13 @@ public class BrowseCouponsVerification : ResponseVerification<BrowseCouponsRespo
         return this;
     }
 
+    public BrowseCouponsVerification CouponHasStatus(string couponCodeAlias, string expectedStatus)
+    {
+        var coupon = FindCouponByCode(couponCodeAlias);
+        coupon.Status.ShouldBe(expectedStatus, $"Expected coupon '{couponCodeAlias}' to have status '{expectedStatus}'");
+        return this;
+    }
+
     /// <summary>The listed coupons begin with these (aliases), in this order.</summary>
     public BrowseCouponsVerification StartsWithCoupons(List<string> couponCodeAliases)
     {

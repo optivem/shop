@@ -21,4 +21,7 @@ public interface ThenCoupon extends ThenStep<ThenCoupon> {
     ThenCoupon hasUnlimitedUsage();
 
     ThenCoupon hasUsedCount(int expectedUsedCount);
+
+    /** The status the UI shows: Active, Not Yet Valid, Expired or Limit Reached. The API reports none, so check it on the UI only. */
+    ThenCoupon hasStatus(String expectedStatus);
 }

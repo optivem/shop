@@ -91,6 +91,14 @@ public class BrowseCouponsVerification extends ResponseVerification<BrowseCoupon
         return this;
     }
 
+    public BrowseCouponsVerification couponHasStatus(String couponCodeAlias, String expectedStatus) {
+        var coupon = findCouponByCode(couponCodeAlias);
+        assertThat(coupon.getStatus())
+                .as("Status for coupon '%s'", couponCodeAlias)
+                .isEqualTo(expectedStatus);
+        return this;
+    }
+
     /** The listed coupons begin with these (aliases), in this order. */
     public BrowseCouponsVerification startsWithCoupons(List<String> couponCodeAliases) {
         assertThat(getResponse()).as("Response should not be null").isNotNull();

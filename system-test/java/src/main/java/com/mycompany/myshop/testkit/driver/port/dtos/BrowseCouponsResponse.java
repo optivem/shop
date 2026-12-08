@@ -31,5 +31,7 @@ public class BrowseCouponsResponse {
         private Instant validTo;
         private Integer usageLimit;
         private Integer usedCount;
+        /** Active, Not Yet Valid, Expired or Limit Reached. Only the UI shows it; the API response has none, so it is null there. */
+        private String status;
     }
 }

@@ -2,7 +2,7 @@ import { BasePage, PAGE_TIMEOUT_MS } from './BasePage.js';
 import { nonEmptyOr } from '../../../../../common/fallback.js';
 import { Converter } from '../../../../../common/converter.js';
 
-const COUPON_COLUMN_COUNT = 6;
+const COUPON_COLUMN_COUNT = 7;
 
 interface CouponRow {
   code: string;
@@ -11,6 +11,7 @@ interface CouponRow {
   validTo?: string;
   usageLimit?: number;
   usedCount: number;
+  status: string;
 }
 
 function parseDisplayedDateToIso(displayed: string | undefined): string | undefined {
@@ -81,7 +82,8 @@ export class CouponManagementPage extends BasePage {
       const usageLimit = usageLimitText === 'Unlimited' || usageLimitText === '' ? undefined : Number.parseInt(usageLimitText, 10);
       const usedCountText = (await cells.nth(5).textContent())?.trim() ?? '0';
       const usedCount = Number.parseInt(usedCountText, 10) || 0;
-      result.push({ code, discountRate, validFrom, validTo, usageLimit, usedCount });
+      const status = (await cells.nth(6).textContent())?.trim() ?? '';
+      result.push({ code, discountRate, validFrom, validTo, usageLimit, usedCount, status });
     }
     return result;
   }
