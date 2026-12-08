@@ -12,7 +12,8 @@
       "price": 579.99,
       "category": "Monitors",
       "brand": "Dell",
-      "imageUrl": "/erp/images/DELL-U2723QE.jpg"
+      "imageUrl": "/erp/images/DELL-U2723QE.jpg",
+      "availableQuantity": 100
     },
     "headers": {
       "Content-Type": "application/json"

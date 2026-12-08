@@ -12,7 +12,8 @@
       "price": 99.99,
       "category": "Accessories",
       "brand": "Logitech",
-      "imageUrl": "/erp/images/LOGI-MX3S.jpg"
+      "imageUrl": "/erp/images/LOGI-MX3S.jpg",
+      "availableQuantity": 100
     },
     "headers": {
       "Content-Type": "application/json"

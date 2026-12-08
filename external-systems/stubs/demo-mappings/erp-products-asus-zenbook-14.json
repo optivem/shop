@@ -12,7 +12,8 @@
       "price": 899.99,
       "category": "Laptops",
       "brand": "ASUS",
-      "imageUrl": "/erp/images/ASUS-ZENBOOK-14.jpg"
+      "imageUrl": "/erp/images/ASUS-ZENBOOK-14.jpg",
+      "availableQuantity": 100
     },
     "headers": {
       "Content-Type": "application/json"

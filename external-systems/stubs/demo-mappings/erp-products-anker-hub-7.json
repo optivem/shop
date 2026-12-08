@@ -12,7 +12,8 @@
       "price": 39.99,
       "category": "Accessories",
       "brand": "Anker",
-      "imageUrl": "/erp/images/ANKER-HUB-7.jpg"
+      "imageUrl": "/erp/images/ANKER-HUB-7.jpg",
+      "availableQuantity": 100
     },
     "headers": {
       "Content-Type": "application/json"

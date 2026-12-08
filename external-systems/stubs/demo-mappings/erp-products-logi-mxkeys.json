@@ -12,7 +12,8 @@
       "price": 109.99,
       "category": "Accessories",
       "brand": "Logitech",
-      "imageUrl": "/erp/images/LOGI-MXKEYS.jpg"
+      "imageUrl": "/erp/images/LOGI-MXKEYS.jpg",
+      "availableQuantity": 100
     },
     "headers": {
       "Content-Type": "application/json"

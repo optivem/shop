@@ -12,7 +12,8 @@
       "price": 1299.99,
       "category": "Laptops",
       "brand": "Dell",
-      "imageUrl": "/erp/images/DELL-XPS.jpg"
+      "imageUrl": "/erp/images/DELL-XPS.jpg",
+      "availableQuantity": 100
     },
     "headers": {
       "Content-Type": "application/json"

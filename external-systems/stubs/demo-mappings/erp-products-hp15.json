@@ -12,7 +12,8 @@
       "price": 699.99,
       "category": "Laptops",
       "brand": "HP",
-      "imageUrl": "/erp/images/HP-15.jpg"
+      "imageUrl": "/erp/images/HP-15.jpg",
+      "availableQuantity": 100
     },
     "headers": {
       "Content-Type": "application/json"

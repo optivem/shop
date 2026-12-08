@@ -12,7 +12,8 @@
       "price": 299.99,
       "category": "Monitors",
       "brand": "LG",
-      "imageUrl": "/erp/images/LG-27UL500.jpg"
+      "imageUrl": "/erp/images/LG-27UL500.jpg",
+      "availableQuantity": 100
     },
     "headers": {
       "Content-Type": "application/json"
