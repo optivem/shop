@@ -84,22 +84,72 @@ All use cases, with their narratives, business rules and acceptance criteria, ar
 
 ```mermaid
 graph LR
+    Visitor([Visitor])
     Customer([Customer])
+    Admin([Admin])
+
+    subgraph Orders
+        PlaceOrder(UC-001 Place Order)
+        ViewOrder(UC-002 View Order)
+        CancelOrder(UC-003 Cancel Order)
+        BrowseOrderHistory(UC-011 Browse Order History)
+        ShipOrder(UC-012 Ship Order)
+        TrackOrder(UC-015 Track Order)
+    end
+
+    subgraph Coupons
+        PublishCoupon(UC-004 Publish Coupon)
+        BrowseCoupons(UC-005 Browse Coupons)
+    end
+
+    subgraph Catalog["Catalog and cart"]
+        BrowseCatalog(UC-006 Browse Catalog)
+        ViewProduct(UC-007 View Product)
+        ManageCart(UC-008 Manage Cart)
+        CheckOut(UC-009 Check Out)
+    end
+
+    subgraph Accounts
+        ManageProfile(UC-010 Manage Profile)
+        RegisterCustomer(UC-013 Register Customer)
+        CreateAdmin(UC-014 Create Admin)
+        BrowseCustomers(UC-016 Browse Customers)
+    end
+
     ERP([ERP])
+    Tax([Tax])
     Clock([Clock])
     Payment([Payment])
     Carrier([Carrier])
-    Admin([Admin])
 
-    Customer --> PlaceOrder(Place Order)
-    Customer --> ViewOrder(View Order)
-    Customer --> BrowseOrders(Browse Orders)
-    Customer --> CancelOrder(Cancel Order)
-    Customer --> TrackOrder(Track Order)
-    Admin --> ShipOrder(Ship Order)
+    Visitor --> BrowseCatalog
+    Visitor --> ViewProduct
+    Visitor --> ManageCart
+    Visitor --> RegisterCustomer
+
+    Customer --> PlaceOrder
+    Customer --> ViewOrder
+    Customer --> CancelOrder
+    Customer --> TrackOrder
+    Customer --> CheckOut
+    Customer --> ManageProfile
+
+    Admin --> PublishCoupon
+    Admin --> BrowseCoupons
+    Admin --> BrowseOrderHistory
+    Admin --> ShipOrder
+    Admin --> CreateAdmin
+    Admin --> BrowseCustomers
+
+    CheckOut -.->|includes| PlaceOrder
 
     PlaceOrder --> ERP
+    BrowseCatalog --> ERP
+    ViewProduct --> ERP
+    ManageCart --> ERP
+    PlaceOrder --> Tax
     PlaceOrder --> Clock
+    CancelOrder --> Clock
     PlaceOrder --> Payment
     ShipOrder --> Carrier
     TrackOrder --> Carrier
