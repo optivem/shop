@@ -1,5 +1,4 @@
-import { test as base } from '@playwright/test';
-import { chromium } from '@playwright/test';
+import { test as base, chromium } from '@playwright/test';
 import type { Browser, BrowserContext, Page } from '@playwright/test';
 import { loadConfiguration } from '../../../../config/configuration-loader.js';
 import { MyShopApiClient } from '../../../../src/testkit/driver/adapter/api/client/MyShopApiClient.js';

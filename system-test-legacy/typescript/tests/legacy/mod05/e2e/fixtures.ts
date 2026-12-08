@@ -1,5 +1,4 @@
-import { test as base } from '@playwright/test';
-import { chromium } from '@playwright/test';
+import { test as base, chromium } from '@playwright/test';
 import type { Browser } from '@playwright/test';
 import { loadConfiguration } from '../../../../config/configuration-loader.js';
 import { requireExternalSystemMode } from '../../../../src/testkit/dsl/core/env.js';

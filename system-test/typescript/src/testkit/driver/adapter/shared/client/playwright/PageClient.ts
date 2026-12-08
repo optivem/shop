@@ -25,7 +25,7 @@ export class PageClient {
     return text ?? '';
   }
 
-  async readAttribute(selector: string, attribute: string): Promise<string | null> {
+  readAttribute(selector: string, attribute: string): Promise<string | null> {
     return this.page.getAttribute(selector, attribute, { timeout: this.timeoutMs });
   }
 
@@ -34,7 +34,7 @@ export class PageClient {
     return this.page.locator(selector).allTextContents();
   }
 
-  async readAllTextContentsNoWait(selector: string): Promise<string[]> {
+  readAllTextContentsNoWait(selector: string): Promise<string[]> {
     return this.page.locator(selector).allTextContents();
   }
 
@@ -42,11 +42,11 @@ export class PageClient {
     await this.page.waitForSelector(selector, { state: 'visible', timeout: this.timeoutMs });
   }
 
-  async isVisible(selector: string): Promise<boolean> {
+  isVisible(selector: string): Promise<boolean> {
     return this.page.locator(selector).isVisible();
   }
 
-  async isHidden(selector: string): Promise<boolean> {
+  isHidden(selector: string): Promise<boolean> {
     return this.page.locator(selector).isHidden();
   }
 

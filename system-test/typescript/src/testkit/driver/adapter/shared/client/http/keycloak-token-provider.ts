@@ -27,7 +27,7 @@ export class KeycloakTokenProvider {
   private readonly cache = new Map<string, Promise<CachedToken>>();
 
   private constructor(keycloakBaseUrl: string) {
-    this.tokenUrl = `${keycloakBaseUrl.replace(/\/+$/, '')}/realms/shop/protocol/openid-connect/token`;
+    this.tokenUrl = `${trimTrailingSlashes(keycloakBaseUrl)}/realms/shop/protocol/openid-connect/token`;
   }
 
   static forBaseUrl(keycloakBaseUrl: string): KeycloakTokenProvider {
@@ -125,4 +125,10 @@ export async function authHeadersFor(keycloakBaseUrl: string | undefined, user: 
   if (!keycloakBaseUrl) return {};
   const token = await KeycloakTokenProvider.forBaseUrl(keycloakBaseUrl).getToken(user);
   return { Authorization: `Bearer ${token}` };
+}
+
+function trimTrailingSlashes(value: string): string {
+  let end = value.length;
+  while (end > 0 && value[end - 1] === '/') end--;
+  return value.slice(0, end);
 }
