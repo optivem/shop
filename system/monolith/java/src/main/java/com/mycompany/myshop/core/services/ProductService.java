@@ -13,6 +13,8 @@ import java.util.List;
 @Service
 public class ProductService {
 
+    private static final String NOT_EXIST_SUFFIX = " does not exist.";
+
     private final ErpGateway erpGateway;
 
     public ProductService(ErpGateway erpGateway) {
@@ -28,19 +30,19 @@ public class ProductService {
     public ViewProductDetailsResponse viewProduct(String sku) {
         return erpGateway.getProductDetails(sku)
                 .map(ProductService::toResponse)
-                .orElseThrow(() -> new NotExistValidationException("Product " + sku + " does not exist."));
+                .orElseThrow(() -> new NotExistValidationException("Product " + sku + NOT_EXIST_SUFFIX));
     }
 
     // The photo is proxied rather than linked: the ERP is not reachable from the browser.
     public ErpProductImage getProductImage(String sku) {
         var imageUrl = erpGateway.getProductDetails(sku)
-                .orElseThrow(() -> new NotExistValidationException("Product " + sku + " does not exist."))
+                .orElseThrow(() -> new NotExistValidationException("Product " + sku + NOT_EXIST_SUFFIX))
                 .getImageUrl();
         if (imageUrl == null || imageUrl.isBlank()) {
             throw new NotExistValidationException("Product " + sku + " has no image.");
         }
         return erpGateway.getProductImage(imageUrl)
-                .orElseThrow(() -> new NotExistValidationException("Image of product " + sku + " does not exist."));
+                .orElseThrow(() -> new NotExistValidationException("Image of product " + sku + NOT_EXIST_SUFFIX));
     }
 
     private static ViewProductDetailsResponse toResponse(ErpProductDetailsResponse product) {

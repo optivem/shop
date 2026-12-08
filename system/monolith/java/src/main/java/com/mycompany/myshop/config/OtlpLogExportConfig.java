@@ -1,6 +1,5 @@
 package com.mycompany.myshop.config;
 
-import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.LoggerContext;
 import io.opentelemetry.api.OpenTelemetry;
 import io.opentelemetry.instrumentation.logback.appender.v1_0.OpenTelemetryAppender;
@@ -25,7 +24,7 @@ public class OtlpLogExportConfig {
             appender.setContext(context);
             appender.setName("OTEL");
             appender.start();
-            context.getLogger(Logger.ROOT_LOGGER_NAME).addAppender(appender);
+            context.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME).addAppender(appender);
             OpenTelemetryAppender.install(openTelemetry);
         };
     }

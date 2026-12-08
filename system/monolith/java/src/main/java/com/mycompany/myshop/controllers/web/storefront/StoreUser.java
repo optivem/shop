@@ -26,7 +26,10 @@ public record StoreUser(String username, boolean admin, boolean canPlaceOrder, S
     /** The name the account nav shows: given + family name, else the username. */
     public String displayName() {
         var fullName = fullName();
-        return fullName.isEmpty() ? (username == null ? "" : username.strip()) : fullName;
+        if (!fullName.isEmpty()) {
+            return fullName;
+        }
+        return username == null ? "" : username.strip();
     }
 
     /** The account nav avatar's initials: of given + family name, else the username's first letter. */

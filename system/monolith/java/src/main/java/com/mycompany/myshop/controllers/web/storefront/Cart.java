@@ -48,9 +48,7 @@ public final class Cart implements Serializable {
     }
 
     public void setQuantity(String sku, int quantity) {
-        if (quantities.containsKey(sku)) {
-            quantities.put(sku, Quantity.clamp(quantity));
-        }
+        quantities.computeIfPresent(sku, (key, current) -> Quantity.clamp(quantity));
     }
 
     public void remove(String sku) {

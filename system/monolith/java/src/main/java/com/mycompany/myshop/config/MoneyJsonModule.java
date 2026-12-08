@@ -43,7 +43,7 @@ public class MoneyJsonModule extends SimpleModule {
 
     static final class DecimalStringSerializer extends StdSerializer<BigDecimal> {
 
-        private final transient Integer scale;
+        private final Integer scale;
 
         DecimalStringSerializer(Integer scale) {
             super(BigDecimal.class);

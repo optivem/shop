@@ -26,6 +26,6 @@ public final class Quantity {
     }
 
     public static int clamp(int quantity) {
-        return Math.min(MAX, Math.max(MIN, quantity));
+        return Math.clamp(quantity, MIN, MAX);
     }
 }

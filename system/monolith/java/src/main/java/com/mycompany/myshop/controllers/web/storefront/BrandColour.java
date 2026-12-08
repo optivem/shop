@@ -18,10 +18,8 @@ public final class BrandColour {
     public String of(String brand) {
         long hash = 0;
         var text = brand == null ? "" : brand;
-        for (int i = 0; i < text.length(); ) {
-            var codePoint = text.codePointAt(i);
+        for (int codePoint : text.codePoints().toArray()) {
             hash = (hash * 31 + codePoint) % 2147483647L;
-            i += Character.charCount(codePoint);
         }
         return TILE_COLOURS.get((int) (hash % TILE_COLOURS.size()));
     }

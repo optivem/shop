@@ -140,7 +140,7 @@ public class CheckoutController {
 
         model.addAttribute("lines", lines);
         model.addAttribute("subtotal", lines.stream().map(CartController.PricedLine::lineTotal).reduce(BigDecimal.ZERO, BigDecimal::add));
-        model.addAttribute("saved", saved);
+        model.addAttribute(SAVED, saved);
         model.addAttribute("savedText", saved == null ? null : ShippingAddresses.format(saved));
         model.addAttribute("choice", choice);
         model.addAttribute("address", address);

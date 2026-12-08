@@ -11,6 +11,8 @@ import java.util.Map;
 /** Shipping address rules shared by checkout and the profile page (UC-009 BR-3, UC-010 BR-2/BR-3). */
 public final class ShippingAddresses {
 
+    private static final String COUNTRY_FIELD = "country";
+
     public static final List<String> COUNTRIES = List.of("US", "DE", "GB");
     public static final String COUNTRY_NOT_SUPPORTED = "Country must be US, DE or GB";
 
@@ -32,9 +34,9 @@ public final class ShippingAddresses {
         require(errors, "street", address.getStreet(), "Street");
         require(errors, "postalCode", address.getPostalCode(), "Postal code");
         require(errors, "city", address.getCity(), "City");
-        require(errors, "country", address.getCountry(), "Country");
-        if (!errors.containsKey("country") && !COUNTRIES.contains(address.getCountry().trim())) {
-            errors.put("country", COUNTRY_NOT_SUPPORTED);
+        require(errors, COUNTRY_FIELD, address.getCountry(), "Country");
+        if (!errors.containsKey(COUNTRY_FIELD) && !COUNTRIES.contains(address.getCountry().trim())) {
+            errors.put(COUNTRY_FIELD, COUNTRY_NOT_SUPPORTED);
         }
         return errors;
     }
