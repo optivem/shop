@@ -70,8 +70,54 @@ public sealed class KeycloakUiLogin
         if (IsLoginPage(page))
         {
             await LoginAsync(page);
-            await page.WaitForSelectorAsync(appReadySelector,
-                new PageWaitForSelectorOptions { Timeout = TimeoutMilliseconds });
+            await AwaitAppReadyAsync(page, appReadySelector);
+        }
+    }
+
+    /// <summary>
+    /// Waits for the app after a login. When the app does not show (a blank or intermediate page after the redirect
+    /// back), the sign-in is retried once: the login form again if the browser is still on Keycloak, else a reload.
+    /// If the app still does not show, fails with the page URL and a screenshot file.
+    /// </summary>
+    private async Task AwaitAppReadyAsync(IPage page, string appReadySelector)
+    {
+        try
+        {
+            await page.WaitForSelectorAsync(appReadySelector, new PageWaitForSelectorOptions { Timeout = TimeoutMilliseconds });
+            return;
+        }
+        catch (TimeoutException)
+        {
+            Console.Error.WriteLine($"Sign-in did not return to the app at {page.Url}; retrying once");
+        }
+        if (IsLoginPage(page))
+            await LoginAsync(page);
+        else
+            await page.ReloadAsync();
+        try
+        {
+            await page.WaitForSelectorAsync(appReadySelector, new PageWaitForSelectorOptions { Timeout = TimeoutMilliseconds });
+        }
+        catch (TimeoutException retryFailure)
+        {
+            throw new InvalidOperationException(
+                $"Sign-in did not return to the app (waiting for '{appReadySelector}'). Page URL: {page.Url}. Screenshot: {await SaveScreenshotAsync(page)}",
+                retryFailure);
+        }
+    }
+
+    private static async Task<string> SaveScreenshotAsync(IPage page)
+    {
+        try
+        {
+            var path = Path.GetFullPath(Path.Combine("TestResults", $"keycloak-login-failure-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}.png"));
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            await page.ScreenshotAsync(new PageScreenshotOptions { Path = path });
+            return path;
+        }
+        catch (Exception e)
+        {
+            return $"not saved ({e.Message})";
         }
     }
 

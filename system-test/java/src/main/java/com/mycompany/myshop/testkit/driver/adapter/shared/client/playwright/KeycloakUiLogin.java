@@ -1,7 +1,11 @@
 package com.mycompany.myshop.testkit.driver.adapter.shared.client.playwright;
 
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.PlaywrightException;
 import com.mycompany.myshop.testkit.driver.adapter.shared.client.http.TestUser;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 public class KeycloakUiLogin {
     private static final String USERNAME_SELECTOR = "#username";
@@ -71,8 +75,43 @@ public class KeycloakUiLogin {
         }
         if (isLoginPage(page)) {
             login(page);
-            page.waitForSelector(appReadySelector,
-                    new Page.WaitForSelectorOptions().setTimeout(TIMEOUT_MILLISECONDS));
+            awaitAppReady(page, appReadySelector);
+        }
+    }
+
+    /**
+     * Waits for the app after a login. When the app does not show (a blank or intermediate page after the redirect
+     * back), the sign-in is retried once: the login form again if the browser is still on Keycloak, else a reload.
+     * If the app still does not show, fails with the page URL and a screenshot file.
+     */
+    private void awaitAppReady(Page page, String appReadySelector) {
+        try {
+            page.waitForSelector(appReadySelector, new Page.WaitForSelectorOptions().setTimeout(TIMEOUT_MILLISECONDS));
+            return;
+        } catch (PlaywrightException firstFailure) {
+            System.err.println("Sign-in did not return to the app at " + page.url() + "; retrying once");
+        }
+        if (isLoginPage(page)) {
+            login(page);
+        } else {
+            page.reload();
+        }
+        try {
+            page.waitForSelector(appReadySelector, new Page.WaitForSelectorOptions().setTimeout(TIMEOUT_MILLISECONDS));
+        } catch (PlaywrightException retryFailure) {
+            throw new IllegalStateException("Sign-in did not return to the app (waiting for '" + appReadySelector
+                    + "'). Page URL: " + page.url() + ". Screenshot: " + saveScreenshot(page), retryFailure);
+        }
+    }
+
+    private static String saveScreenshot(Page page) {
+        try {
+            Path path = Path.of("build", "keycloak-login-failure-" + System.currentTimeMillis() + ".png").toAbsolutePath();
+            Files.createDirectories(path.getParent());
+            page.screenshot(new Page.ScreenshotOptions().setPath(path));
+            return path.toString();
+        } catch (Exception e) {
+            return "not saved (" + e.getMessage() + ")";
         }
     }
 

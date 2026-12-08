@@ -1,3 +1,5 @@
+import { mkdir } from 'node:fs/promises';
+import { dirname, resolve } from 'node:path';
 import type { Page } from '@playwright/test';
 import { TestUsers, type TestUser } from '../http/test-user.js';
 
@@ -47,7 +49,34 @@ export class KeycloakUiLogin {
     }
     if (this.isLoginPage(page)) {
       await this.login(page);
+      await this.awaitAppReady(page, appReadySelector);
+    }
+  }
+
+  /**
+   * Waits for the app after a login. When the app does not show (a blank or intermediate page after the redirect
+   * back), the sign-in is retried once: the login form again if the browser is still on Keycloak, else a reload.
+   * If the app still does not show, fails with the page URL and a screenshot file.
+   */
+  private async awaitAppReady(page: Page, appReadySelector: string): Promise<void> {
+    try {
       await page.waitForSelector(appReadySelector, { timeout: TIMEOUT_MS });
+      return;
+    } catch {
+      console.error(`Sign-in did not return to the app at ${page.url()}; retrying once`);
+    }
+    if (this.isLoginPage(page)) {
+      await this.login(page);
+    } else {
+      await page.reload();
+    }
+    try {
+      await page.waitForSelector(appReadySelector, { timeout: TIMEOUT_MS });
+    } catch (retryFailure) {
+      throw new Error(
+        `Sign-in did not return to the app (waiting for '${appReadySelector}'). Page URL: ${page.url()}. Screenshot: ${await saveScreenshot(page)}`,
+        { cause: retryFailure },
+      );
     }
   }
 
@@ -95,6 +124,17 @@ export class KeycloakUiLogin {
     await page.fill(PASSWORD_SELECTOR, this.user.password);
     await page.click(SUBMIT_SELECTOR);
     await page.waitForURL((url) => !url.toString().startsWith(this.keycloakBaseUrl), { timeout: TIMEOUT_MS });
+  }
+}
+
+async function saveScreenshot(page: Page): Promise<string> {
+  try {
+    const path = resolve('test-results', `keycloak-login-failure-${Date.now()}.png`);
+    await mkdir(dirname(path), { recursive: true });
+    await page.screenshot({ path });
+    return path;
+  } catch (e) {
+    return `not saved (${e instanceof Error ? e.message : String(e)})`;
   }
 }
 
