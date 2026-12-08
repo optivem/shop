@@ -82,13 +82,6 @@ export class Converter {
     return d;
   }
 
-  static fromInteger(value: number): string {
-    if (!Number.isInteger(value)) {
-      throw new TypeError(`Value ${value} is not an integer`);
-    }
-    return String(value);
-  }
-
   static fromDate(value: Date): string {
     return value.toISOString();
   }

@@ -11,7 +11,7 @@ export class PublishCoupon extends BaseMyShopUseCase<PublishCouponResponse, Void
   private _discountRate: number | string = '';
   private _validFrom?: string;
   private _validTo?: string;
-  private _usageLimit?: number | string;
+  private _usageLimit?: string;
 
   constructor(driver: MyShopDriver, context: UseCaseContext) {
     super(driver, context);
@@ -37,7 +37,7 @@ export class PublishCoupon extends BaseMyShopUseCase<PublishCouponResponse, Void
     return this;
   }
 
-  usageLimit(usageLimit: number | string): this {
+  usageLimit(usageLimit: string): this {
     this._usageLimit = usageLimit;
     return this;
   }
@@ -50,7 +50,7 @@ export class PublishCoupon extends BaseMyShopUseCase<PublishCouponResponse, Void
       discountRate: String(this._discountRate),
       validFrom: this._validFrom,
       validTo: this._validTo,
-      usageLimit: this._usageLimit === undefined ? undefined : String(this._usageLimit),
+      usageLimit: this._usageLimit,
     };
 
     const result = await this.driver.publishCoupon(request);

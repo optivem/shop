@@ -44,10 +44,6 @@ public class Converter {
         return to(value, Integer::parseInt);
     }
 
-    public static String fromInteger(Integer value) {
-        return from(value, Object::toString);
-    }
-
     public static String fromInstant(Instant value) {
         return from(value, Instant::toString);
     }

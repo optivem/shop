@@ -9,7 +9,7 @@ import { PlaceOrderVerification } from './PlaceOrderVerification.js';
 
 export class PlaceOrder extends BaseMyShopUseCase<PlaceOrderResponse, PlaceOrderVerification> {
   private _skuAlias?: string;
-  private _quantity: number | string = '';
+  private _quantity: string = '';
   private _countryAlias?: string;
   private _couponCodeAlias?: string;
   private _orderNumberResultAlias?: string;
@@ -25,7 +25,7 @@ export class PlaceOrder extends BaseMyShopUseCase<PlaceOrderResponse, PlaceOrder
     return this;
   }
 
-  quantity(quantity: number | string): this {
+  quantity(quantity: string): this {
     this._quantity = quantity;
     return this;
   }
@@ -64,7 +64,7 @@ export class PlaceOrder extends BaseMyShopUseCase<PlaceOrderResponse, PlaceOrder
 
     const request: PlaceOrderRequest = {
       sku: sku ?? '',
-      quantity: String(this._quantity),
+      quantity: this._quantity,
       country: address ? undefined : (country ?? ''),
       shippingAddress: address
         ? { ...address, country: this.context.getParamValueOrLiteral(address.country) }

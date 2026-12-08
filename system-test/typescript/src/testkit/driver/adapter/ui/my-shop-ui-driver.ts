@@ -295,7 +295,7 @@ export class MyShopUiDriver implements MyShopDriver {
       await couponPage.inputValidTo(request.validTo);
     }
     if (request.usageLimit !== undefined && request.usageLimit !== null) {
-      await couponPage.inputUsageLimit(Number(request.usageLimit));
+      await couponPage.inputUsageLimit(request.usageLimit);
     }
     await couponPage.clickPublishCoupon();
 

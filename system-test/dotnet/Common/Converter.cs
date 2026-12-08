@@ -27,11 +27,6 @@ public static class Converter
         return int.Parse(value);
     }
 
-    public static string? FromInteger(int? value)
-    {
-        return From(value, v => v.ToString());
-    }
-
     public static DateTimeOffset? ToDateTimeOffset(string? value)
     {
         return To(value, DateTimeOffset.Parse);

@@ -10,7 +10,7 @@ export class WhenPublishCoupon {
   private discountRate: string = DEFAULTS.DISCOUNT_RATE;
   private validFrom?: string;
   private validTo?: string;
-  private usageLimit?: number | string;
+  private usageLimit?: string;
 
   constructor(
     private readonly app: AppContext,

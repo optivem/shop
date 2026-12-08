@@ -45,8 +45,8 @@ export class CouponManagementPage extends BasePage {
     await this.page.locator('[aria-label="Valid To"]').fill(localValue, { timeout: PAGE_TIMEOUT_MS });
   }
 
-  async inputUsageLimit(limit: number | string): Promise<void> {
-    await this.page.locator('[aria-label="Usage Limit"]').fill(String(limit), { timeout: PAGE_TIMEOUT_MS });
+  async inputUsageLimit(limit: string): Promise<void> {
+    await this.page.locator('[aria-label="Usage Limit"]').fill(limit, { timeout: PAGE_TIMEOUT_MS });
   }
 
   async clickPublishCoupon(): Promise<void> {

@@ -21,7 +21,7 @@ export class ThenPublishCouponResultStage implements PromiseLike<void> {
     private readonly discountRate: string,
     private readonly validFrom?: string,
     private readonly validTo?: string,
-    private readonly usageLimit?: number | string,
+    private readonly usageLimit?: string,
   ) {}
 
   shouldSucceed(): ThenPublishCouponSuccess {
@@ -77,7 +77,7 @@ export class ThenPublishCouponResultStage implements PromiseLike<void> {
       discountRate: this.discountRate,
       validFrom: this.validFrom,
       validTo: this.validTo,
-      usageLimit: this.usageLimit === undefined ? undefined : String(this.usageLimit),
+      usageLimit: this.usageLimit,
     });
 
     if (this._expectSuccess) {

@@ -33,7 +33,7 @@ export interface CouponConfig {
   discountRate: string;
   validFrom?: string;
   validTo?: string;
-  usageLimit?: number | string;
+  usageLimit?: string;
 }
 
 export interface CountryConfig {
