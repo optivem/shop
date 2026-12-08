@@ -1,4 +1,4 @@
-import type { FormEvent } from 'react';
+import type { SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FormInput, SubmitButton } from '../../components';
 import type { OrderFormData } from '../../types/form.types';
@@ -6,7 +6,7 @@ import type { OrderFormData } from '../../types/form.types';
 export interface OrderFormProps {
   formData: OrderFormData;
   onFormChange: (updates: Partial<OrderFormData>) => void;
-  onSubmit: (e: FormEvent) => void;
+  onSubmit: (e: SubmitEvent) => void;
   isSubmitting: boolean;
 }
 

@@ -1,5 +1,11 @@
 // OIDC settings resolved at runtime from /config.js (container env vars), with local defaults.
 
+function trimTrailingSlashes(value: string): string {
+  let end = value.length;
+  while (end > 0 && value[end - 1] === '/') end--;
+  return value.slice(0, end);
+}
+
 export interface AuthConfig {
   keycloakUrl: string;
   realm: string;
@@ -38,7 +44,7 @@ export function getAuthConfig(
   const keycloakUrl = valueOrDefault(runtime?.keycloakUrl, useDevDefaults ? devKeycloakUrl : '');
   if (keycloakUrl === '') return undefined;
   return {
-    keycloakUrl: keycloakUrl.replace(/\/+$/, ''),
+    keycloakUrl: trimTrailingSlashes(keycloakUrl),
     realm: valueOrDefault(runtime?.keycloakRealm, 'shop'),
     clientId: valueOrDefault(runtime?.keycloakClientId, 'shop-frontend'),
   };

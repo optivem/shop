@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { CheckoutProgress, LoadingSpinner, ProductImage, StoreLayout, SubmitButton } from '../components';
@@ -74,7 +74,7 @@ export function Checkout() {
   const taxRate = ESTIMATED_TAX_RATES[taxCountry];
   const firstOrder = profile !== null && !profile.saved;
 
-  const handleSubmit = async (event: FormEvent) => {
+  const handleSubmit = async (event: SubmitEvent) => {
     event.preventDefault();
     clearNotification();
     const fieldErrors = choice === 'saved' ? {} : validateAddress(address);

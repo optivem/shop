@@ -94,9 +94,10 @@ let sessionCheck: Promise<void> | undefined;
 function checkExistingSession(): Promise<void> {
   if (!userManager || hasAuthParams()) return Promise.resolve();
   const manager = userManager;
-  sessionCheck ??= manager
-    .getUser()
-    .then((user) => (user && !user.expired ? undefined : manager.signinSilent().then(() => undefined)))
+  sessionCheck ??= (async () => {
+    const user = await manager.getUser();
+    if (!user || user.expired) await manager.signinSilent();
+  })()
     // No session (login_required) or Keycloak can't be framed: the visitor is simply anonymous.
     .catch(() => undefined);
   return sessionCheck;

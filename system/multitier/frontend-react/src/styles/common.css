@@ -525,14 +525,11 @@ body {
     gap: 6px;
     margin-left: auto;
     color: var(--market-on-primary);
+    position: relative;
 }
 
 .store-utility-note + .store-language {
     margin-left: 0;
-}
-
-.store-language {
-    position: relative;
 }
 
 .store-language-select {

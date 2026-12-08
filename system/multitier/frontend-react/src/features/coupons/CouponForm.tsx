@@ -1,4 +1,4 @@
-import { useState, type FormEvent, useCallback } from 'react';
+import { useState, type SubmitEvent, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SubmitButton } from '../../components/SubmitButton';
 
@@ -29,7 +29,7 @@ export function CouponForm({ onSubmit, isSubmitting, generateCouponCode }: Reado
 
   const [formData, setFormData] = useState(getDefaultFormData());
 
-  const handleSubmit = useCallback(async (e: FormEvent) => {
+  const handleSubmit = useCallback(async (e: SubmitEvent) => {
     e.preventDefault();
     const saved = await onSubmit(formData);
     if (saved) {

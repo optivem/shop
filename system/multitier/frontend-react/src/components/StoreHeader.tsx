@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { RotateCcw, Search, ShoppingCart, Truck } from 'lucide-react';
@@ -39,7 +39,7 @@ export function StoreHeader() {
   }
 
   // Plain GET /?q=&category= for the address; inside the SPA it just moves the router.
-  const onSearch = (event: FormEvent) => {
+  const onSearch = (event: SubmitEvent) => {
     event.preventDefault();
     const params = new URLSearchParams();
     const term = search.trim();

@@ -20,7 +20,9 @@ export function CheckoutProgress({ current }: Readonly<CheckoutProgressProps>) {
   return (
     <ol className="checkout-progress" aria-label={t('checkoutProgress.label')}>
       {STEPS.map((step, index) => {
-        const state = index < currentIndex ? 'done' : index === currentIndex ? 'current' : 'next';
+        let state = 'next';
+        if (index < currentIndex) state = 'done';
+        else if (index === currentIndex) state = 'current';
         return (
           <li key={step} className={`checkout-progress-step is-${state}`} aria-current={state === 'current' ? 'step' : undefined}>
             <span className="checkout-progress-marker" aria-hidden="true">

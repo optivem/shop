@@ -38,7 +38,7 @@ const FLAGS: Record<Language, ReactNode> = {
   ),
 };
 
-function Flag({ code }: { code: Language }) {
+function Flag({ code }: Readonly<{ code: Language }>) {
   return (
     <svg className="store-language-flag" viewBox="0 0 24 16" width="20" height="14" aria-hidden="true" focusable="false">
       {FLAGS[code]}

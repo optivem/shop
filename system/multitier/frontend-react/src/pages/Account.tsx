@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Lock } from 'lucide-react';
 import { Layout, LoadingSpinner, SubmitButton } from '../components';
@@ -56,7 +56,7 @@ export function Account() {
   }, [setError]);
 
   // The backend validates (required fields, spaces count as empty, US/DE/GB) and reports each field to correct.
-  const handleSubmit = async (event: FormEvent) => {
+  const handleSubmit = async (event: SubmitEvent) => {
     event.preventDefault();
     if (!form) return;
     setIsSaving(true);

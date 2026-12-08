@@ -13,8 +13,8 @@ export function CartProvider({ children }: Readonly<{ children: ReactNode }>) {
 
   const add = useCallback((sku: string, quantity: number) => {
     setLines((current) => {
-      const existing = current.find((line) => line.sku === sku);
-      if (!existing) return [...current, { sku, quantity: clampQuantity(quantity) }];
+      const exists = current.some((line) => line.sku === sku);
+      if (!exists) return [...current, { sku, quantity: clampQuantity(quantity) }];
       return current.map((line) => (line.sku === sku ? { sku, quantity: clampQuantity(line.quantity + quantity) } : line));
     });
   }, []);

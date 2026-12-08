@@ -1,4 +1,4 @@
-import { type FormEvent, useCallback } from 'react';
+import { type SubmitEvent, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
@@ -22,7 +22,7 @@ export function NewOrder({ initialCountry }: Readonly<{ initialCountry?: string 
     submitOrder
   } = useOrderForm(initialCountry);
 
-  const handleSubmit = useCallback(async (e: FormEvent) => {
+  const handleSubmit = useCallback(async (e: SubmitEvent) => {
     e.preventDefault();
     handleResult(await submitOrder(), (data) => {
       setSuccess(t('quickOrder.success', { orderNumber: data.orderNumber }));
