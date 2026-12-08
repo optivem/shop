@@ -251,6 +251,35 @@ resource "google_pubsub_topic" "events" {
 }
 ```
 
+### Extra runtime secrets
+
+Shop's runtime secrets (`<system>-db` and, with sign-in, the Keycloak ones) come from a fixed list in `terraform/main.tf`. Declare the system's own secrets in a `terraform/*.local.tf` file the same way: the secret, and an accessor grant for the runtime service account (`runtime@<project>.iam.gserviceaccount.com`, which every Cloud Run service runs as). Terraform then creates and grants them with the rest, and `./teardown-gcp.sh` deletes them with the project. The values never go in git or in the Terraform state: add them out of band, like shop does for `<system>-db`.
+
+```hcl
+# terraform/secrets.local.tf
+resource "google_secret_manager_secret" "local_runtime" {
+  for_each  = toset(["${local.system_name}-redis-password"])
+  project   = google_project.this.project_id
+  secret_id = each.value
+
+  replication {
+    auto {}
+  }
+
+  depends_on = [google_project_service.required_apis]
+}
+
+resource "google_secret_manager_secret_iam_member" "local_runtime_accessor" {
+  for_each  = google_secret_manager_secret.local_runtime
+  project   = google_project.this.project_id
+  secret_id = each.value.secret_id
+  role      = "roles/secretmanager.secretAccessor"
+  member    = "serviceAccount:${google_service_account.runtime.email}"
+}
+```
+
+Set the value once, by hand (`printf '%s' "$VALUE" | gcloud secrets versions add <system>-redis-password --data-file=- --project <project>`) or from a `setup-gcp.local.sh` hook (below; it runs after Terraform has created the secret) that adds a version only when `gcloud secrets versions list` shows none, so a re-run keeps it. Add it before the first deploy that reads it: a Cloud Run service whose secret has no version does not start. A service reads it with `--set-secrets REDIS_PASSWORD=<system>-redis-password:latest` and `--service-account runtime@<project>.iam.gserviceaccount.com` in its `gcloud run deploy` (e.g. in the `local-deploy` action below).
+
 ### Setup and teardown hooks
 
 - `setup-gcp.local.sh`, next to `setup-gcp.sh`: runs after the core steps (Terraform, Neon, secrets, custom domains, GitHub secrets check), before the summary.
