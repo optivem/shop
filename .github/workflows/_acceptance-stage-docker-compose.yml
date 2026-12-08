@@ -258,6 +258,10 @@ jobs:
           fetch-depth: 0
           ref: ${{ env.COMMIT_SHA }}
 
+      # The local actions come from the workflow's own commit, not the commit under test: an older RC may lack them.
+      - name: Restore Local Actions From Workflow Commit
+        run: git checkout ${{ github.sha }} -- .github/actions
+
       # The one sign-in switch (same detection as setup-gcp.sh): a system without docker/keycloak/Dockerfile
       # leaves KEYCLOAK_URL_* unset, which keeps auth opt-out in the system tests.
       - name: Detect Keycloak
@@ -575,6 +579,10 @@ jobs:
         with:
           fetch-depth: 0
           ref: ${{ env.COMMIT_SHA }}
+
+      # The local actions come from the workflow's own commit, not the commit under test: an older RC may lack them.
+      - name: Restore Local Actions From Workflow Commit
+        run: git checkout ${{ github.sha }} -- .github/actions
 
       - name: Setup Java
         if: env.TEST_LANGUAGE == 'java'
