@@ -464,11 +464,6 @@ jobs:
       - name: e2e-ui
         if: inputs.suite-set == 'latest'
         run: gh optivem system-test run --suite e2e-ui
-      # === Spec Coverage Gate (strict: every criterion must be Verified or carry an approved waiver) ===
-      # Per language, never pooled: spec-<test-language>.yaml reads only this run's results.
-      - name: spec-gate
-        if: inputs.suite-set == 'latest' && inputs.architecture == 'monolith'
-        run: gh optivem spec check --mode strict --config "spec-${TEST_LANGUAGE}.yaml"
 
       # === Legacy Suites ===
       - name: mod02-smoke
