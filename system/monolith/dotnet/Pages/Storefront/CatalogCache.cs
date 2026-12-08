@@ -33,7 +33,7 @@ public sealed class CatalogCache
         }
         catch (Exception e)
         {
-            _logger.LogWarning("Catalog unavailable: {Message}", e.Message);
+            _logger.LogWarning(e, "Catalog unavailable");
             _unavailable = true;
         }
 

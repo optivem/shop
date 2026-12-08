@@ -41,7 +41,7 @@ public class ProfileAndShippingAddressTests : IClassFixture<ShopWebApplicationFa
     }
 
     private static async Task<JsonElement> Json(HttpResponseMessage response) =>
-        JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement;
+        JsonElement.Parse(await response.Content.ReadAsStringAsync());
 
     private static Dictionary<string, string> FieldErrors(JsonElement problem) =>
         problem.GetProperty("errors").EnumerateArray()

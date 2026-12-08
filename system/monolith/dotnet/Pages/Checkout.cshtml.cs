@@ -166,7 +166,7 @@ namespace MyCompany.MyShop.Monolith.Pages
             }
             catch (Exception e)
             {
-                _logger.LogWarning("Profile unavailable at checkout: {Message}", e.Message);
+                _logger.LogWarning(e, "Profile unavailable at checkout");
                 return null;
             }
         }
@@ -188,7 +188,7 @@ namespace MyCompany.MyShop.Monolith.Pages
             }
             catch (Exception e)
             {
-                _logger.LogWarning("Could not save the checkout address to the profile: {Message}", e.Message);
+                _logger.LogWarning(e, "Could not save the checkout address to the profile");
             }
         }
     }

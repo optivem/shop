@@ -65,7 +65,7 @@ public class MoneyWireFormatTests : IClassFixture<ShopWebApplicationFactory>
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", _factory.CreateToken(role));
         var response = await client.GetAsync(path);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        return JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement;
+        return JsonElement.Parse(await response.Content.ReadAsStringAsync());
     }
 
     private static void AssertWireString(JsonElement element, string property, string expected)

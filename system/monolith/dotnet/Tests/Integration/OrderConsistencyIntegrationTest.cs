@@ -18,7 +18,7 @@ public class OrderConsistencyIntegrationTest : AbstractIntegrationTest
 {
     private static readonly CurrentUser Customer = new("customer-sub", "customer1", false);
 
-    private OrderService NewOrderService(AppDbContext db)
+    private static OrderService NewOrderService(AppDbContext db)
     {
         var http = new HttpClient(new StubHandler());
         var config = new ConfigurationBuilder()

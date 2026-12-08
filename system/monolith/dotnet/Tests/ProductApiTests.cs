@@ -37,7 +37,7 @@ public class ProductApiTests : IClassFixture<ShopWebApplicationFactory>
         var response = await client.GetAsync("/api/products");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement;
+        var json = JsonElement.Parse(await response.Content.ReadAsStringAsync());
         Assert.Equal(JsonValueKind.Array, json.ValueKind);
         var product = json[0];
         Assert.Equal("BOOK-123", product.GetProperty("sku").GetString());
@@ -56,7 +56,7 @@ public class ProductApiTests : IClassFixture<ShopWebApplicationFactory>
         var response = await client.GetAsync("/api/products/BOOK-123");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement;
+        var json = JsonElement.Parse(await response.Content.ReadAsStringAsync());
         Assert.Equal("BOOK-123", json.GetProperty("sku").GetString());
         Assert.Equal("Clean Code", json.GetProperty("title").GetString());
     }
@@ -83,7 +83,7 @@ public class ProductApiTests : IClassFixture<ShopWebApplicationFactory>
     {
         var client = AnonymousClient(new StubErpHandler().Returns("/api/products/HP-15", HttpStatusCode.OK, ErpHp15));
 
-        var json = JsonDocument.Parse(await client.GetStringAsync("/api/products/HP-15")).RootElement;
+        var json = JsonElement.Parse(await client.GetStringAsync("/api/products/HP-15"));
 
         Assert.Equal("/api/products/HP-15/image", json.GetProperty("imageUrl").GetString());
     }
@@ -93,7 +93,7 @@ public class ProductApiTests : IClassFixture<ShopWebApplicationFactory>
     {
         var client = AnonymousClient(new StubErpHandler().Returns("/api/products/BOOK-123", HttpStatusCode.OK, ErpBook));
 
-        var json = JsonDocument.Parse(await client.GetStringAsync("/api/products/BOOK-123")).RootElement;
+        var json = JsonElement.Parse(await client.GetStringAsync("/api/products/BOOK-123"));
 
         Assert.Equal(JsonValueKind.Null, json.GetProperty("imageUrl").ValueKind);
     }

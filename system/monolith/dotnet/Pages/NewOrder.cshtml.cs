@@ -32,7 +32,7 @@ namespace MyCompany.MyShop.Monolith.Pages
             }
             catch (Exception e)
             {
-                _logger.LogWarning("Profile unavailable for Quick order: {Message}", e.Message);
+                _logger.LogWarning(e, "Profile unavailable for Quick order");
             }
         }
     }

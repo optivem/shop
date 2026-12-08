@@ -37,7 +37,7 @@ namespace MyCompany.MyShop.Monolith.Pages
             }
             catch (Exception e)
             {
-                _logger.LogWarning("Product {Sku} unavailable: {Message}", sku, e.Message);
+                _logger.LogWarning(e, "Product {Sku} unavailable", sku);
             }
 
             return Page();
