@@ -142,8 +142,8 @@ function useCartState(initialLines: CartLine[]): CartState {
 
   const add = useCallback((sku: string, quantity: number) => {
     setLines((current) => {
-      const existing = current.find((line) => line.sku === sku);
-      if (!existing) return [...current, { sku, quantity: clampQuantity(quantity) }];
+      const exists = current.some((line) => line.sku === sku);
+      if (!exists) return [...current, { sku, quantity: clampQuantity(quantity) }];
       return current.map((line) => (line.sku === sku ? { sku, quantity: clampQuantity(line.quantity + quantity) } : line));
     });
   }, []);
@@ -166,7 +166,7 @@ function useCartState(initialLines: CartLine[]): CartState {
 
 function useNotificationState(): NotificationState {
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
-  const [error, setErrorState] = useState<NotificationError | null>(null);
+  const [error, setError] = useState<NotificationError | null>(null);
   const [notificationId, setNotificationId] = useState(0);
   const counterRef = useRef(0);
 
@@ -177,21 +177,21 @@ function useNotificationState(): NotificationState {
 
   const clearNotification = useCallback(() => {
     setSuccessMessage(null);
-    setErrorState(null);
+    setError(null);
   }, []);
 
   const setSuccess = useCallback(
     (message: string) => {
       setSuccessMessage(message);
-      setErrorState(null);
+      setError(null);
       nextId();
     },
     [nextId],
   );
 
-  const setError = useCallback(
+  const showError = useCallback(
     (value: NotificationError) => {
-      setErrorState(value);
+      setError(value);
       setSuccessMessage(null);
       nextId();
     },
@@ -199,8 +199,8 @@ function useNotificationState(): NotificationState {
   );
 
   return useMemo(
-    () => ({ successMessage, error, notificationId, setSuccess, setError, clearNotification }),
-    [successMessage, error, notificationId, setSuccess, setError, clearNotification],
+    () => ({ successMessage, error, notificationId, setSuccess, setError: showError, clearNotification }),
+    [successMessage, error, notificationId, setSuccess, showError, clearNotification],
   );
 }
 

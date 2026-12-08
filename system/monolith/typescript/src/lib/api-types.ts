@@ -125,5 +125,5 @@ export async function readErrorData(response: Response): Promise<ErrorData> {
 }
 
 export function formatFieldErrors(data: ErrorData): string[] {
-  return (data.errors ?? []).map((err) => `${err.field ? `${err.field}: ` : ''}${err.message}`);
+  return (data.errors ?? []).map((err) => (err.field ? `${err.field}: ${err.message}` : err.message));
 }

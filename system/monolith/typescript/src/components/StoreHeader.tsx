@@ -64,7 +64,7 @@ export function StoreHeader() {
   };
 
   const query = searchParams.toString();
-  const returnUrl = `${pathname}${query ? `?${query}` : ""}`;
+  const returnUrl = query ? `${pathname}?${query}` : pathname;
 
   return (
     <header className="store-header">

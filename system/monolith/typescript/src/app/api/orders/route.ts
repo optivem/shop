@@ -95,6 +95,36 @@ function usageLimitExceededMessage(couponCode: string): string {
   return `Coupon code ${couponCode} has exceeded its usage limit`;
 }
 
+type NewOrder = Parameters<typeof insertOrder>[0];
+
+// The key row, the coupon use (a conditional UPDATE, so concurrent orders cannot exceed the limit)
+// and the order commit in one transaction; a rejection rolls all of them back.
+async function persistOrder(
+  scope: IdempotencyScope | null,
+  responseBody: string,
+  appliedCouponCode: string | null,
+  order: NewOrder,
+): Promise<NextResponse> {
+  try {
+    const outcome = await placeIdempotently(scope, { status: 201, body: responseBody }, async (db) => {
+      if (appliedCouponCode && !(await tryIncrementCouponUsage(appliedCouponCode, db))) {
+        throw new OrderRejection(couponErrorResponse(usageLimitExceededMessage(appliedCouponCode)));
+      }
+      await insertOrder(order, db);
+    });
+    return outcome.kind === 'placed' ? orderCreatedResponse(201, responseBody) : storedAnswerResponse(outcome);
+  } catch (error) {
+    if (error instanceof OrderRejection) {
+      return error.response;
+    }
+    throw error;
+  }
+}
+
+function isNewYearsEveBlackout(now: Date): boolean {
+  return now.getUTCMonth() === 11 && now.getUTCDate() === 31 && now.getUTCHours() === 23 && now.getUTCMinutes() >= 59;
+}
+
 export async function POST(request: NextRequest) {
   try {
     const caller = await resolveCaller(request);
@@ -140,11 +170,7 @@ export async function POST(request: NextRequest) {
 
     const now = await getCurrentTime();
 
-    const month = now.getUTCMonth();
-    const day = now.getUTCDate();
-    const hour = now.getUTCHours();
-    const minute = now.getUTCMinutes();
-    if (month === 11 && day === 31 && (hour === 23 && minute >= 59)) {
+    if (isNewYearsEveBlackout(now)) {
       return generalValidationErrorResponse('Orders cannot be placed between 23:59 and 00:00 on December 31st');
     }
 
@@ -185,46 +211,31 @@ export async function POST(request: NextRequest) {
 
     const responseBody = JSON.stringify({ orderNumber });
 
-    // The key row, the coupon use (a conditional UPDATE, so concurrent orders cannot exceed the limit)
-    // and the order commit in one transaction; a rejection rolls all of them back.
-    let outcome;
-    try {
-      outcome = await placeIdempotently(scope, { status: 201, body: responseBody }, async (db) => {
-        if (appliedCouponCode && !(await tryIncrementCouponUsage(appliedCouponCode, db))) {
-          throw new OrderRejection(couponErrorResponse(usageLimitExceededMessage(appliedCouponCode)));
-        }
-        await insertOrder(
-          {
-            orderNumber,
-            orderTimestamp,
-            country,
-            sku,
-            quantity,
-            unitPrice,
-            basePrice,
-            discountRate,
-            discountAmount,
-            subtotalPrice,
-            taxRate,
-            taxAmount,
-            totalPrice,
-            appliedCouponCode,
-            status: 'PLACED',
-            owner: caller.subject,
-            ownerName: caller.username,
-            shippingAddress,
-          },
-          db
-        );
-      });
-    } catch (error) {
-      if (error instanceof OrderRejection) {
-        return error.response;
-      }
-      throw error;
-    }
-
-    return outcome.kind === 'placed' ? orderCreatedResponse(201, responseBody) : storedAnswerResponse(outcome);
+    return await persistOrder(
+      scope,
+      responseBody,
+      appliedCouponCode,
+      {
+        orderNumber,
+        orderTimestamp,
+        country,
+        sku,
+        quantity,
+        unitPrice,
+        basePrice,
+        discountRate,
+        discountAmount,
+        subtotalPrice,
+        taxRate,
+        taxAmount,
+        totalPrice,
+        appliedCouponCode,
+        status: 'PLACED',
+        owner: caller.subject,
+        ownerName: caller.username,
+        shippingAddress,
+      },
+    );
   } catch (error) {
     if (error instanceof ErpUnavailableError) {
       return erpUnavailableResponse(error);

@@ -134,7 +134,7 @@ export function Checkout() {
               <span className="checkout-step-number" aria-hidden="true">
                 1
               </span>
-              Shipping address
+              <span>Shipping address</span>
             </h2>
             {profile.saved && (
               <div className="checkout-choices">
@@ -198,7 +198,7 @@ export function Checkout() {
               <span className="checkout-step-number" aria-hidden="true">
                 2
               </span>
-              Coupon <span className="checkout-step-hint">(optional)</span>
+              <span>Coupon</span> <span className="checkout-step-hint">(optional)</span>
             </h2>
             <label htmlFor="checkout-coupon" className="form-label market-label">
               Code

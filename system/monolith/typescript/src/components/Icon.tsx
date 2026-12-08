@@ -132,7 +132,7 @@ export function Icon({ name, size = 16, strokeWidth = 2, className }: Readonly<I
       aria-hidden="true"
       focusable="false"
     >
-      {SHAPES[name].map(renderShape)}
+      {SHAPES[name].map((shape, index) => renderShape(shape, index))}
     </svg>
   );
 }
