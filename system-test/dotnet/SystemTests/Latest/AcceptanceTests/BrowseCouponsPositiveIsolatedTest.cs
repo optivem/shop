@@ -70,10 +70,10 @@ public class BrowseCouponsPositiveIsolatedTest : BaseAcceptanceTest
             .HasUsedCount(2);
     }
 
-    // UI only: the API response has no status, the coupon table works it out against the Clock's time.
+    // The status is worked out against the Clock's time, by the API and by the coupon table alike.
     [Theory]
     [Isolated(CouponListReason)]
-    [ChannelData(ChannelType.UI)]
+    [ChannelData(ChannelType.UI, ChannelType.API)]
     [Trait("tag", "UC-005.2")]
     public async Task ShouldShowACurrentCouponAsActive(Channel channel)
     {
@@ -86,10 +86,10 @@ public class BrowseCouponsPositiveIsolatedTest : BaseAcceptanceTest
             .HasStatus("Active");
     }
 
-    // UI only: the API response has no status, the coupon table works it out against the Clock's time.
+    // The status is worked out against the Clock's time, by the API and by the coupon table alike.
     [Theory]
     [Isolated(CouponListReason)]
-    [ChannelData(ChannelType.UI)]
+    [ChannelData(ChannelType.UI, ChannelType.API)]
     [Trait("tag", "UC-005.2")]
     public async Task ShouldShowACouponNotYetValidAsNotYetValid(Channel channel)
     {
@@ -102,10 +102,10 @@ public class BrowseCouponsPositiveIsolatedTest : BaseAcceptanceTest
             .HasStatus("Not Yet Valid");
     }
 
-    // UI only: the API response has no status, the coupon table works it out against the Clock's time.
+    // The status is worked out against the Clock's time, by the API and by the coupon table alike.
     [Theory]
     [Isolated(CouponListReason)]
-    [ChannelData(ChannelType.UI)]
+    [ChannelData(ChannelType.UI, ChannelType.API)]
     [Trait("tag", "UC-005.2")]
     public async Task ShouldShowAPastCouponAsExpired(Channel channel)
     {
@@ -119,10 +119,10 @@ public class BrowseCouponsPositiveIsolatedTest : BaseAcceptanceTest
             .HasStatus("Expired");
     }
 
-    // UI only: the API response has no status, the coupon table works it out against the Clock's time.
+    // The status is worked out against the Clock's time, by the API and by the coupon table alike.
     [Theory]
     [Isolated(CouponListReason)]
-    [ChannelData(ChannelType.UI)]
+    [ChannelData(ChannelType.UI, ChannelType.API)]
     [Trait("tag", "UC-005.2")]
     public async Task ShouldShowACouponAtItsUsageLimitAsLimitReached(Channel channel)
     {

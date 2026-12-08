@@ -90,8 +90,8 @@ test.describe('@isolated', () => {
                 .hasUsedCount(2);
         });
     });
-    // UI only: the API response has no status, the coupon table works it out against the Clock's time.
-    forChannels(ChannelType.UI)(() => {
+    // The status is worked out against the Clock's time, by the API and by the coupon table alike.
+    forChannels(ChannelType.UI, ChannelType.API)(() => {
         test('shouldShowACurrentCouponAsActive', criteria('UC-005.2'), async ({ scenario }) => {
             await scenario
                 .given()
@@ -110,8 +110,8 @@ test.describe('@isolated', () => {
         });
     });
 
-    // UI only: the API response has no status, the coupon table works it out against the Clock's time.
-    forChannels(ChannelType.UI)(() => {
+    // The status is worked out against the Clock's time, by the API and by the coupon table alike.
+    forChannels(ChannelType.UI, ChannelType.API)(() => {
         test('shouldShowACouponNotYetValidAsNotYetValid', criteria('UC-005.2'), async ({ scenario }) => {
             await scenario
                 .given()
@@ -131,8 +131,8 @@ test.describe('@isolated', () => {
         });
     });
 
-    // UI only: the API response has no status, the coupon table works it out against the Clock's time.
-    forChannels(ChannelType.UI)(() => {
+    // The status is worked out against the Clock's time, by the API and by the coupon table alike.
+    forChannels(ChannelType.UI, ChannelType.API)(() => {
         test('shouldShowAPastCouponAsExpired', criteria('UC-005.2'), async ({ scenario }) => {
             await scenario
                 .given()
@@ -153,8 +153,8 @@ test.describe('@isolated', () => {
         });
     });
 
-    // UI only: the API response has no status, the coupon table works it out against the Clock's time.
-    forChannels(ChannelType.UI)(() => {
+    // The status is worked out against the Clock's time, by the API and by the coupon table alike.
+    forChannels(ChannelType.UI, ChannelType.API)(() => {
         test('shouldShowACouponAtItsUsageLimitAsLimitReached', criteria('UC-005.2'), async ({ scenario }) => {
             await scenario
                 .given()

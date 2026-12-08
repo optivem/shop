@@ -20,6 +20,6 @@ public class CouponDto
     public DateTime? ValidTo { get; set; }
     public int? UsageLimit { get; set; }
     public int? UsedCount { get; set; }
-    /// <summary>Active, Not Yet Valid, Expired or Limit Reached. Only the UI shows it; the API response has none, so it is null there.</summary>
+    /// <summary>Active, Not Yet Valid, Expired or Limit Reached. The API and the UI both give it, worked out against the Clock's time.</summary>
     public string? Status { get; set; }
 }

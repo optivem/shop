@@ -84,10 +84,10 @@ class BrowseCouponsPositiveIsolatedTest extends BaseAcceptanceTest {
                     .hasUsedCount(2);
     }
 
-    // UI only: the API response has no status, the coupon table works it out against the Clock's time.
+    // The status is worked out against the Clock's time, by the API and by the coupon table alike.
     @Tag("UC-005.2")
     @TestTemplate
-    @Channel(ChannelType.UI)
+    @Channel({ChannelType.UI, ChannelType.API})
     void shouldShowACurrentCouponAsActive() {
         scenario
                 .given().coupon()
@@ -102,7 +102,7 @@ class BrowseCouponsPositiveIsolatedTest extends BaseAcceptanceTest {
 
     @Tag("UC-005.2")
     @TestTemplate
-    @Channel(ChannelType.UI)
+    @Channel({ChannelType.UI, ChannelType.API})
     void shouldShowACouponNotYetValidAsNotYetValid() {
         scenario
                 .given().coupon()
@@ -118,7 +118,7 @@ class BrowseCouponsPositiveIsolatedTest extends BaseAcceptanceTest {
 
     @Tag("UC-005.2")
     @TestTemplate
-    @Channel(ChannelType.UI)
+    @Channel({ChannelType.UI, ChannelType.API})
     void shouldShowAPastCouponAsExpired() {
         scenario
                 .given().coupon()
@@ -135,7 +135,7 @@ class BrowseCouponsPositiveIsolatedTest extends BaseAcceptanceTest {
 
     @Tag("UC-005.2")
     @TestTemplate
-    @Channel(ChannelType.UI)
+    @Channel({ChannelType.UI, ChannelType.API})
     void shouldShowACouponAtItsUsageLimitAsLimitReached() {
         scenario
                 .given().coupon()

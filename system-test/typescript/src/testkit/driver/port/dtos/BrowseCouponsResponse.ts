@@ -5,7 +5,7 @@ export interface BrowseCouponItem {
   validTo?: string;
   usageLimit?: number;
   usedCount: number;
-  /** Active, Not Yet Valid, Expired or Limit Reached. Only the UI shows it; the API response has none. */
+  /** Active, Not Yet Valid, Expired or Limit Reached. The API and the UI both give it, worked out against the Clock's time. */
   status?: string;
 }
 
