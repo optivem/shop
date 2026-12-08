@@ -2,8 +2,11 @@ import { test as base } from '@playwright/test';
 import { chromium } from '@playwright/test';
 import type { Browser, BrowserContext, Page } from '@playwright/test';
 import { loadConfiguration, type TestConfig } from '../../../../config/configuration-loader.js';
+import { requireExternalSystemMode } from '../../../../src/testkit/dsl/core/env.js';
 
-const config = loadConfiguration();
+// The e2e tests always run against the real test instances: a conflicting EXTERNAL_SYSTEM_MODE fails fast.
+requireExternalSystemMode('real', 'the e2e tests');
+const config = loadConfiguration({ externalSystemMode: 'real' });
 
 // Raw HTTP fixtures for API tests
 export const apiTest = base.extend<{ config: TestConfig }>({

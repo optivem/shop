@@ -4,6 +4,7 @@ import { bindTestEach } from '../../../../src/testkit/fixtures/bindTestEach.js';
 import { chromium } from '@playwright/test';
 import type { Browser } from '@playwright/test';
 import { loadConfiguration } from '../../../../config/configuration-loader.js';
+import { requireExternalSystemMode } from '../../../../src/testkit/dsl/core/env.js';
 import type { MyShopDriver } from '../../../../src/testkit/driver/port/my-shop-driver.js';
 import type { ErpDriver } from '../../../../src/testkit/driver/port/external/erp/erp-driver.js';
 import type { TaxDriver } from '../../../../src/testkit/driver/port/external/tax/tax-driver.js';
@@ -14,7 +15,9 @@ import { TaxRealDriver } from '../../../../src/testkit/driver/adapter/external/t
 import { ChannelType } from '../../../../src/testkit/channel/channel-type.js';
 import { nonEmptyOr } from '../../../../src/testkit/common/fallback.js';
 
-const config = loadConfiguration();
+// The e2e tests always run against the real test instances: a conflicting EXTERNAL_SYSTEM_MODE fails fast.
+requireExternalSystemMode('real', 'the e2e tests');
+const config = loadConfiguration({ externalSystemMode: 'real' });
 
 // Channel-aware driver fixture: myShopDriver switches between API/UI based on ChannelContext
 const _test = base.extend<{ myShopDriver: MyShopDriver; erpDriver: ErpDriver; taxDriver: TaxDriver; _myShopBrowser: Browser }>({

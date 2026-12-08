@@ -2,6 +2,7 @@ import { test as base } from '@playwright/test';
 import { chromium } from '@playwright/test';
 import type { Browser } from '@playwright/test';
 import { loadConfiguration } from '../../../../config/configuration-loader.js';
+import { requireExternalSystemMode } from '../../../../src/testkit/dsl/core/env.js';
 import type { MyShopDriver } from '../../../../src/testkit/driver/port/my-shop-driver.js';
 import type { ErpDriver } from '../../../../src/testkit/driver/port/external/erp/erp-driver.js';
 import type { TaxDriver } from '../../../../src/testkit/driver/port/external/tax/tax-driver.js';
@@ -10,7 +11,9 @@ import { MyShopUiDriver } from '../../../../src/testkit/driver/adapter/ui/my-sho
 import { ErpRealDriver } from '../../../../src/testkit/driver/adapter/external/erp/erp-real-driver.js';
 import { TaxRealDriver } from '../../../../src/testkit/driver/adapter/external/tax/tax-real-driver.js';
 
-const config = loadConfiguration();
+// The e2e tests always run against the real test instances: a conflicting EXTERNAL_SYSTEM_MODE fails fast.
+requireExternalSystemMode('real', 'the e2e tests');
+const config = loadConfiguration({ externalSystemMode: 'real' });
 
 // Driver fixtures for API tests
 export const apiTest = base.extend<{ myShopDriver: MyShopDriver; erpDriver: ErpDriver; taxDriver: TaxDriver }>({

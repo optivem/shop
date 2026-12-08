@@ -4,6 +4,7 @@ import { bindTestEach } from '../../../../src/testkit/fixtures/bindTestEach.js';
 import { chromium } from '@playwright/test';
 import type { Browser } from '@playwright/test';
 import { loadConfiguration } from '../../../../config/configuration-loader.js';
+import { requireExternalSystemMode } from '../../../../src/testkit/dsl/core/env.js';
 import { MyShopApiDriver } from '../../../../src/testkit/driver/adapter/api/my-shop-api-driver.js';
 import { MyShopUiDriver } from '../../../../src/testkit/driver/adapter/ui/my-shop-ui-driver.js';
 import { ErpRealDriver } from '../../../../src/testkit/driver/adapter/external/erp/erp-real-driver.js';
@@ -13,7 +14,9 @@ import { AppContext, UseCaseDsl } from '../../../../src/testkit/dsl/scenario-dsl
 import { ChannelType } from '../../../../src/testkit/channel/channel-type.js';
 import { nonEmptyOr } from '../../../../src/testkit/common/fallback.js';
 
-const config = loadConfiguration();
+// The e2e tests always run against the real test instances: a conflicting EXTERNAL_SYSTEM_MODE fails fast.
+requireExternalSystemMode('real', 'the e2e tests');
+const config = loadConfiguration({ externalSystemMode: 'real' });
 
 const _test = base.extend<{ app: UseCaseDsl; _myShopBrowser: Browser }>({
     _myShopBrowser: async ({}, use) => {
