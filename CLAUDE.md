@@ -1,15 +1,5 @@
 # MyShop Repo Guidelines
 
-## Git hooks (one-time setup per clone)
-
-After cloning shop, run this once to enable the tracked pre-commit hook:
-
-```bash
-git config core.hooksPath .githooks
-```
-
-The hook at `.githooks/pre-commit` rejects commits matching the accidental-rehearsal-leak shape (generic "Sync changes" message + touching `system/**` or `system-test/**` + Claude co-author trailer). It exists because of incident `d325a797` (reverted in `7ce32f0e`).
-
 ## Rehearsal branches and issues: keep permanently — NEVER delete
 
 `rehearsal/*` branches (e.g. `rehearsal/69-reject-order-with-line-quantity-of-100`, `rehearsal/76-bug-order-cancellation-blackout-on-dec`) are kept **permanently** because they are used for student demos. Never delete them — not on the remote, not locally — and never propose them for cleanup, even when they look stale (months old, unmerged, far behind `main`). This applies to branch cleanups, stale-branch audits, and any helper script that prunes branches.
