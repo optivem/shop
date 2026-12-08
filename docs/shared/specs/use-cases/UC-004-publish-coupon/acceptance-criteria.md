@@ -113,4 +113,16 @@ Scenario: Should reject a coupon whose code already exists
   Then the coupon is rejected
   And the admin is told "Coupon code EXISTING-COUPON already exists"
   And coupon "EXISTING-COUPON" has discount rate 0.10
+
+@UC-004.10 @narrative-3d
+Scenario Outline: Should reject an empty text for the valid-from time, the valid-to time or the usage limit
+  When the admin publishes coupon "INVALID-OPTIONAL" with discount rate 0.15 and an empty <field>
+  Then the coupon is rejected
+  And the admin is told "<message>"
+
+  Examples:
+    | field       | message                              |
+    | valid from  | Valid from must be a valid date-time |
+    | valid to    | Valid to must be a valid date-time   |
+    | usage limit | Usage limit must be an integer       |
 ```

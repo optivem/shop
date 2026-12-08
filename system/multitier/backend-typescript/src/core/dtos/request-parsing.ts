@@ -24,6 +24,13 @@ export function NumericStringAsNumber(): PropertyDecorator {
   });
 }
 
+// Like NumericStringAsNumber, but "" stays text so the integer validator rejects it instead of reading it as missing.
+export function NumericStringKeepingBlank(): PropertyDecorator {
+  return Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' && value.trim() !== '' ? Number(value) : value,
+  );
+}
+
 // Decimals are read from their text form, so they never pass through a JS float.
 export function ToDecimal(): PropertyDecorator {
   return Transform(({ value }) => {
@@ -35,13 +42,13 @@ export function ToDecimal(): PropertyDecorator {
   });
 }
 
+// Absent or null is missing, but "" is a malformed value: it is left as text for the date validator to reject.
 export function ToDateTime(): PropertyDecorator {
-  return Transform(({ value }) => {
-    const present = blankAsMissing(value);
-    return typeof present === 'string' && isISO8601(present, { strict: true })
-      ? new Date(present)
-      : present;
-  });
+  return Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' && isISO8601(value, { strict: true })
+      ? new Date(value)
+      : value,
+  );
 }
 
 export function IsDecimal(options: ValidationOptions): PropertyDecorator {

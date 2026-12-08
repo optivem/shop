@@ -134,7 +134,6 @@ describe('parsePublishCouponRequest', () => {
       code: ' SAVE10 ',
       discountRate: '0.15',
       validFrom: '2024-06-01T00:00:00Z',
-      validTo: '',
       usageLimit: '3',
     });
 
@@ -185,6 +184,17 @@ describe('parsePublishCouponRequest', () => {
     expect(parsePublishCouponRequest({ ...validCoupon, validFrom: 'not-a-date' })).toEqual({
       ok: false,
       errors: [{ field: 'validFrom', message: 'Valid from must be a valid date-time', code: 'TYPE_MISMATCH' }],
+    });
+  });
+
+  it.each([
+    ['validFrom', 'Valid from must be a valid date-time'],
+    ['validTo', 'Valid to must be a valid date-time'],
+    ['usageLimit', 'Usage limit must be an integer'],
+  ])('rejects an empty string for %s instead of reading it as missing', (field, message) => {
+    expect(parsePublishCouponRequest({ ...validCoupon, [field]: '' })).toEqual({
+      ok: false,
+      errors: [{ field, message, code: 'TYPE_MISMATCH' }],
     });
   });
 

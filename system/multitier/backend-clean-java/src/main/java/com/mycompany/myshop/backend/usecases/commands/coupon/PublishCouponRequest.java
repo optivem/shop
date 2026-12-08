@@ -5,6 +5,7 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
+import com.mycompany.myshop.backend.usecases.TypeValidationMessage;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -19,11 +20,14 @@ public class PublishCouponRequest {
     @DecimalMax(value = "1.0", message = "Discount rate must be at most 1.00")
     private BigDecimal discountRate;
 
+    @TypeValidationMessage("Valid from must be a valid date-time")
     private Instant validFrom;
 
+    @TypeValidationMessage("Valid to must be a valid date-time")
     private Instant validTo;
 
     @Positive(message = "Usage limit must be positive")
+    @TypeValidationMessage("Usage limit must be an integer")
     private Integer usageLimit;
 
     public String getCode() {

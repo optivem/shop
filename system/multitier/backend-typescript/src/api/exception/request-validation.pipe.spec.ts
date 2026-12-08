@@ -142,7 +142,6 @@ describe('request validation pipe', () => {
         code: 'SAVE10',
         discountRate: '0.15',
         validFrom: '2024-06-01T00:00:00Z',
-        validTo: '',
         usageLimit: '3',
       });
 
@@ -262,6 +261,22 @@ describe('request validation pipe', () => {
         },
       ]);
     });
+
+    it.each([
+      ['validFrom', 'Valid from must be a valid date-time'],
+      ['validTo', 'Valid to must be a valid date-time'],
+      ['usageLimit', 'Usage limit must be an integer'],
+    ])(
+      'rejects an empty string for %s instead of reading it as missing',
+      async (field, message) => {
+        expect(
+          await fieldErrors(PublishCouponRequest, {
+            ...validCoupon,
+            [field]: '',
+          }),
+        ).toEqual([{ field, message, code: 'TYPE_MISMATCH' }]);
+      },
+    );
 
     it.each(['0', '-1', 2.5, 'x'])(
       'reports an invalid usage limit (%p)',

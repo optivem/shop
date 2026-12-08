@@ -28,8 +28,14 @@ function requiredText(message: string) {
   return z.preprocess(blankAsMissing, z.string({ error: message }));
 }
 
+// A typed optional field: absent or null is missing, but "" is a malformed value, not a missing one.
 function optionalDateTime(message: string) {
-  return z.preprocess(blankAsMissing, z.iso.datetime({ offset: true, error: message }).transform((s) => new Date(s)).nullish());
+  return z.iso.datetime({ offset: true, error: message }).transform((s) => new Date(s)).nullish();
+}
+
+// Like numericStringAsNumber, but "" stays text so the number schema rejects it instead of reading it as missing.
+function numericStringKeepingBlank(value: unknown): unknown {
+  return typeof value === 'string' && value.trim() !== '' ? Number(value) : value;
 }
 
 // Text stored as typed, minus surrounding spaces; blank (or only spaces) is missing.
@@ -94,7 +100,7 @@ export const publishCouponSchema = z.object({
   validFrom: optionalDateTime('Valid from must be a valid date-time'),
   validTo: optionalDateTime('Valid to must be a valid date-time'),
   usageLimit: z.preprocess(
-    numericStringAsNumber,
+    numericStringKeepingBlank,
     z
       .number({ error: 'Usage limit must be an integer' })
       .int({ error: 'Usage limit must be an integer' })

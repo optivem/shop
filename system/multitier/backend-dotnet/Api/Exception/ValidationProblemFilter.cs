@@ -62,6 +62,13 @@ public class ValidationProblemFilter : IActionFilter
     {
     }
 
+    private static readonly Dictionary<string, string> TypedFieldMessages = new()
+    {
+        ["validFrom"] = "Valid from must be a valid date-time",
+        ["validTo"] = "Valid to must be a valid date-time",
+        ["usageLimit"] = "Usage limit must be an integer",
+    };
+
     private static IEnumerable<object> BuildErrors(string key, ModelStateEntry entry, JsonElement? requestBody)
     {
         var fieldName = NormalizeFieldName(key);
@@ -73,7 +80,18 @@ public class ValidationProblemFilter : IActionFilter
             var isTypeMismatch = string.IsNullOrEmpty(message) ||
                                  message.Contains("could not be converted");
 
-            if (isTypeMismatch)
+            if (isTypeMismatch && TypedFieldMessages.TryGetValue(fieldName, out var typedMessage))
+            {
+                // A typed optional field: "" is a malformed value, never a missing one.
+                yield return new
+                {
+                    field = fieldName,
+                    message = typedMessage,
+                    code = "TYPE_MISMATCH",
+                    rejectedValue = (object?)null
+                };
+            }
+            else if (isTypeMismatch)
             {
                 // Check if the original JSON value was empty/whitespace
                 if (IsRawValueEmptyOrWhitespace(fieldName, requestBody))

@@ -217,7 +217,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         var lowerMessage = message.toLowerCase();
 
         return fieldErrorPatterns.entrySet().stream()
-                .filter(entry -> lowerMessage.contains(entry.getKey()))
+                .filter(entry -> lowerMessage.contains(entry.getKey().toLowerCase()))
                 .findFirst()
                 .map(entry -> {
                     var fieldName = entry.getKey();

@@ -144,7 +144,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
         var errors = new ArrayList<Map<String, Object>>();
         var errorDetail = new HashMap<String, Object>();
-        errorDetail.put(PROP_FIELD, fieldName.toLowerCase());
+        errorDetail.put(PROP_FIELD, fieldName);
         errorDetail.put(PROP_MESSAGE, fieldMessage);
         errorDetail.put("code", "TYPE_MISMATCH");
         errors.add(errorDetail);

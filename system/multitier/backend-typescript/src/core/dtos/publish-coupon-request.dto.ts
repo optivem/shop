@@ -12,7 +12,7 @@ import {
   IsDecimal,
   IsDecimalAtMost,
   IsDecimalGreaterThan,
-  NumericStringAsNumber,
+  NumericStringKeepingBlank,
   ToDateTime,
   ToDecimal,
   TYPE_MISMATCH,
@@ -55,7 +55,7 @@ export class PublishCouponRequest {
   })
   validTo?: Date;
 
-  @NumericStringAsNumber()
+  @NumericStringKeepingBlank()
   @IsOptional()
   @IsInt({ message: 'Usage limit must be an integer', context: TYPE_MISMATCH })
   @IsPositive({ message: 'Usage limit must be positive' })

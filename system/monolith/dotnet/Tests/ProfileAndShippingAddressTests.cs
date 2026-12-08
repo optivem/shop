@@ -180,4 +180,17 @@ public class ProfileAndShippingAddressTests : IClassFixture<ShopWebApplicationFa
         Assert.Equal(new Dictionary<string, string> { ["country"] = "Country must not be empty" },
             FieldErrors(await Json(response)));
     }
+
+    [Theory]
+    [InlineData("validFrom", "Valid from must be a valid date-time")]
+    [InlineData("validTo", "Valid to must be a valid date-time")]
+    [InlineData("usageLimit", "Usage limit must be an integer")]
+    public async Task PublishCoupon_WithAnEmptyStringForATypedField_IsRejectedWithAFieldError(string field, string message)
+    {
+        var response = await Send(HttpMethod.Post, "/api/coupons", _factory.CreateToken("ADMIN"),
+            "{\"code\":\"EMPTY-" + field + "\",\"discountRate\":\"0.10\",\"" + field + "\":\"\"}");
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
+        Assert.Equal(new Dictionary<string, string> { [field] = message }, FieldErrors(await Json(response)));
+    }
 }

@@ -14,7 +14,7 @@ public class TypeValidationMessageExtractor {
         for (var field : clazz.getDeclaredFields()) {
             if (field.isAnnotationPresent(TypeValidationMessage.class)) {
                 var annotation = field.getAnnotation(TypeValidationMessage.class);
-                var fieldName = field.getName().toLowerCase();
+                var fieldName = field.getName();
                 fieldMessages.put(fieldName, annotation.value());
             }
         }

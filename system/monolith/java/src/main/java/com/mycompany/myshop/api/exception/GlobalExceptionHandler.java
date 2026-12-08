@@ -220,7 +220,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         String lowerMessage = message.toLowerCase();
 
         return fieldErrorPatterns.entrySet().stream()
-                .filter(entry -> lowerMessage.contains(entry.getKey()))
+                .filter(entry -> lowerMessage.contains(entry.getKey().toLowerCase()))
                 .findFirst()
                 .map(entry -> {
                     String fieldName = entry.getKey();
