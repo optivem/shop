@@ -30,6 +30,15 @@ export function formatPercent(rate: string | number): string {
   }).format(Number(rate));
 }
 
+/** "0.15" -> "15%" (en) / "15 %" (fr): a whole-number percent, as the coupon table shows. */
+export function formatWholePercent(rate: string | number): string {
+  return new Intl.NumberFormat(locale(), {
+    style: 'percent',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(Number(rate));
+}
+
 /** Timestamps are shown in UTC, as before; only the layout follows the language. */
 export function formatDateTime(value: string | number | Date): string {
   return new Date(value).toLocaleString(locale(), { timeZone: 'UTC' });

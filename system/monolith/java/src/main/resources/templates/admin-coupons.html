@@ -166,7 +166,7 @@
                 coupons.forEach(function(coupon) {
                     html += '<tr>';
                     html += '<td>' + coupon.code + '</td>';
-                    html += '<td>' + (Number(coupon.discountRate) * 100).toFixed(2) + '%</td>';
+                    html += '<td>' + (Number(coupon.discountRate) * 100).toFixed(0) + '%</td>';
                     html += '<td>' + formatDate(coupon.validFrom) + '</td>';
                     html += '<td>' + formatValidTo(coupon.validTo) + '</td>';
                     html += '<td>' + formatUsageLimit(coupon.usageLimit) + '</td>';

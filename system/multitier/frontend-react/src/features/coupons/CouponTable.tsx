@@ -9,7 +9,7 @@ import {
   type SortingState,
 } from '@tanstack/react-table';
 import { RefreshCw } from 'lucide-react';
-import { formatDateTime, formatPercent } from '../../i18n/format';
+import { formatDateTime, formatWholePercent } from '../../i18n/format';
 import { SortableHeaderCell, TableDataState } from '../../components';
 import { UNLIMITED_USAGE_LIMIT, type BrowseCouponsItemResponse } from '../../types/api.types';
 
@@ -62,7 +62,7 @@ export function CouponTable({ coupons, isLoading, error, getCouponStatus, onRefr
       }),
       columnHelper.accessor('discountRate', {
         header: t('couponTable.columns.discountRate'),
-        cell: (info) => formatPercent(info.getValue()),
+        cell: (info) => formatWholePercent(info.getValue()),
       }),
       columnHelper.accessor('validFrom', {
         header: t('couponTable.columns.validFrom'),

@@ -340,7 +340,7 @@ export function AdminCoupons({ clockNow }: Readonly<AdminCouponsProps>) {
                     return (
                       <tr key={coupon.code}>
                         <td>{coupon.code}</td>
-                        <td>{(Number(coupon.discountRate) * 100).toFixed(2)}%</td>
+                        <td>{(Number(coupon.discountRate) * 100).toFixed(0)}%</td>
                         <td>{formatDate(coupon.validFrom)}</td>
                         <td>{formatValidTo(coupon.validTo)}</td>
                         <td>{formatUsageLimit(coupon.usageLimit)}</td>
