@@ -1,5 +1,6 @@
 package com.mycompany.myshop.backend.component.legacy;
 
+import org.springframework.http.MediaType;
 import static com.github.tomakehurst.wiremock.client.WireMock.get;
 import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
@@ -23,7 +24,7 @@ class OrderHistoryComponentTest extends BaseComponentTest {
     void browseReturnsPlacedOrders() {
         var orderNumber = placeOrder();
 
-        var response = restTemplate.getForEntity("/api/orders", BrowseOrderHistoryResponse.class);
+        var response = restClient.get().uri("/api/orders").retrieve().toEntity(BrowseOrderHistoryResponse.class);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).isNotNull();
@@ -34,7 +35,7 @@ class OrderHistoryComponentTest extends BaseComponentTest {
 
     @Test
     void viewMissingOrderReturnsNotFound() {
-        var response = restTemplate.getForEntity("/api/orders/UNKNOWN", String.class);
+        var response = restClient.get().uri("/api/orders/UNKNOWN").retrieve().toEntity(String.class);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         assertThat(response.getBody()).contains("Order UNKNOWN does not exist.");
@@ -55,7 +56,7 @@ class OrderHistoryComponentTest extends BaseComponentTest {
         request.setQuantity(2);
         request.setCountry("US");
 
-        var placed = restTemplate.postForEntity("/api/orders", request, PlaceOrderResponse.class);
+        var placed = restClient.post().uri("/api/orders").contentType(MediaType.APPLICATION_JSON).body(request).retrieve().toEntity(PlaceOrderResponse.class);
         assertThat(placed.getBody()).isNotNull();
         return placed.getBody().getOrderNumber();
     }

@@ -5,8 +5,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.mycompany.myshop.backend.BaseComponentTest;
 import com.mycompany.myshop.backend.backendtest.configuration.TestAuthConfiguration;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.resttestclient.TestRestTemplate;
-import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
@@ -14,14 +12,12 @@ import org.springframework.http.ResponseEntity;
 
 class AuthorizationComponentTest extends BaseComponentTest {
 
-    private final TestRestTemplate client = new TestRestTemplate();
-
     private ResponseEntity<String> call(HttpMethod method, String path, String token) {
         var headers = new HttpHeaders();
         if (token != null) {
             headers.setBearerAuth(token);
         }
-        return client.exchange("http://localhost:" + port + path, method, new HttpEntity<>(headers), String.class);
+        return rawClient().method(method).uri(path).headers(h -> h.addAll(headers)).retrieve().toEntity(String.class);
     }
 
     @Test

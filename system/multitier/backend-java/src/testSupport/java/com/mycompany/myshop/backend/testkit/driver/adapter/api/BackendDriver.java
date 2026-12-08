@@ -6,17 +6,14 @@ import com.mycompany.myshop.backend.core.dtos.BrowseOrderHistoryResponse;
 import com.mycompany.myshop.backend.core.dtos.PlaceOrderRequest;
 import com.mycompany.myshop.backend.core.dtos.PublishCouponRequest;
 import java.util.Map;
-import org.springframework.boot.resttestclient.TestRestTemplate;
 import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.client.RestClient;
 
 /**
  * Low-level driver for the system under test (the backend itself), wrapping the {@link
- * TestRestTemplate} bound to the random component-test port. Owns the raw HTTP mechanics of the
+ * RestClient} bound to the random component-test port. Owns the raw HTTP mechanics of the
  * order endpoints — {@code POST /api/orders} and {@code GET /api/orders/{orderNumber}} — and the
  * coupon endpoints — {@code POST /api/coupons} and {@code GET /api/coupons} — mirroring how {@link
  * ErpStubDriver} / {@link TaxStubDriver} / {@link ClockStubDriver} own the WireMock mechanics of the
@@ -33,14 +30,14 @@ import org.springframework.http.ResponseEntity;
  */
 public class BackendDriver implements MyShopDriver {
 
-    private final TestRestTemplate restTemplate;
+    private final RestClient restClient;
 
-    public BackendDriver(TestRestTemplate restTemplate) {
-        this.restTemplate = restTemplate;
+    public BackendDriver(RestClient restClient) {
+        this.restClient = restClient;
     }
 
     public ResponseEntity<String> placeOrder(PlaceOrderRequest request) {
-        return restTemplate.postForEntity("/api/orders", request, String.class);
+        return post("/api/orders", request, String.class);
     }
 
     /**
@@ -50,33 +47,36 @@ public class BackendDriver implements MyShopDriver {
      * only way to exercise Jackson's type-level rejection ({@code @TypeValidationMessage}).
      */
     public ResponseEntity<String> placeOrderRaw(String json) {
-        var headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_JSON);
-        return restTemplate.postForEntity("/api/orders", new HttpEntity<>(json, headers), String.class);
+        return post("/api/orders", json, String.class);
     }
 
     public ResponseEntity<String> viewOrder(String orderNumber) {
-        return restTemplate.getForEntity("/api/orders/" + orderNumber, String.class);
+        return restClient.get().uri("/api/orders/" + orderNumber).retrieve().toEntity(String.class);
     }
 
     public ResponseEntity<String> cancelOrder(String orderNumber) {
-        return restTemplate.postForEntity("/api/orders/" + orderNumber + "/cancel", null, String.class);
+        return restClient.post().uri("/api/orders/" + orderNumber + "/cancel").retrieve().toEntity(String.class);
     }
 
     public ResponseEntity<BrowseOrderHistoryResponse> browseOrderHistory() {
-        return restTemplate.getForEntity("/api/orders", BrowseOrderHistoryResponse.class);
+        return restClient.get().uri("/api/orders").retrieve().toEntity(BrowseOrderHistoryResponse.class);
     }
 
     public ResponseEntity<Void> publishCoupon(PublishCouponRequest request) {
-        return restTemplate.postForEntity("/api/coupons", request, Void.class);
+        return post("/api/coupons", request, Void.class);
     }
 
     public ResponseEntity<BrowseCouponsResponse> browseCoupons() {
-        return restTemplate.getForEntity("/api/coupons", BrowseCouponsResponse.class);
+        return restClient.get().uri("/api/coupons").retrieve().toEntity(BrowseCouponsResponse.class);
     }
 
     public ResponseEntity<Map<String, String>> checkHealth() {
-        return restTemplate.exchange(
-            "/health", HttpMethod.GET, null, new ParameterizedTypeReference<>() {});
+        return restClient.get().uri("/health").retrieve()
+            .toEntity(new ParameterizedTypeReference<Map<String, String>>() {});
+    }
+
+    private <T> ResponseEntity<T> post(String path, Object body, Class<T> responseType) {
+        return restClient.post().uri(path).contentType(MediaType.APPLICATION_JSON).body(body)
+            .retrieve().toEntity(responseType);
     }
 }

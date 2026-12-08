@@ -1,5 +1,6 @@
 package com.mycompany.myshop.backend.component.legacy;
 
+import org.springframework.http.MediaType;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.mycompany.myshop.backend.BaseComponentTest;
@@ -19,10 +20,10 @@ class CouponComponentTest extends BaseComponentTest {
         request.setDiscountRate(new BigDecimal("0.20"));
         request.setUsageLimit(100);
 
-        var publish = restTemplate.postForEntity("/api/coupons", request, Void.class);
+        var publish = restClient.post().uri("/api/coupons").contentType(MediaType.APPLICATION_JSON).body(request).retrieve().toEntity(Void.class);
         assertThat(publish.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
 
-        var browse = restTemplate.getForEntity("/api/coupons", BrowseCouponsResponse.class);
+        var browse = restClient.get().uri("/api/coupons").retrieve().toEntity(BrowseCouponsResponse.class);
         assertThat(browse.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(browse.getBody()).isNotNull();
         assertThat(browse.getBody().coupons())

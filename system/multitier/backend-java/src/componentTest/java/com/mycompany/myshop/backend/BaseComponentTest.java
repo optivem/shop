@@ -19,16 +19,15 @@ import com.mycompany.myshop.backend.testkit.driver.adapter.sut.SutErpReader;
 import com.mycompany.myshop.backend.testkit.driver.adapter.sut.SutTaxReader;
 import com.mycompany.myshop.backend.testkit.dsl.core.ScenarioDslImpl;
 import com.mycompany.myshop.backend.testkit.dsl.core.usecase.UseCaseDsl;
-import java.util.List;
 import org.springframework.http.HttpMethod;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.resttestclient.TestRestTemplate;
-import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.web.client.RestClient;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
@@ -51,7 +50,6 @@ import org.springframework.test.context.DynamicPropertySource;
  * underneath it, for a test that needs surgical control.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@AutoConfigureTestRestTemplate
 @ActiveProfiles("test")
 @Import({TestcontainersConfiguration.class, TestAuthConfiguration.class})
 public abstract class BaseComponentTest {
@@ -78,8 +76,26 @@ public abstract class BaseComponentTest {
     @LocalServerPort
     protected int port;
 
+    /**
+     * The application's own {@link RestClient} builder (Boot's message converters). Error statuses
+     * are not turned into exceptions: the tests assert the 4xx/5xx response itself.
+     */
     @Autowired
-    protected TestRestTemplate restTemplate;
+    private RestClient.Builder restClientBuilder;
+
+    /** The client the driver talks to the app through; interceptors (if any) are added in {@link #setUp}. */
+    protected RestClient restClient;
+
+    /** A client with no default headers, for tests that choose their own token (or send none). */
+    protected RestClient rawClient() {
+        return newClientBuilder().build();
+    }
+
+    private RestClient.Builder newClientBuilder() {
+        return restClientBuilder.clone()
+            .baseUrl("http://localhost:" + port)
+            .defaultStatusHandler(HttpStatusCode::isError, (request, response) -> { });
+    }
 
     /**
      * The application's own Jackson mapper, handed to the use case layer so it parses responses
@@ -133,18 +149,20 @@ public abstract class BaseComponentTest {
 
         // Calls through the shared template are made as an admin, except placing an order, which only a
         // customer may do; the security tests use their own client.
-        restTemplate.getRestTemplate().setInterceptors(List.of((request, body, execution) -> {
-            var placesOrder = request.getMethod() == HttpMethod.POST && "/api/orders".equals(request.getURI().getPath());
-            request.getHeaders().setBearerAuth(placesOrder
-                ? TestAuthConfiguration.CUSTOMER_TOKEN
-                : TestAuthConfiguration.ADMIN_TOKEN);
-            return execution.execute(request, body);
-        }));
+        restClient = newClientBuilder()
+            .requestInterceptor((request, body, execution) -> {
+                var placesOrder = request.getMethod() == HttpMethod.POST && "/api/orders".equals(request.getURI().getPath());
+                request.getHeaders().setBearerAuth(placesOrder
+                    ? TestAuthConfiguration.CUSTOMER_TOKEN
+                    : TestAuthConfiguration.ADMIN_TOKEN);
+                return execution.execute(request, body);
+            })
+            .build();
 
-        // Wired here rather than as field initializers: restTemplate/objectMapper are autowired
+        // Wired here rather than as field initializers: restClient/objectMapper are autowired
         // instance fields, not yet populated at field-init time.
         app = new UseCaseDsl(
-            new BackendDriver(restTemplate),
+            new BackendDriver(restClient),
             objectMapper,
             StubDrivers.erp(ERP),
             StubDrivers.tax(TAX),

@@ -10,8 +10,6 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.resttestclient.TestRestTemplate;
-import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
@@ -27,8 +25,6 @@ class OrderOwnershipComponentTest extends BaseComponentTest {
     private static final String CUSTOMER_SUBJECT = "customer-user";
     private static final String OWNED_ORDER = "ORD-OWNED";
     private static final String UNOWNED_ORDER = "ORD-UNOWNED";
-
-    private final TestRestTemplate client = new TestRestTemplate();
 
     @BeforeEach
     void saveOrders() {
@@ -115,7 +111,7 @@ class OrderOwnershipComponentTest extends BaseComponentTest {
     private ResponseEntity<String> call(HttpMethod method, String path, String token) {
         var headers = new HttpHeaders();
         headers.setBearerAuth(token);
-        return client.exchange("http://localhost:" + port + path, method, new HttpEntity<>(headers), String.class);
+        return rawClient().method(method).uri(path).headers(h -> h.addAll(headers)).retrieve().toEntity(String.class);
     }
 
     private static Order order(String orderNumber, String owner, String ownerName) {

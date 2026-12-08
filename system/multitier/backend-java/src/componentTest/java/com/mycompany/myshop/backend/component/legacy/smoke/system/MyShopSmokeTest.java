@@ -24,7 +24,7 @@ class MyShopSmokeTest extends BaseComponentTest {
 
     @Test
     void bootsInProcessAndServesHttp() {
-        var response = restTemplate.getForEntity("/health", String.class);
+        var response = restClient.get().uri("/health").retrieve().toEntity(String.class);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).contains("UP");

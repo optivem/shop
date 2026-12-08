@@ -7,16 +7,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.mycompany.myshop.backend.BaseComponentTest;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.resttestclient.TestRestTemplate;
 import org.springframework.http.HttpStatus;
 
 // The wake-up status endpoint, called with no token, against the WireMock-stubbed external systems.
 class StatusComponentTest extends BaseComponentTest {
 
-    private final TestRestTemplate client = new TestRestTemplate();
-
     private org.springframework.http.ResponseEntity<String> status(String system) {
-        return client.getForEntity("http://localhost:" + port + "/api/status/" + system, String.class);
+        return rawClient().get().uri("/api/status/" + system).retrieve().toEntity(String.class);
     }
 
     @Test

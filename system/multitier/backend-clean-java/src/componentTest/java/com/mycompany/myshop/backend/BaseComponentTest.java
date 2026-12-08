@@ -21,16 +21,15 @@ import com.mycompany.myshop.backend.testkit.dsl.core.usecase.UseCaseDsl;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.resttestclient.TestRestTemplate;
-import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.web.client.RestClient;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@AutoConfigureTestRestTemplate
 @ActiveProfiles("test")
 @Import(TestcontainersConfiguration.class)
 public abstract class BaseComponentTest {
@@ -57,8 +56,26 @@ public abstract class BaseComponentTest {
     @LocalServerPort
     protected int port;
 
+    /**
+     * The application's own {@link RestClient} builder (Boot's message converters). Error statuses
+     * are not turned into exceptions: the tests assert the 4xx/5xx response itself.
+     */
     @Autowired
-    protected TestRestTemplate restTemplate;
+    private RestClient.Builder restClientBuilder;
+
+    /** The client the driver talks to the app through; interceptors (if any) are added in {@link #setUp}. */
+    protected RestClient restClient;
+
+    /** A client with no default headers, for tests that choose their own token (or send none). */
+    protected RestClient rawClient() {
+        return newClientBuilder().build();
+    }
+
+    private RestClient.Builder newClientBuilder() {
+        return restClientBuilder.clone()
+            .baseUrl("http://localhost:" + port)
+            .defaultStatusHandler(HttpStatusCode::isError, (request, response) -> { });
+    }
 
     @Autowired
     protected ObjectMapper objectMapper;
@@ -90,10 +107,12 @@ public abstract class BaseComponentTest {
         orderRepository.deleteAll();
         couponRepository.deleteAll();
 
-        // Wired here rather than as field initializers: restTemplate/objectMapper are autowired
+        restClient = rawClient();
+
+        // Wired here rather than as field initializers: restClient/objectMapper are autowired
         // instance fields, not yet populated at field-init time.
         app = new UseCaseDsl(
-            new BackendDriver(restTemplate),
+            new BackendDriver(restClient),
             objectMapper,
             StubDrivers.erp(ERP),
             StubDrivers.tax(TAX),

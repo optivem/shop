@@ -34,7 +34,7 @@ class BrowseCustomersComponentTest extends BaseComponentTest {
     void ordersWithoutACustomerAreNotListed() {
         orders.add(order("ORD-1"));
 
-        var response = restTemplate.getForEntity("/api/admin/customers", String[].class);
+        var response = restClient.get().uri("/api/admin/customers").retrieve().toEntity(String[].class);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
@@ -47,7 +47,7 @@ class BrowseCustomersComponentTest extends BaseComponentTest {
         orderFor("ORD-2", "alice");
         orderFor("ORD-3", "carol");
 
-        var response = restTemplate.getForEntity("/api/admin/customers", String[].class);
+        var response = restClient.get().uri("/api/admin/customers").retrieve().toEntity(String[].class);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).containsExactly("alice", "carol");
