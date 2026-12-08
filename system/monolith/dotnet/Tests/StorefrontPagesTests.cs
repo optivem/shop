@@ -150,6 +150,17 @@ public partial class StorefrontPagesTests : IClassFixture<ShopWebApplicationFact
     }
 
     [Fact]
+    public async Task CatalogTellsTheVisitorWhenTheErpProductListAnswers404()
+    {
+        var erpWithoutProducts = new StubErpHandler().Returns("/api/products", HttpStatusCode.NotFound);
+
+        var response = await Browser(erpWithoutProducts).GetAsync("/");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("Products are temporarily unavailable.", await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
     public async Task ProductPageShowsTheProductWithAQuantityToAdd()
     {
         var html = await (await Browser().GetAsync("/products/HP-15")).Content.ReadAsStringAsync();

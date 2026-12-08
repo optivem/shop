@@ -56,6 +56,11 @@ describe('getProducts', () => {
     await expect(getProducts()).resolves.toEqual([product]);
   });
 
+  it('reports the ERP as unavailable when the product list answers 404', async () => {
+    mockFetch(404, {});
+    await expect(getProducts()).rejects.toThrow(ErpUnavailableError);
+  });
+
   it('reports the ERP as unavailable when it answers with an error status', async () => {
     mockFetch(503, {});
     await expect(getProducts()).rejects.toThrow(ErpUnavailableError);
