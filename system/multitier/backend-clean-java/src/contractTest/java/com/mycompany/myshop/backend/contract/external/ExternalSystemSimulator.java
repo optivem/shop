@@ -11,13 +11,19 @@ public final class ExternalSystemSimulator {
     private static final DockerImageName IMAGE =
         DockerImageName.parse("myshop/external-system-simulators:contract-test");
 
-    private static final String ROOT_URL = resolveRootUrl();
+    // Resolved on first use, not in a static initializer: a failure to start the simulator then
+    // surfaces as the IllegalStateException below, naming EXTERNAL_SIMULATOR_BASE_URL, instead of
+    // an ExceptionInInitializerError followed by an opaque NoClassDefFoundError in every later test.
+    private static String rootUrl;
 
     private ExternalSystemSimulator() {
     }
 
-    public static String baseUrl(String systemPath) {
-        return ROOT_URL + systemPath;
+    public static synchronized String baseUrl(String systemPath) {
+        if (rootUrl == null) {
+            rootUrl = resolveRootUrl();
+        }
+        return rootUrl + systemPath;
     }
 
     private static String resolveRootUrl() {

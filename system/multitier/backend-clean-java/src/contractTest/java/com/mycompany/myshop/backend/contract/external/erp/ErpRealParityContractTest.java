@@ -7,11 +7,11 @@ import com.mycompany.myshop.backend.testkit.driver.adapter.external.erp.client.S
 
 class ErpRealParityContractTest extends BaseErpProductParityContractTest {
 
-    private static final String BASE_URL = ExternalSystemSimulator.baseUrl("/erp");
+    private final String baseUrl = ExternalSystemSimulator.baseUrl("/erp");
 
-    private final SimulatorErpProductClient client = new SimulatorErpProductClient(BASE_URL);
+    private final SimulatorErpProductClient client = new SimulatorErpProductClient(baseUrl);
 
-    private final ErpGateway erpGateway = new HttpErpGateway(BASE_URL);
+    private final ErpGateway erpGateway = new HttpErpGateway(baseUrl);
 
     @Override
     protected void arrangeProduct(String sku, String price) {

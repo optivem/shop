@@ -7,10 +7,10 @@ import com.mycompany.myshop.backend.infrastructure.external.clock.HttpClockGatew
 
 class ClockRealParityContractTest extends BaseClockTimeParityContractTest {
 
-    private static final String BASE_URL = ExternalSystemSimulator.baseUrl("/clock");
+    private final String baseUrl = ExternalSystemSimulator.baseUrl("/clock");
 
     private final ClockGateway clockGateway =
-            new HttpClockGateway(ExternalSystemMode.STUB.propertyValue(), BASE_URL);
+            new HttpClockGateway(ExternalSystemMode.STUB.propertyValue(), baseUrl);
 
     @Override
     protected ClockGateway clockGateway() {
