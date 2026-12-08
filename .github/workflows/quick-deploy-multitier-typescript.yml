@@ -439,6 +439,20 @@ jobs:
           wait-seconds: '10'
           timeout-seconds: '300'
 
+      # Extension point (terraform/README.md, "Extra service per environment"): same guard and inputs as
+      # _deploy-stage.yml. Skipped when the system adds no .github/actions/local-deploy/action.yml.
+      - name: Deploy Extra Service (local-deploy)
+        if: hashFiles('.github/actions/local-deploy/action.yml') != ''
+        uses: ./.github/actions/local-deploy
+        with:
+          stage: production
+          environment: multitier-typescript-production
+          project-id: ${{ vars.GCP_PROJECT_ID }}
+          region: ${{ vars.GCP_REGION }}
+          system-name: ${{ vars.SYSTEM_NAME }}
+          architecture: multitier
+          language: typescript
+
       - name: Summarize Quick Deploy
         env:
           REF: ${{ inputs.ref }}
