@@ -4,7 +4,10 @@ import com.mycompany.myshop.backend.common.Result;
 import com.mycompany.myshop.backend.usecases.UseCase;
 import com.mycompany.myshop.backend.usecases.UseCaseError;
 import com.mycompany.myshop.backend.usecases.queries.common.PageSpec;
+import com.mycompany.myshop.backend.usecases.queries.common.QueryClock;
 import com.mycompany.myshop.backend.usecases.queries.coupon.ports.CouponReader;
+
+import java.time.Instant;
 
 // A pure query: it copies primitives from the projection into the wire contract and builds no
 // Coupon. That is not only cheaper -- Coupon's constructor rejects a discount rate of
@@ -23,9 +26,11 @@ public class BrowseCoupons implements UseCase<BrowseCouponsRequest, BrowseCoupon
     private static final String FIELD_SIZE = "size";
 
     private final CouponReader couponReader;
+    private final QueryClock clock;
 
-    public BrowseCoupons(CouponReader couponReader) {
+    public BrowseCoupons(CouponReader couponReader, QueryClock clock) {
         this.couponReader = couponReader;
+        this.clock = clock;
     }
 
     @Override
@@ -42,7 +47,20 @@ public class BrowseCoupons implements UseCase<BrowseCouponsRequest, BrowseCoupon
         var page = couponReader.listCoupons(
                 new PageSpec(PageSpec.pageOrFirst(request.page()), PageSpec.sizeOrDefault(request.size())));
 
+        var now = currentTimeOrOwn();
+        var coupons = page.items().stream().map(item -> item.withStatus(now)).toList();
+
         return Result.ok(new BrowseCouponsResponse(
-                page.items(), page.page(), page.size(), page.totalElements(), page.totalPages()));
+                coupons, page.page(), page.size(), page.totalElements(), page.totalPages()));
+    }
+
+    // The Clock's time; this server's own when the Clock can't be reached, as the coupon page falls
+    // back to the browser's.
+    private Instant currentTimeOrOwn() {
+        try {
+            return clock.now();
+        } catch (RuntimeException e) {
+            return Instant.now();
+        }
     }
 }

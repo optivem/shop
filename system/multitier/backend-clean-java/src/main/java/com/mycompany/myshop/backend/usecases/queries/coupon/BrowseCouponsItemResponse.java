@@ -15,4 +15,28 @@ public record BrowseCouponsItemResponse(
         Instant validFrom,
         Instant validTo,
         Integer usageLimit,
-        Integer usedCount) { }
+        Integer usedCount,
+        // Active, Not Yet Valid, Expired or Limit Reached. Not stored: the reader leaves it null and
+        // BrowseCoupons works it out against the Clock's time.
+        String status) {
+
+    public BrowseCouponsItemResponse withStatus(Instant now) {
+        return new BrowseCouponsItemResponse(
+                code, discountRate, validFrom, validTo, usageLimit, usedCount, statusAt(now));
+    }
+
+    // Not Yet Valid before the valid-from time, Expired after the valid-to time, Limit Reached once
+    // the used count has reached the usage limit, otherwise Active.
+    private String statusAt(Instant now) {
+        if (validFrom != null && now.isBefore(validFrom)) {
+            return "Not Yet Valid";
+        }
+        if (validTo != null && now.isAfter(validTo)) {
+            return "Expired";
+        }
+        if (usageLimit != null && usedCount >= usageLimit) {
+            return "Limit Reached";
+        }
+        return "Active";
+    }
+}

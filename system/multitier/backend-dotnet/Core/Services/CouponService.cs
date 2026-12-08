@@ -112,6 +112,28 @@ public class CouponService
         return (coupons, totalElements);
     }
 
+    /// <summary>The Clock's time; this server's own when the Clock can't be reached, as the coupon page falls back to the browser's.</summary>
+    public async Task<DateTime> CurrentTimeOrOwnAsync()
+    {
+        try
+        {
+            return await _clockGateway.GetCurrentTimeAsync();
+        }
+        catch (Exception)
+        {
+            return DateTime.UtcNow;
+        }
+    }
+
+    /// <summary>Not Yet Valid before the valid-from time, Expired after the valid-to time, Limit Reached once used up, else Active.</summary>
+    public static string StatusOf(Coupon coupon, DateTime now)
+    {
+        if (coupon.ValidFrom.HasValue && now < coupon.ValidFrom.Value) return "Not Yet Valid";
+        if (coupon.ValidTo.HasValue && now > coupon.ValidTo.Value) return "Expired";
+        if (coupon.UsageLimit.HasValue && coupon.UsedCount >= coupon.UsageLimit.Value) return "Limit Reached";
+        return "Active";
+    }
+
     private static void ThrowCouponValidationException(string messageFormat, string couponCode)
     {
         throw new ValidationException(FieldCouponCode, string.Format(messageFormat, couponCode));

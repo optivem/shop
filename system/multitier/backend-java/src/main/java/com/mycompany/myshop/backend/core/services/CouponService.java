@@ -89,6 +89,7 @@ public class CouponService {
                 ? couponRepository.findPage(pageSpec.toPageable())
                 : List.of();
 
+        var now = currentTimeOrOwn();
         var items = window.stream()
                 .map(coupon -> {
                     var item = new BrowseCouponsResponse.BrowseCouponsItemResponse();
@@ -98,6 +99,7 @@ public class CouponService {
                     item.setValidTo(coupon.getValidTo());
                     item.setUsageLimit(coupon.getUsageLimit());
                     item.setUsedCount(coupon.getUsedCount());
+                    item.setStatus(statusOf(coupon, now));
                     return item;
                 })
                 .toList();
@@ -109,6 +111,29 @@ public class CouponService {
         result.setTotalElements(totalElements);
         result.setTotalPages(pageSpec.totalPages(totalElements));
         return result;
+    }
+
+    /** The Clock's time; this server's own when the Clock can't be reached, as the coupon page falls back to the browser's. */
+    private Instant currentTimeOrOwn() {
+        try {
+            return clockGateway.getCurrentTime();
+        } catch (RuntimeException e) {
+            return Instant.now();
+        }
+    }
+
+    /** Not Yet Valid before the valid-from time, Expired after the valid-to time, Limit Reached once used up, else Active. */
+    private static String statusOf(Coupon coupon, Instant now) {
+        if (coupon.getValidFrom() != null && now.isBefore(coupon.getValidFrom())) {
+            return "Not Yet Valid";
+        }
+        if (coupon.getValidTo() != null && now.isAfter(coupon.getValidTo())) {
+            return "Expired";
+        }
+        if (coupon.getUsageLimit() != null && coupon.getUsedCount() >= coupon.getUsageLimit()) {
+            return "Limit Reached";
+        }
+        return "Active";
     }
 
     private void throwCouponValidationException(String messageFormat, String couponCode) {

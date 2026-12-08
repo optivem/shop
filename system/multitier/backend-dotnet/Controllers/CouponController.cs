@@ -36,6 +36,7 @@ public class CouponController : ControllerBase
     {
         var (requestedPage, requestedSize) = OrderService.ResolvePage(page, size);
         var (coupons, totalElements) = await _couponService.BrowseCouponsAsync(requestedPage, requestedSize);
+        var now = await _couponService.CurrentTimeOrOwnAsync();
         var items = coupons.Select(c => new BrowseCouponsItemResponse
         {
             Code = c.Code,
@@ -43,7 +44,8 @@ public class CouponController : ControllerBase
             ValidFrom = c.ValidFrom,
             ValidTo = c.ValidTo,
             UsageLimit = c.UsageLimit,
-            UsedCount = c.UsedCount
+            UsedCount = c.UsedCount,
+            Status = CouponService.StatusOf(c, now)
         }).ToList();
 
         return Ok(new BrowseCouponsResponse

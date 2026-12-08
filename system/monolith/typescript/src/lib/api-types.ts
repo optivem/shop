@@ -69,6 +69,7 @@ export const couponsResponseSchema = z.object({
       validTo: z.string().nullish(),
       usageLimit: z.number().nullish(),
       usedCount: z.number(),
+      status: z.string().nullish(),
     })
   ),
 });

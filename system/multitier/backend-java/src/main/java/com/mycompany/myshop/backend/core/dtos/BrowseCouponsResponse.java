@@ -22,5 +22,7 @@ public class BrowseCouponsResponse {
         private Instant validTo;
         private Integer usageLimit;
         private Integer usedCount;
+        /** Active, Not Yet Valid, Expired or Limit Reached, worked out against the Clock's time. */
+        private String status;
     }
 }

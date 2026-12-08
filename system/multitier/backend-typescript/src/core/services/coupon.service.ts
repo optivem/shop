@@ -132,6 +132,7 @@ export class CouponService {
           skip: pageSpec.offset(),
           take: pageSpec.size,
         });
+    const now = await this.currentTimeOrOwn();
     const items: BrowseCouponsItemResponse[] = coupons.map((c) => ({
       code: c.code,
       discountRate: c.discountRate,
@@ -139,6 +140,7 @@ export class CouponService {
       validTo: c.validTo ? new Date(c.validTo).toISOString() : null,
       usageLimit: c.usageLimit,
       usedCount: c.usedCount,
+      status: CouponService.statusOf(c, now),
     }));
     return {
       coupons: items,
@@ -147,6 +149,28 @@ export class CouponService {
       totalElements,
       totalPages: pageSpec.totalPages(totalElements),
     };
+  }
+
+  /** The Clock's time; this server's own when the Clock can't be reached, as the coupon page falls back to the browser's. */
+  private async currentTimeOrOwn(): Promise<Date> {
+    try {
+      return await this.clockGateway.getCurrentTime();
+    } catch {
+      return new Date();
+    }
+  }
+
+  /** Not Yet Valid before the valid-from time, Expired after the valid-to time, Limit Reached once used up, else Active. */
+  static statusOf(
+    coupon: Pick<Coupon, 'validFrom' | 'validTo' | 'usageLimit' | 'usedCount'>,
+    now: Date,
+  ): string {
+    if (coupon.validFrom && now < coupon.validFrom) return 'Not Yet Valid';
+    if (coupon.validTo && now > coupon.validTo) return 'Expired';
+    if (coupon.usageLimit !== null && coupon.usedCount >= coupon.usageLimit) {
+      return 'Limit Reached';
+    }
+    return 'Active';
   }
 
   private throwCouponValidationException(

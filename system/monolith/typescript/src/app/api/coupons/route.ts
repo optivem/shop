@@ -6,6 +6,8 @@ import { badRequestResponse, validationErrorResponse, internalErrorResponse } fr
 import { isRecord } from '@/lib/type-guards';
 import { parsePublishCouponRequest } from '@/lib/validation';
 import { jsonResponseWithDecimals } from '@/lib/decimal-format';
+import { couponStatus } from '@/lib/coupon-status';
+import { getCurrentTime } from '@/lib/external';
 
 export async function POST(request: NextRequest) {
   try {
@@ -46,6 +48,7 @@ export async function GET(request: NextRequest) {
     const coupons = isPastEnd(pageSpec, totalElements)
       ? []
       : await findAllCoupons({ limit: pageSpec.size, offset: pageSpec.offset });
+    const now = await clockNowOrOwn();
     return jsonResponseWithDecimals({
       coupons: coupons.map((c) => ({
         code: c.code,
@@ -54,10 +57,23 @@ export async function GET(request: NextRequest) {
         validTo: c.valid_to ? c.valid_to.toISOString() : null,
         usageLimit: c.usage_limit,
         usedCount: c.used_count,
+        status: couponStatus(
+          { validFrom: c.valid_from, validTo: c.valid_to, usageLimit: c.usage_limit, usedCount: c.used_count },
+          now
+        ),
       })),
       ...pageEnvelope(pageSpec, totalElements),
     });
   } catch (error) {
     return internalErrorResponse(error);
+  }
+}
+
+/** The Clock's time; this server's own when the Clock can't be reached, as the coupon page falls back to the browser's. */
+async function clockNowOrOwn(): Promise<Date> {
+  try {
+    return await getCurrentTime();
+  } catch {
+    return new Date();
   }
 }

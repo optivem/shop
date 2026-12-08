@@ -58,26 +58,26 @@ Scenario Outline: Should read the coupons one page at a time
 @UC-005.2
 Scenario: Should show a current coupon as active
   Given a coupon "SAVE10" with discount rate 0.10 and no valid-from time, valid-to time or usage limit
-  When the admin browses the coupons in the UI
+  When the admin browses the coupons
   Then coupon SAVE10 shows status "Active"
 
 @UC-005.2
 Scenario: Should show a coupon not yet valid as not yet valid
   Given a coupon "FUTURE2099" with discount rate 0.10 and valid from 2099-01-01T00:00:00Z
-  When the admin browses the coupons in the UI
+  When the admin browses the coupons
   Then coupon FUTURE2099 shows status "Not Yet Valid"
 
 @UC-005.2
 Scenario: Should show a past coupon as expired
   Given a coupon "PAST2000" with discount rate 0.10, valid from 2000-01-01T00:00:00Z and valid to 2000-12-31T23:59:59Z
-  When the admin browses the coupons in the UI
+  When the admin browses the coupons
   Then coupon PAST2000 shows status "Expired"
 
 @UC-005.2
 Scenario: Should show a coupon at its usage limit as limit reached
   Given a coupon "ONCE" with discount rate 0.10 and usage limit 1
   And an order that used coupon "ONCE"
-  When the admin browses the coupons in the UI
+  When the admin browses the coupons
   Then coupon ONCE shows status "Limit Reached"
 
 @UC-005.4

@@ -27,4 +27,7 @@ public class BrowseCouponsItemResponse
     public DateTime? ValidTo { get; set; }
     public int? UsageLimit { get; set; }
     public int UsedCount { get; set; }
+
+    /// <summary>Active, Not Yet Valid, Expired or Limit Reached, worked out against the Clock's time.</summary>
+    public string Status { get; set; } = null!;
 }

@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { Icon } from "@/components/Icon";
+import { couponStatus, type CouponStatus } from "@/lib/coupon-status";
 import { AccountLayout, LoadingSpinner } from "@/components/StoreLayout";
 import {
   couponsResponseSchema,
@@ -23,17 +24,6 @@ function formatUsageLimit(value?: number | null): string {
   if (value === undefined || value === null || value === 2147483647)
     return "Unlimited";
   return value.toString();
-}
-
-type CouponStatus = "Active" | "Not Yet Valid" | "Expired" | "Limit Reached";
-
-/** Worked out as the React frontend does, but against the Clock's time rather than the browser's. */
-function couponStatus(coupon: Coupon, now: Date): CouponStatus {
-  if (coupon.validFrom && now < new Date(coupon.validFrom)) return "Not Yet Valid";
-  if (coupon.validTo && now > new Date(coupon.validTo)) return "Expired";
-  if (coupon.usageLimit !== undefined && coupon.usageLimit !== null && coupon.usedCount >= coupon.usageLimit)
-    return "Limit Reached";
-  return "Active";
 }
 
 function statusClass(status: CouponStatus): string {

@@ -1,6 +1,7 @@
 package com.mycompany.myshop.backend.infrastructure.config;
 
 import com.mycompany.myshop.backend.domain.gateways.ClockGateway;
+import com.mycompany.myshop.backend.infrastructure.external.clock.ClockGatewayQueryClock;
 import com.mycompany.myshop.backend.domain.gateways.ErpGateway;
 import com.mycompany.myshop.backend.domain.gateways.TaxGateway;
 import com.mycompany.myshop.backend.domain.repositories.CouponRepository;
@@ -105,8 +106,8 @@ public class UseCaseConfig {
     }
 
     @Bean
-    UseCase<BrowseCouponsRequest, BrowseCouponsResponse> browseCoupons(CouponReader couponReader) {
-        return observed("BrowseCoupons", new BrowseCoupons(couponReader));
+    UseCase<BrowseCouponsRequest, BrowseCouponsResponse> browseCoupons(CouponReader couponReader, ClockGateway clockGateway) {
+        return observed("BrowseCoupons", new BrowseCoupons(couponReader, new ClockGatewayQueryClock(clockGateway)));
     }
 
     @Bean

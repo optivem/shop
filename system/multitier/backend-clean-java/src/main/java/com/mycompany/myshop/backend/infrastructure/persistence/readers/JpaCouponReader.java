@@ -74,7 +74,8 @@ public class JpaCouponReader implements CouponReader {
                 instant(row[2]),
                 instant(row[3]),
                 (Integer) row[4],
-                (Integer) row[5]);
+                (Integer) row[5],
+                null);
     }
 
     // Native results are typed by the driver rather than by a mapping. See JpaOrderReader#instant.
