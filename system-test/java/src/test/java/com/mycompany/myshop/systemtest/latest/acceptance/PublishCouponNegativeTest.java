@@ -10,6 +10,7 @@ import org.junit.jupiter.params.provider.ArgumentsSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import static com.mycompany.myshop.systemtest.commons.constants.ErrorMessages.PERMISSION_DENIED;
+import static com.mycompany.myshop.testkit.dsl.core.scenario.ScenarioDefaults.EMPTY_STRING;
 
 class PublishCouponNegativeTest extends BaseAcceptanceTest {
     @Tag("UC-004.7")
@@ -67,6 +68,48 @@ class PublishCouponNegativeTest extends BaseAcceptanceTest {
                 .then().shouldFail()
                     .errorMessage("The request contains one or more validation errors")
                     .fieldErrorMessage("code", "Coupon code must not be blank");
+    }
+
+    @Tag("UC-004.10")
+    @TestTemplate
+    @Channel(ChannelType.API)
+    void cannotPublishCouponWithEmptyValidFrom() {
+        scenario
+                .when().publishCoupon()
+                    .withCouponCode("INVALID-OPTIONAL")
+                    .withDiscountRate("0.15")
+                    .withValidFrom(EMPTY_STRING)
+                .then().shouldFail()
+                    .errorMessage("The request contains one or more validation errors")
+                    .fieldErrorMessage("validFrom", "Valid from must be a valid date-time");
+    }
+
+    @Tag("UC-004.10")
+    @TestTemplate
+    @Channel(ChannelType.API)
+    void cannotPublishCouponWithEmptyValidTo() {
+        scenario
+                .when().publishCoupon()
+                    .withCouponCode("INVALID-OPTIONAL")
+                    .withDiscountRate("0.15")
+                    .withValidTo(EMPTY_STRING)
+                .then().shouldFail()
+                    .errorMessage("The request contains one or more validation errors")
+                    .fieldErrorMessage("validTo", "Valid to must be a valid date-time");
+    }
+
+    @Tag("UC-004.10")
+    @TestTemplate
+    @Channel(ChannelType.API)
+    void cannotPublishCouponWithEmptyUsageLimit() {
+        scenario
+                .when().publishCoupon()
+                    .withCouponCode("INVALID-OPTIONAL")
+                    .withDiscountRate("0.15")
+                    .withUsageLimit(EMPTY_STRING)
+                .then().shouldFail()
+                    .errorMessage("The request contains one or more validation errors")
+                    .fieldErrorMessage("usageLimit", "Usage limit must be an integer");
     }
 
     @Tag("UC-004.5")

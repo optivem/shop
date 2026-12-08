@@ -49,7 +49,11 @@ public final class ScenarioDefaults {
     public static final String WEEKDAY_TIME = "2026-01-15T10:30:00Z";
     public static final String WEEKEND_TIME = "2026-01-17T10:30:00Z";
 
+    /** Leaves the field out of the request: null is omitted from the JSON. */
     public static final String EMPTY = null;
+
+    /** Sends the field as an empty string ("") on the wire, so a typed field can be shown to reject it. */
+    public static final String EMPTY_STRING = "";
 
     private ScenarioDefaults() {
         // Prevent instantiation

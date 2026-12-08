@@ -2,6 +2,7 @@ import { test, forChannels, ChannelType } from './base/fixtures.js';
 import { ErrorMessages } from '../../commons/constants/error-messages.js';
 import { emptyArguments } from '../../commons/providers/empty-arguments-provider.js';
 import { criteria } from '../../commons/criteria.js';
+import { DEFAULTS } from '../../../src/testkit/dsl/core/scenario/defaults.js';
 
 forChannels(ChannelType.UI, ChannelType.API)(() => {
     test.eachAlsoFirstRow(['0.0', '-0.01', '-0.15'])(
@@ -69,6 +70,44 @@ forChannels(ChannelType.API)(() => {
         });
     });
 
+    test('cannotPublishCouponWithEmptyValidFrom', criteria('UC-004.10'), async ({ scenario }) => {
+        await scenario
+            .when()
+            .publishCoupon()
+            .withCouponCode('INVALID-OPTIONAL')
+            .withDiscountRate('0.15')
+            .withValidFrom(DEFAULTS.EMPTY_STRING)
+            .then()
+            .shouldFail()
+            .errorMessage('The request contains one or more validation errors')
+            .fieldErrorMessage('validFrom', 'Valid from must be a valid date-time');
+    });
+
+    test('cannotPublishCouponWithEmptyValidTo', criteria('UC-004.10'), async ({ scenario }) => {
+        await scenario
+            .when()
+            .publishCoupon()
+            .withCouponCode('INVALID-OPTIONAL')
+            .withDiscountRate('0.15')
+            .withValidTo(DEFAULTS.EMPTY_STRING)
+            .then()
+            .shouldFail()
+            .errorMessage('The request contains one or more validation errors')
+            .fieldErrorMessage('validTo', 'Valid to must be a valid date-time');
+    });
+
+    test('cannotPublishCouponWithEmptyUsageLimit', criteria('UC-004.10'), async ({ scenario }) => {
+        await scenario
+            .when()
+            .publishCoupon()
+            .withCouponCode('INVALID-OPTIONAL')
+            .withDiscountRate('0.15')
+            .withUsageLimit(DEFAULTS.EMPTY_STRING)
+            .then()
+            .shouldFail()
+            .errorMessage('The request contains one or more validation errors')
+            .fieldErrorMessage('usageLimit', 'Usage limit must be an integer');
+    });
 });
 
 forChannels(ChannelType.UI, ChannelType.API)(() => {

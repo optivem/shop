@@ -20,7 +20,10 @@ export const DEFAULTS = {
   VALID_FROM: '2024-01-01T00:00:00Z',
   VALID_TO: '2024-12-31T23:59:59Z',
   USAGE_LIMIT: '1000',
+  /** Leaves the field out of the request: null is omitted from the JSON. */
   EMPTY: null,
+  /** Sends the field as an empty string ("") on the wire, so a typed field can be shown to reject it. */
+  EMPTY_STRING: '',
   FIRST_NAME: 'Ana',
   LAST_NAME: 'Novak',
   STREET: 'Main St 1',

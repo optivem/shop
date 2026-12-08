@@ -1,4 +1,5 @@
 using static SystemTests.Commons.Constants.ErrorMessages;
+using static Dsl.Core.Scenario.ScenarioDefaults;
 using SystemTests.Latest.AcceptanceTests.Base;
 using SystemTests.Commons.Providers;
 using Dsl.Core.UseCase;
@@ -72,6 +73,51 @@ public class PublishCouponNegativeTest : BaseAcceptanceTest
             .Then().ShouldFail()
             .ErrorMessage("The request contains one or more validation errors")
             .FieldErrorMessage("code", "Coupon code must not be blank");
+    }
+
+    [Theory]
+    [ChannelData(ChannelType.API)]
+    [Trait("tag", "UC-004.10")]
+    public async Task CannotPublishCouponWithEmptyValidFrom(Channel channel)
+    {
+        await Scenario(channel)
+            .When().PublishCoupon()
+                .WithCouponCode("INVALID-OPTIONAL")
+                .WithDiscountRate("0.15")
+                .WithValidFrom(EmptyString)
+            .Then().ShouldFail()
+            .ErrorMessage("The request contains one or more validation errors")
+            .FieldErrorMessage("validFrom", "Valid from must be a valid date-time");
+    }
+
+    [Theory]
+    [ChannelData(ChannelType.API)]
+    [Trait("tag", "UC-004.10")]
+    public async Task CannotPublishCouponWithEmptyValidTo(Channel channel)
+    {
+        await Scenario(channel)
+            .When().PublishCoupon()
+                .WithCouponCode("INVALID-OPTIONAL")
+                .WithDiscountRate("0.15")
+                .WithValidTo(EmptyString)
+            .Then().ShouldFail()
+            .ErrorMessage("The request contains one or more validation errors")
+            .FieldErrorMessage("validTo", "Valid to must be a valid date-time");
+    }
+
+    [Theory]
+    [ChannelData(ChannelType.API)]
+    [Trait("tag", "UC-004.10")]
+    public async Task CannotPublishCouponWithEmptyUsageLimit(Channel channel)
+    {
+        await Scenario(channel)
+            .When().PublishCoupon()
+                .WithCouponCode("INVALID-OPTIONAL")
+                .WithDiscountRate("0.15")
+                .WithUsageLimit(EmptyString)
+            .Then().ShouldFail()
+            .ErrorMessage("The request contains one or more validation errors")
+            .FieldErrorMessage("usageLimit", "Usage limit must be an integer");
     }
 
     [Theory]

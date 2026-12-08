@@ -50,7 +50,11 @@ public static class ScenarioDefaults
     /// <summary>The shipping country a visitor chooses when signing up (UC-013).</summary>
     public const string DefaultSignUpCountry = "GB";
 
+    /// <summary>Leaves the field out of the request: null is omitted from the JSON.</summary>
     public const string? Empty = null;
+
+    /// <summary>Sends the field as an empty string ("") on the wire, so a typed field can be shown to reject it.</summary>
+    public const string EmptyString = "";
 }
 
 
