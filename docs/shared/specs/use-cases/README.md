@@ -8,51 +8,7 @@ This is the index of every MyShop use case. Each use case has its own folder her
 
 ## Diagram
 
-```mermaid
-graph LR
-    Visitor([Visitor])
-    Customer([Customer])
-    Admin([Admin])
-    ERP([ERP])
-    Clock([Clock])
-    Tax([Tax])
-    Payment([Payment])
-    Carrier([Carrier])
-
-    Visitor --> BrowseCatalog(UC-006 Browse Catalog)
-    Visitor --> ViewProduct(UC-007 View Product)
-    Visitor --> ManageCart(UC-008 Manage Cart)
-    Visitor --> CreateCustomer(UC-013 Register Customer)
-
-    Customer --> PlaceOrder(UC-001 Place Order)
-    Customer --> ViewOrder(UC-002 View Order)
-    Customer --> CancelOrder(UC-003 Cancel Order)
-    Customer --> TrackOrder(UC-015 Track Order)
-    Customer --> CheckOut(UC-009 Check Out)
-    Customer --> ManageProfile(UC-010 Manage Profile)
-
-    Admin --> PublishCoupon(UC-004 Publish Coupon)
-    Admin --> BrowseCoupons(UC-005 Browse Coupons)
-    Admin --> ViewAllOrders(UC-011 Browse Order History)
-    Admin --> ShipOrder(UC-012 Ship Order)
-    Admin --> CreateAdmin(UC-014 Create Admin)
-    Admin --> BrowseCustomers(UC-016 Browse Customers)
-
-    CheckOut -.->|includes| PlaceOrder
-
-    PlaceOrder --> ERP
-    BrowseCatalog --> ERP
-    ViewProduct --> ERP
-    ManageCart --> ERP
-    PlaceOrder --> Clock
-    CancelOrder --> Clock
-    PlaceOrder --> Tax
-    PlaceOrder --> Payment
-    ShipOrder --> Carrier
-    TrackOrder --> Carrier
-```
-
-GitHub renders Mermaid without clickable links, so use the table below to open each use case.
+The use case diagram (actors, use cases and the external systems they call) is in [use-cases.md](use-cases.md). GitHub renders Mermaid without clickable links, so use the table below to open each use case.
 
 ## Use cases
 
