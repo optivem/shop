@@ -48,7 +48,11 @@ export function normalisePath(rawUrl: string): string {
     path = withoutQuery;
   }
   path = path.toLowerCase().replace(/\/{2,}/g, '/');
-  return path.length > 1 ? path.replace(/\/+$/, '') : path;
+  let end = path.length;
+  while (end > 1 && path[end - 1] === '/') {
+    end--;
+  }
+  return path.slice(0, end);
 }
 
 export function accessFor(method: string, rawUrl: string): Access {

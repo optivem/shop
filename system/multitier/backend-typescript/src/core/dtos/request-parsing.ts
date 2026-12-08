@@ -5,7 +5,7 @@ import { isISO8601, ValidateBy, type ValidationOptions } from 'class-validator';
 // Marks a constraint whose failure means the value has the wrong type, not a wrong value.
 export const TYPE_MISMATCH = { typeMismatch: true };
 
-const DECIMAL_PATTERN = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
+const DECIMAL_PATTERN = /^[+-]?(\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
 
 function blankAsMissing(value: unknown): unknown {
   return typeof value === 'string' && value.trim() === '' ? undefined : value;
