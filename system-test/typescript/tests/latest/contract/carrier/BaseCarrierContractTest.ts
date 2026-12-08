@@ -6,6 +6,11 @@ import type { ExternalSystemMode } from '../../../../src/testkit/dsl/port/extern
 // in transit until it is delivered. The simulator numbers its shipments itself; the stub is told the numbers and statuses.
 const STAGED_TRACKING_NUMBER = 'TRK-000123';
 
+// Reads the tracking number of a created shipment; a failed creation yields '' and the test's own success assertion reports it.
+function trackingNumberOf(created: { success: boolean; value?: { trackingNumber: string } }): string {
+  return created.success ? (created.value?.trackingNumber ?? '') : '';
+}
+
 export function registerCarrierContractTests(externalSystemMode: ExternalSystemMode): void {
   const test = withCarrier(externalSystemMode);
 
@@ -27,7 +32,7 @@ export function registerCarrierContractTests(externalSystemMode: ExternalSystemM
   test('shouldReturnTrackingOfShipmentInTransit', async ({ carrier }) => {
     await carrier.returnsShipmentCreated(STAGED_TRACKING_NUMBER);
     const created = await carrier.createShipment({ orderNumber: 'ORD-1001' });
-    const trackingNumber = created.success ? created.value.trackingNumber : '';
+    const trackingNumber = trackingNumberOf(created);
     await carrier.returnsShipmentStatus(trackingNumber, 'IN_TRANSIT');
 
     const result = await carrier.getShipment(trackingNumber);
@@ -39,7 +44,7 @@ export function registerCarrierContractTests(externalSystemMode: ExternalSystemM
   test('shouldReturnTrackingOfDeliveredShipment', async ({ carrier }) => {
     await carrier.returnsShipmentCreated(STAGED_TRACKING_NUMBER);
     const created = await carrier.createShipment({ orderNumber: 'ORD-1001' });
-    const trackingNumber = created.success ? created.value.trackingNumber : '';
+    const trackingNumber = trackingNumberOf(created);
     await carrier.returnsShipmentStatus(trackingNumber, 'DELIVERED');
 
     const result = await carrier.getShipment(trackingNumber);
