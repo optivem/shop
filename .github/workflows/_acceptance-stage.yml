@@ -121,7 +121,9 @@ jobs:
     needs: preflight
     if: needs.preflight.outputs.artifacts-exist == 'true'
     runs-on: ubuntu-latest
-    environment: ${{ inputs.architecture }}-${{ inputs.language }}-acceptance
+    environment:
+      name: ${{ inputs.architecture }}-${{ inputs.language }}-acceptance
+      deployment: false   # no automatic deployment record (ref = dispatch ref); nothing reads it
     permissions:
       contents: read
       packages: read
@@ -252,7 +254,9 @@ jobs:
     if: needs.check.outputs.should-run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    environment: ${{ inputs.architecture }}-${{ inputs.language }}-acceptance
+    environment:
+      name: ${{ inputs.architecture }}-${{ inputs.language }}-acceptance
+      deployment: false   # no automatic deployment record (ref = dispatch ref); nothing reads it
     permissions:
       contents: read
     outputs:
@@ -318,7 +322,9 @@ jobs:
     if: needs.shared-images.outputs.has-keycloak == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    environment: ${{ inputs.architecture }}-${{ inputs.language }}-acceptance
+    environment:
+      name: ${{ inputs.architecture }}-${{ inputs.language }}-acceptance
+      deployment: false   # no automatic deployment record (ref = dispatch ref); nothing reads it
     permissions:
       contents: read
       id-token: write
@@ -360,7 +366,9 @@ jobs:
     if: ${{ !cancelled() && needs.shared-images.result == 'success' && (needs.deploy-keycloak.result == 'success' || needs.deploy-keycloak.result == 'skipped') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    environment: ${{ inputs.architecture }}-${{ inputs.language }}-acceptance
+    environment:
+      name: ${{ inputs.architecture }}-${{ inputs.language }}-acceptance
+      deployment: false   # no automatic deployment record (ref = dispatch ref); nothing reads it
     permissions:
       contents: read
       id-token: write
@@ -627,7 +635,9 @@ jobs:
     runs-on: ubuntu-latest
     # A hung suite must fail fast instead of burning GitHub's 6h job limit.
     timeout-minutes: 90
-    environment: ${{ inputs.architecture }}-${{ inputs.language }}-acceptance
+    environment:
+      name: ${{ inputs.architecture }}-${{ inputs.language }}-acceptance
+      deployment: false   # no automatic deployment record (ref = dispatch ref); nothing reads it
     permissions:
       contents: read
       packages: write
