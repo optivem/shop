@@ -71,7 +71,7 @@ export class AppContext {
     const account = identityProvider.newAccountCredentials();
     try {
       const result = await new MyShopDsl(this.myShop('dynamic'), useCaseContext)
-        .signUp()
+        .registerCustomer()
         .account(account.username, account.password)
         .email(email ?? identityProvider.newAccountEmail(account))
         .name(firstName, lastName)

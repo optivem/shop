@@ -6,37 +6,37 @@ using Dsl.Core.Shared;
 
 namespace Dsl.Core.UseCase.UseCases;
 
-/// <summary>A visitor signs up (UC-013) with this account and shipping country (UI only).</summary>
-public class SignUp : BaseMyShopUseCase<VoidValue, VoidVerification>
+/// <summary>A visitor registers as a customer (UC-013) with this account and shipping country (UI only).</summary>
+public class RegisterCustomer : BaseMyShopUseCase<VoidValue, VoidVerification>
 {
     private readonly SignUpRequest _request = new();
 
-    public SignUp(IMyShopDriver driver, UseCaseContext context)
+    public RegisterCustomer(IMyShopDriver driver, UseCaseContext context)
         : base(driver, context)
     {
     }
 
-    public SignUp Account(string username, string password)
+    public RegisterCustomer Account(string username, string password)
     {
         _request.Username = username;
         _request.Password = password;
         return this;
     }
 
-    public SignUp Email(string email)
+    public RegisterCustomer Email(string email)
     {
         _request.Email = email;
         return this;
     }
 
-    public SignUp Name(string firstName, string lastName)
+    public RegisterCustomer Name(string firstName, string lastName)
     {
         _request.FirstName = firstName;
         _request.LastName = lastName;
         return this;
     }
 
-    public SignUp Country(string country)
+    public RegisterCustomer Country(string country)
     {
         _request.Country = country;
         return this;

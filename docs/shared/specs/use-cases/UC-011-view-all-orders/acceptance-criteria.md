@@ -1,17 +1,17 @@
 ---
 id: UC-011
-title: View All Orders
+title: Browse Order History
 status: implemented
 ---
 
-# UC-011 View All Orders — Acceptance criteria
+# UC-011 Browse Order History — Acceptance criteria
 
 Narrative: [use-case-narrative.md](use-case-narrative.md). Business rules: [business-rules.md](business-rules.md).
 
 Tags: `@UC-011.N` for N = 1 to 5 checks business rule BR-N. Tags from `@UC-011.6` on check an extension, which is also tagged `@narrative-<step><letter>`.
 
 ```gherkin
-Feature: View All Orders
+Feature: Browse Order History
 
 Background:
   Given these orders have been placed:

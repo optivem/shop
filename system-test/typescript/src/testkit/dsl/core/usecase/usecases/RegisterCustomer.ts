@@ -6,8 +6,8 @@ import { VoidVerification } from '../../shared/void-verification.js';
 import type { UseCaseContext } from '../../shared/use-case-context.js';
 import { BaseMyShopUseCase } from './base/BaseMyShopUseCase.js';
 
-/** A visitor signs up (UC-013) with this account and shipping country (UI only). */
-export class SignUp extends BaseMyShopUseCase<SignUpResponse, VoidVerification> {
+/** A visitor registers as a customer (UC-013) with this account and shipping country (UI only). */
+export class RegisterCustomer extends BaseMyShopUseCase<SignUpResponse, VoidVerification> {
   private readonly request: SignUpRequest = {
     username: '',
     password: '',

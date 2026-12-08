@@ -24,7 +24,7 @@ Behaviour, business rules and acceptance criteria live in the use cases ([index]
 | Quick order `/new-order` (§4.6) | [UC-001 Place Order](../../shared/specs/use-cases/UC-001-place-order/use-case-narrative.md) (extension 1a) |
 | My account › Profile & address (§8) | [UC-010 Manage Profile](../../shared/specs/use-cases/UC-010-manage-profile/use-case-narrative.md) |
 | My orders, order details (§4.6) | [UC-002 View Order](../../shared/specs/use-cases/UC-002-view-order/use-case-narrative.md), [UC-003 Cancel Order](../../shared/specs/use-cases/UC-003-cancel-order/use-case-narrative.md) |
-| Admin › All orders (§8) | [UC-011 View All Orders](../../shared/specs/use-cases/UC-011-view-all-orders/use-case-narrative.md), [UC-012 Ship Order](../../shared/specs/use-cases/UC-012-ship-order/use-case-narrative.md) |
+| Admin › All orders (§8) | [UC-011 Browse Order History](../../shared/specs/use-cases/UC-011-view-all-orders/use-case-narrative.md), [UC-012 Ship Order](../../shared/specs/use-cases/UC-012-ship-order/use-case-narrative.md) |
 | Admin › Coupons (§4.6) | [UC-004 Publish Coupon](../../shared/specs/use-cases/UC-004-publish-coupon/use-case-narrative.md), [UC-005 Browse Coupons](../../shared/specs/use-cases/UC-005-browse-coupons/use-case-narrative.md) |
 
 ## 1. Goals and non-goals

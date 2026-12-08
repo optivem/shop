@@ -1,9 +1,9 @@
 ---
 id: UC-013
-title: Create Customer
+title: Register Customer
 ---
 
-# UC-013 Create Customer
+# UC-013 Register Customer
 
 **Primary actor:** Visitor
 **Secondary actors:** none (the sign-in account lives in the identity provider, Keycloak)
@@ -26,7 +26,7 @@ title: Create Customer
 
 What this use case's acceptance tests run to set a scenario up (Given) and to check its outcome (Then) ([how these are derived](../README.md#dependencies)).
 
-- **Use cases (Given):** [UC-013 Create Customer](../UC-013-create-customer/use-case-narrative.md) (the visitor signs up through the shop)
+- **Use cases (Given):** [UC-013 Register Customer](../UC-013-create-customer/use-case-narrative.md) (the visitor signs up through the shop)
 - **Use cases (Then):** [UC-002 View Order](../UC-002-view-order/use-case-narrative.md) (the order the new customer placed)
 - **External systems (stubbed):** ERP, Tax (the scenario that places an order)
 

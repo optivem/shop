@@ -68,7 +68,7 @@ public class UseCaseDsl : IAsyncDisposable
         try
         {
             var shop = await MyShop(ChannelMode.Dynamic, channel);
-            (await shop.SignUp()
+            (await shop.RegisterCustomer()
                 .Account(account.Username, account.Password)
                 .Email(email ?? _identityProvider.NewAccountEmail(account))
                 .Name(firstName, lastName)

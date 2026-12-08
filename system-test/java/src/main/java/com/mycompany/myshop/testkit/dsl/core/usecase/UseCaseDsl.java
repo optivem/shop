@@ -129,7 +129,7 @@ public class UseCaseDsl implements Closeable {
         identityProviderDriver = getOrCreate(identityProviderDriver, identityProviderDriverSupplier);
         var account = identityProviderDriver.newAccountCredentials();
         try {
-            myShop(ChannelMode.DYNAMIC).signUp()
+            myShop(ChannelMode.DYNAMIC).registerCustomer()
                     .account(account.username(), account.password())
                     .email(email != null ? email : identityProviderDriver.newAccountEmail(account))
                     .name(firstName, lastName)

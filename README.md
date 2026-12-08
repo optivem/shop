@@ -52,7 +52,7 @@ Local Docker, acceptance and QA sign in through Keycloak, which is seeded from [
 
 If you change them, change them in `shop-realm.json`. The system tests sign in as `customer1` and `customer2`, but never as `admin1`: each test that needs an admin creates its own in Keycloak and deletes it afterwards. `admin1` stays in the realm so that people can sign in as an admin by hand (local demos, QA).
 
-Local Docker, acceptance and QA also let a visitor **sign up** (UC-013 Create Customer): the header's "Sign up" link opens Keycloak's registration form, which asks for a shipping country (US, DE or GB). Every new account gets the realm's default role, which holds `CUSTOMER`, so the system tests take it away from each admin they create. Keycloak's *Verify Profile* action is off, so accounts without a country (the seeded users, the ones the tests create) still sign in without a profile form. The cloud acceptance and QA realms already exist and a realm import never updates them, so `deploy-keycloak` applies sign-up to them ([`reconcile-sign-up.sh`](.github/actions/deploy-keycloak/reconcile-sign-up.sh)).
+Local Docker, acceptance and QA also let a visitor **sign up** (UC-013 Register Customer): the header's "Sign up" link opens Keycloak's registration form, which asks for a shipping country (US, DE or GB). Every new account gets the realm's default role, which holds `CUSTOMER`, so the system tests take it away from each admin they create. Keycloak's *Verify Profile* action is off, so accounts without a country (the seeded users, the ones the tests create) still sign in without a profile form. The cloud acceptance and QA realms already exist and a realm import never updates them, so `deploy-keycloak` applies sign-up to them ([`reconcile-sign-up.sh`](.github/actions/deploy-keycloak/reconcile-sign-up.sh)).
 
 Production (https://shop.optivem.com, realm `shop-prod`) has **none** of these users: [`prod-realm.jq`](docker/keycloak/prod-realm.jq) strips them and [`prod-realm-check.jq`](docker/keycloak/prod-realm-check.jq) fails the image build if any come back. Self-registration is off (decided 2026-11-24: the production Keycloak is shared, so public sign-up there is a separate decision), and new production accounts get no `CUSTOMER` role by default; production accounts are created by hand in the Keycloak admin console. `prod-realm-check.jq` fails the build if either changes.
 
@@ -107,19 +107,19 @@ graph LR
 
 ### Use case dependencies
 
-An acceptance test of one use case often runs others: to set the scenario up (Given) or to check its outcome (Then). The tree reads leaves first: no Given of Create Admin or Create Customer runs another use case, and every arrow points from a use case to the use cases whose tests run it. Solid arrows are Givens, dotted arrows are Thens. Arrows implied by others are left out (Create Admin → Place Order goes through Publish Coupon), and so are a use case's runs of itself. Each use case's narrative lists its full **Dependencies**, including the external systems it stubs; see [how they are derived](docs/shared/specs/use-cases/README.md#dependencies).
+An acceptance test of one use case often runs others: to set the scenario up (Given) or to check its outcome (Then). The tree reads leaves first: no Given of Create Admin or Register Customer runs another use case, and every arrow points from a use case to the use cases whose tests run it. Solid arrows are Givens, dotted arrows are Thens. Arrows implied by others are left out (Create Admin → Place Order goes through Publish Coupon), and so are a use case's runs of itself. Each use case's narrative lists its full **Dependencies**, including the external systems it stubs; see [how they are derived](docs/shared/specs/use-cases/README.md#dependencies).
 
 ```mermaid
 graph LR
     CreateAdmin(UC-014 Create Admin)
-    CreateCustomer(UC-013 Create Customer)
+    CreateCustomer(UC-013 Register Customer)
     PublishCoupon(UC-004 Publish Coupon)
     PlaceOrder(UC-001 Place Order)
     ViewOrder(UC-002 View Order)
     CancelOrder(UC-003 Cancel Order)
     ShipOrder(UC-012 Ship Order)
     BrowseCoupons(UC-005 Browse Coupons)
-    ViewAllOrders(UC-011 View All Orders)
+    ViewAllOrders(UC-011 Browse Order History)
     ManageProfile(UC-010 Manage Profile)
     CheckOut(UC-009 Check Out)
 
