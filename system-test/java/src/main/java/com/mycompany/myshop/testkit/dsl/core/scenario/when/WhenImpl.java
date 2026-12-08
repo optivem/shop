@@ -16,7 +16,6 @@ import com.mycompany.myshop.testkit.dsl.core.scenario.when.steps.WhenCancelOrder
 import com.mycompany.myshop.testkit.dsl.core.scenario.when.steps.WhenDeliverOrderImpl;
 import com.mycompany.myshop.testkit.dsl.core.scenario.when.steps.WhenPlaceOrderImpl;
 import com.mycompany.myshop.testkit.dsl.core.scenario.when.steps.WhenPublishCouponImpl;
-import com.mycompany.myshop.testkit.dsl.core.scenario.when.steps.BaseWhenStep;
 import com.mycompany.myshop.testkit.dsl.core.scenario.when.steps.WhenViewOrderImpl;
 import com.mycompany.myshop.testkit.dsl.core.scenario.when.steps.WhenUpdateProfileImpl;
 import com.mycompany.myshop.testkit.dsl.core.scenario.when.steps.WhenViewProfileImpl;
