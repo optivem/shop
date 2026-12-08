@@ -25,13 +25,13 @@ public static class SecurityHeaders
             context.Response.OnStarting(() =>
             {
                 var headers = context.Response.Headers;
-                headers["Content-Security-Policy"] = ContentSecurityPolicy;
+                headers.ContentSecurityPolicy = ContentSecurityPolicy;
                 headers["Permissions-Policy"] = PermissionsPolicy;
                 headers["Cross-Origin-Opener-Policy"] = "same-origin";
                 headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
-                headers["Strict-Transport-Security"] = "max-age=31536000";
-                headers["X-Content-Type-Options"] = "nosniff";
-                headers["X-Frame-Options"] = "DENY";
+                headers.StrictTransportSecurity = "max-age=31536000";
+                headers.XContentTypeOptions = "nosniff";
+                headers.XFrameOptions = "DENY";
                 return Task.CompletedTask;
             });
             await next();

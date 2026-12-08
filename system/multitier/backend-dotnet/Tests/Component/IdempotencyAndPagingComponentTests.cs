@@ -95,7 +95,7 @@ public class IdempotencyAndPagingComponentTests : IClassFixture<WebApplicationFa
     }
 
     private static async Task<JsonElement> Json(HttpResponseMessage response) =>
-        JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement;
+        JsonElement.Parse(await response.Content.ReadAsStringAsync());
 
     [Fact]
     public async Task ReplayWithTheSameRequestAnswersLikeTheFirstCall()

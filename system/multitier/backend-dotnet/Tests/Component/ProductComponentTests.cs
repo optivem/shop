@@ -57,7 +57,7 @@ public class ProductComponentTests : IClassFixture<WebApplicationFactory<Program
         var response = await _factory.CreateClient().GetAsync("/api/products");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement;
+        var json = JsonElement.Parse(await response.Content.ReadAsStringAsync());
         Assert.Equal(JsonValueKind.Array, json.ValueKind);
         var product = json[0];
         Assert.Equal("BOOK-123", product.GetProperty("sku").GetString());
@@ -77,7 +77,7 @@ public class ProductComponentTests : IClassFixture<WebApplicationFactory<Program
         var response = await _factory.CreateClient().GetAsync("/api/products/BOOK-123");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement;
+        var json = JsonElement.Parse(await response.Content.ReadAsStringAsync());
         Assert.Equal("BOOK-123", json.GetProperty("sku").GetString());
         Assert.Equal("Clean Code", json.GetProperty("title").GetString());
         Assert.Equal(JsonValueKind.Null, json.GetProperty("imageUrl").ValueKind);
