@@ -49,6 +49,7 @@
   "clients": [
     {
       "clientId": "shop-frontend",
+      "fullScopeAllowed": false,
       "name": "Shop Frontend (React SPA)",
       "enabled": true,
       "publicClient": true,
@@ -107,6 +108,7 @@
     },
     {
       "clientId": "shop-monolith",
+      "fullScopeAllowed": false,
       "name": "Shop Monolith (server-side OIDC login)",
       "enabled": true,
       "publicClient": false,
@@ -164,6 +166,7 @@
     },
     {
       "clientId": "shop-system-test",
+      "fullScopeAllowed": false,
       "name": "Shop System Tests (TEST REALM ONLY - password grant)",
       "enabled": true,
       "publicClient": true,
@@ -185,6 +188,11 @@
         }
       ]
     }
+  ],
+  "scopeMappings": [
+    { "client": "shop-frontend", "roles": ["ADMIN", "CUSTOMER"] },
+    { "client": "shop-monolith", "roles": ["ADMIN", "CUSTOMER"] },
+    { "client": "shop-system-test", "roles": ["ADMIN", "CUSTOMER"] }
   ],
   "users": [
     {
