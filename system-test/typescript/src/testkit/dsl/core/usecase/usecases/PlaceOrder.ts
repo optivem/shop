@@ -9,7 +9,7 @@ import { PlaceOrderVerification } from './PlaceOrderVerification.js';
 
 export class PlaceOrder extends BaseMyShopUseCase<PlaceOrderResponse, PlaceOrderVerification> {
   private _skuAlias?: string;
-  private _quantity: string = '';
+  private _quantity = '';
   private _countryAlias?: string;
   private _couponCodeAlias?: string;
   private _orderNumberResultAlias?: string;
