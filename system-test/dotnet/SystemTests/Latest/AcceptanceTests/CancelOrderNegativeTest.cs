@@ -37,6 +37,18 @@ public class CancelOrderNegativeTest : BaseAcceptanceTest
 
     [Theory]
     [ChannelData(ChannelType.API)]
+    [Trait("tag", "UC-003.8")]
+    public async Task ShouldNotCancelDeliveredOrder(Channel channel)
+    {
+        await Scenario(channel)
+            .Given().Order().WithStatus(OrderStatus.Delivered)
+            .When().CancelOrder()
+            .Then().ShouldFail()
+            .ErrorMessage("Order cannot be cancelled in its current status");
+    }
+
+    [Theory]
+    [ChannelData(ChannelType.API)]
     [Trait("tag", "UC-003.6")]
     public async Task CannotCancelNonExistentOrder(Channel channel)
     {

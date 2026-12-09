@@ -36,6 +36,18 @@ forChannels(ChannelType.API)(() => {
             .errorMessage('Order has already been cancelled');
     });
 
+    test('shouldNotCancelDeliveredOrder', criteria('UC-003.8'), async ({ scenario }) => {
+        await scenario
+            .given()
+            .order()
+            .withStatus(OrderStatus.DELIVERED)
+            .when()
+            .cancelOrder()
+            .then()
+            .shouldFail()
+            .errorMessage('Order cannot be cancelled in its current status');
+    });
+
     test('cannotCancelNonExistentOrder', criteria('UC-003.6'), async ({ scenario }) => {
         await scenario
             .when()
