@@ -9,8 +9,11 @@ namespace MyCompany.MyShop.Backend.Controllers;
 public class HealthController : ControllerBase
 {
     [HttpGet("health")]
+    [ProducesResponseType<HealthStatus>(StatusCodes.Status200OK)]
     public IActionResult CheckHealth()
     {
-        return Ok(new { status = "UP" });
+        return Ok(new HealthStatus("UP"));
     }
 }
+
+public sealed record HealthStatus(string Status);
