@@ -146,5 +146,3 @@ app.MapPost("/logout", async (HttpContext context) =>
 });
 
 await app.RunAsync();
-
-public partial class Program { }

@@ -117,5 +117,3 @@ app.MapShopOpenApi();
 app.MapShopHealthProbes();
 
 await app.RunAsync();
-
-public partial class Program { }
