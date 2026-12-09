@@ -109,7 +109,7 @@ public class ValidationProblemFilter : IActionFilter
                     yield return new
                     {
                         field = fieldName,
-                        message = $"{capitalizedField} must be an integer",
+                        message = $"{capitalizedField} must be {TypePhrase(message)}",
                         code = "TYPE_MISMATCH",
                         rejectedValue = (object?)null
                     };
@@ -126,6 +126,18 @@ public class ValidationProblemFilter : IActionFilter
                 };
             }
         }
+    }
+
+    /// <summary>The phrase for the target type named in the model-binding error ("converted to System.DateTime"); integer when unnamed.</summary>
+    private static string TypePhrase(string? message)
+    {
+        if (message is not null)
+        {
+            if (message.Contains("System.DateTime")) return "a valid date-time";
+            if (message.Contains("System.Decimal") || message.Contains("System.Double") || message.Contains("System.Single"))
+                return "a number";
+        }
+        return "an integer";
     }
 
     private static bool IsRawValueEmptyOrWhitespace(string fieldName, JsonElement? requestBody)
