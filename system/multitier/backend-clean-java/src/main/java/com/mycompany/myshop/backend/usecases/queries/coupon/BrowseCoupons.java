@@ -7,6 +7,9 @@ import com.mycompany.myshop.backend.usecases.queries.common.PageSpec;
 import com.mycompany.myshop.backend.usecases.queries.common.QueryClock;
 import com.mycompany.myshop.backend.usecases.queries.coupon.ports.CouponReader;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.time.Instant;
 
 // A pure query: it copies primitives from the projection into the wire contract and builds no
@@ -21,6 +24,8 @@ import java.time.Instant;
 // com.mycompany.myshop.backend.usecases.queries.order.BrowseOrderHistory: it is the use case that
 // owns how much work one request may cost.
 public class BrowseCoupons implements UseCase<BrowseCouponsRequest, BrowseCouponsResponse> {
+
+    private static final Logger log = LoggerFactory.getLogger(BrowseCoupons.class);
 
     private static final String FIELD_PAGE = "page";
     private static final String FIELD_SIZE = "size";
@@ -60,6 +65,7 @@ public class BrowseCoupons implements UseCase<BrowseCouponsRequest, BrowseCoupon
         try {
             return clock.now();
         } catch (RuntimeException e) {
+            log.warn("Coupon status: the Clock is unreachable, using the server's time: {}", e.getMessage());
             return Instant.now();
         }
     }

@@ -5,6 +5,8 @@ import com.mycompany.myshop.backend.core.entities.Coupon;
 import com.mycompany.myshop.backend.core.exceptions.ValidationException;
 import com.mycompany.myshop.backend.core.repositories.CouponRepository;
 import com.mycompany.myshop.backend.core.services.external.ClockGateway;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,6 +16,8 @@ import java.util.List;
 
 @Service
 public class CouponService {
+
+    private static final Logger log = LoggerFactory.getLogger(CouponService.class);
 
     private static final String FIELD_COUPON_CODE = "couponCode";
     private static final String MSG_COUPON_DOES_NOT_EXIST = "Coupon code %s does not exist";
@@ -118,6 +122,7 @@ public class CouponService {
         try {
             return clockGateway.getCurrentTime();
         } catch (RuntimeException e) {
+            log.warn("Coupon status: the Clock is unreachable, using the server's time: {}", e.getMessage());
             return Instant.now();
         }
     }

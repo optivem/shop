@@ -1,5 +1,5 @@
 import Decimal from 'decimal.js';
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, Repository } from 'typeorm';
 import { Coupon } from '../entities/coupon.entity';
@@ -24,6 +24,8 @@ export class CouponService {
     'Coupon code %s has exceeded its usage limit';
   private static readonly MSG_COUPON_CODE_ALREADY_EXISTS =
     'Coupon code %s already exists';
+
+  private readonly logger = new Logger(CouponService.name);
 
   constructor(
     @InjectRepository(Coupon)
@@ -155,7 +157,10 @@ export class CouponService {
   private async currentTimeOrOwn(): Promise<Date> {
     try {
       return await this.clockGateway.getCurrentTime();
-    } catch {
+    } catch (error) {
+      this.logger.warn(
+        `Coupon status: the Clock is unreachable, using the server's time: ${error instanceof Error ? error.message : String(error)}`,
+      );
       return new Date();
     }
   }

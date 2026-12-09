@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using MyCompany.MyShop.Monolith.Core.Entities;
 using MyCompany.MyShop.Monolith.Core.Exceptions;
 using MyCompany.MyShop.Monolith.Core.Services.External;
@@ -17,11 +18,17 @@ public class CouponService
 
     private readonly AppDbContext _dbContext;
     private readonly ClockGateway _clockGateway;
+    private readonly ILogger<CouponService>? _logger;
 
-    public CouponService(AppDbContext dbContext, ClockGateway clockGateway)
+    public CouponService(AppDbContext dbContext, ClockGateway clockGateway) : this(dbContext, clockGateway, null)
+    {
+    }
+
+    public CouponService(AppDbContext dbContext, ClockGateway clockGateway, ILogger<CouponService>? logger)
     {
         _dbContext = dbContext;
         _clockGateway = clockGateway;
+        _logger = logger;
     }
 
     public async Task<decimal> GetDiscountAsync(string? couponCode)
@@ -119,8 +126,9 @@ public class CouponService
         {
             return await _clockGateway.GetCurrentTimeAsync();
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            _logger?.LogWarning("Coupon status: the Clock is unreachable, using the server's time: {Reason}", ex.Message);
             return DateTime.UtcNow;
         }
     }
