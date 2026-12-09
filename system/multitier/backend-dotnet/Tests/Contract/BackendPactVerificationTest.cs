@@ -41,12 +41,17 @@ namespace MyCompany.MyShop.Backend.Tests.Contract;
 /// instead of returning <c>DateTime.UtcNow</c> — the contract's time-sensitive states (e.g. the
 /// New Year blackout) depend on a controllable clock. This mirrors the Java harness's
 /// <c>external.system-mode=stub</c> + <c>erp.url</c>/<c>tax.url</c>/<c>clock.url</c> properties.
-/// The Pact suite runs in its own <c>dotnet test</c> process, so mutating env vars is isolated;
-/// they are restored on dispose regardless.</para>
+/// The env vars are process-wide, so this test runs in a collection with parallelization disabled:
+/// a plain <c>dotnet test</c> runs every class in one process, and a gateway built by another test
+/// while these are set would call this test's stubs. They are restored on dispose.</para>
 ///
 /// <para>Test-layer separation is by namespace (the .NET equivalent of Java's source sets):
 /// suites select with <c>--filter "FullyQualifiedName~...Tests.Contract"</c>.</para>
 /// </summary>
+[CollectionDefinition(nameof(BackendPactVerificationTest), DisableParallelization = true)]
+public class BackendPactVerificationCollection;
+
+[Collection(nameof(BackendPactVerificationTest))]
 public class BackendPactVerificationTest : IAsyncLifetime
 {
     private readonly ITestOutputHelper _output;
