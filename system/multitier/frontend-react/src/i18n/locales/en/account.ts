@@ -31,7 +31,7 @@ export const account = {
       street: 'Street',
       postalCode: 'Postal Code',
       city: 'City',
-      country: 'Profile Country',
+      country: 'Country (profile)',
       taxCountryHint: 'Tax Country Hint',
       saveProfile: 'Save Profile',
     },

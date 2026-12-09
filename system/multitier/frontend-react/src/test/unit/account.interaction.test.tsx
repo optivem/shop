@@ -43,8 +43,8 @@ describe('profile page', () => {
     expect(screen.getByLabelText('Email')).toHaveValue('ana.novak@example.com');
     expect(screen.getByLabelText('Email')).toHaveAttribute('readonly');
     expect(screen.getByLabelText('Street')).toHaveValue('Main St 1');
-    expect(screen.getByLabelText('Profile Country')).toHaveValue('DE');
-    const choices = Array.from(screen.getByLabelText<HTMLSelectElement>('Profile Country').options).map((o) => o.value);
+    expect(screen.getByLabelText('Country (profile)')).toHaveValue('DE');
+    const choices = Array.from(screen.getByLabelText<HTMLSelectElement>('Country (profile)').options).map((o) => o.value);
     expect(choices).toEqual(['', 'US', 'DE', 'GB']);
     expect(screen.getByLabelText('Tax Country Hint')).toHaveTextContent("Sales tax is charged at the rate of your shipping address's country.");
   });
@@ -57,7 +57,7 @@ describe('profile page', () => {
     const street = await screen.findByLabelText('Street');
     await userEvent.clear(street);
     await userEvent.type(street, '1 High St');
-    await userEvent.selectOptions(screen.getByLabelText('Profile Country'), 'GB');
+    await userEvent.selectOptions(screen.getByLabelText('Country (profile)'), 'GB');
     await userEvent.click(screen.getByRole('button', { name: 'Save Profile' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Your profile has been saved.');
     expect(update).toHaveBeenCalledWith(expect.objectContaining({ street: '1 High St', country: 'GB' }));

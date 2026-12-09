@@ -75,10 +75,14 @@ export function StoreHeader() {
           </Link>
           <form className="store-search" method="get" action="/" role="search" onSubmit={onSearch}>
             {categories.length > 0 && (
+              <>
+              <label htmlFor="store-search-category" className="visually-hidden">
+                {t('header.searchCategory')}
+              </label>
               <select
+                id="store-search-category"
                 name="category"
                 className="store-search-scope"
-                aria-label={t('header.searchCategory')}
                 value={searchCategory}
                 onChange={(e) => setSearchCategory(e.target.value)}
               >
@@ -89,6 +93,7 @@ export function StoreHeader() {
                   </option>
                 ))}
               </select>
+              </>
             )}
             <input
               type="search"

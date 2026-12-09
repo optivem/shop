@@ -146,7 +146,7 @@ export const checkout = {
     shippingStreet: 'Shipping Street',
     shippingPostalCode: 'Shipping Postal Code',
     shippingCity: 'Shipping City',
-    shippingCountry: 'Shipping Country',
+    shippingCountry: 'Country (shipping)',
   },
   validation: {
     requestInvalid: 'The request contains one or more validation errors',

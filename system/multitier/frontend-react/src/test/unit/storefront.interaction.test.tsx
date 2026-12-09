@@ -95,7 +95,7 @@ describe('header', () => {
 
   it('searches from the header', async () => {
     renderStore(<Catalog />);
-    await userEvent.type(screen.getByLabelText('Search Products'), 'thinkpad');
+    await userEvent.type(screen.getByLabelText('Search products'), 'thinkpad');
     await userEvent.click(screen.getByRole('button', { name: 'Search' }));
     expect(screen.getByTestId('location')).toHaveTextContent('/?q=thinkpad');
     expect(shownSkus()).toEqual(['LENOVO-T14']);
@@ -118,7 +118,7 @@ describe('catalog page (UC-006)', () => {
   it('keeps the filters and sort in the page address', async () => {
     renderStore(<Catalog />);
     await userEvent.click(screen.getByLabelText('Laptops'));
-    await userEvent.selectOptions(screen.getByLabelText('Sort'), 'price-desc');
+    await userEvent.selectOptions(screen.getByLabelText('Sort by'), 'price-desc');
     expect(screen.getByTestId('location')).toHaveTextContent('/?category=Laptops&sort=price-desc');
     expect(shownSkus()).toEqual(['DELL-XPS', 'LENOVO-T14', 'HP-15']);
   });
@@ -179,7 +179,7 @@ describe('product page (UC-007)', () => {
     expect(quantity).toHaveValue('1');
     await userEvent.click(screen.getByRole('button', { name: 'Increase Quantity' }));
     await userEvent.click(screen.getByRole('button', { name: 'Increase Quantity' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Add to Cart' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Add to cart' }));
     expect(screen.getByRole('alert')).toHaveTextContent('Added to cart');
     expect(screen.getByLabelText('Cart Item Count')).toHaveTextContent('3');
     expect(screen.getByTestId('location')).toHaveTextContent('/products/HP-15');
@@ -195,7 +195,7 @@ describe('product page (UC-007)', () => {
     const quantity = await screen.findByLabelText('Product Quantity');
     await userEvent.clear(quantity);
     await userEvent.type(quantity, value);
-    await userEvent.click(screen.getByRole('button', { name: 'Add to Cart' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Add to cart' }));
     expect(screen.getByRole('alert')).toHaveTextContent('Quantity must be a whole number from 1 to 99.');
     expect(localStorage.getItem(CART_STORAGE_KEY)).toBe('[]');
   });
@@ -204,14 +204,14 @@ describe('product page (UC-007)', () => {
     vi.spyOn(productService, 'viewProduct').mockResolvedValue({ success: false, error: { message: 'Not found', status: 404 } });
     viewProduct('NO-SUCH-SKU');
     expect(await screen.findByRole('heading', { name: 'Product not found' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Back to Catalog' })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('link', { name: 'Back to the catalog' })).toHaveAttribute('href', '/');
   });
 
   it('tells the visitor when the ERP is unavailable and offers no add to cart', async () => {
     vi.spyOn(productService, 'viewProduct').mockResolvedValue({ success: false, error: { message: 'down', status: 503 } });
     viewProduct('HP-15');
     expect(await screen.findByText('Products are temporarily unavailable.')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Add to Cart' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add to cart' })).not.toBeInTheDocument();
   });
 });
 

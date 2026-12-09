@@ -32,7 +32,7 @@ The `.dc.html` files are the canvas source format: they render inside the canvas
 
 ## Acceptance-test safety
 
-Every design keeps the hooks the UI drivers in `system-test/*` select on: the `aria-label`s (`Store navigation`, `Search Products`, `Search`, `Cart`, `Cart Item Count`, `Category Filter`, `Brand Filter`, `Sort`, `Clear Filters`, `Product Count`, `Product List`, `Catalog`, `Add to Cart`), roles, visible labels, and the Bootstrap hook classes `.form-check`, `.alert-danger` and `table.table` (coupon table column order). The shipped Market redesign keeps all of them; if Bootstrap is ever replaced, move the drivers to role/ARIA selectors first.
+Every design keeps the hooks the UI drivers in `system-test/*` select on: the `aria-label`s (`Store navigation`, `Search products`, `Search`, `Cart`, `Cart Item Count`, `Category Filter`, `Brand Filter`, `Sort`, `Clear Filters`, `Product Count`, `Product List`, `Catalog`, `Add to Cart`), roles, visible labels, and the Bootstrap hook classes `.form-check`, `.alert-danger` and `table.table` (coupon table column order). The shipped Market redesign keeps all of them; if Bootstrap is ever replaced, move the drivers to role/ARIA selectors first.
 
 ## Images
 

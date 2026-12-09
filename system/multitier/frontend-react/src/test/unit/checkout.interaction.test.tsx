@@ -67,7 +67,7 @@ async function fillAddress(address: ShippingAddress) {
     await userEvent.clear(screen.getByLabelText(label));
     if (value) await userEvent.type(screen.getByLabelText(label), value);
   }
-  await userEvent.selectOptions(screen.getByLabelText('Shipping Country'), address.country);
+  await userEvent.selectOptions(screen.getByLabelText('Country (shipping)'), address.country);
 }
 
 describe('placeCheckoutOrders', () => {

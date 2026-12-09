@@ -73,7 +73,7 @@ Auth rules:
 ```
 
 - **Logo / "MyShop"** links to `/`.
-- **Search** is a `form` with `method=get action=/`, `aria-label="Search Products"` on the input and `aria-label="Search"` on the button.
+- **Search** is a `form` with `method=get action=/`, `aria-label="Search products"` on the input and `aria-label="Search"` on the button.
 - **Cart** is a link to `/cart`, named by its visible "Cart" text. The badge `aria-label="Cart Item Count"` shows the total quantity and is hidden when that is 0.
 - **Anonymous visitors:** a "Sign in" link, `a[href^='/sign-in']`, `data-testid="sign-in"`.
 - **Signed in:** the existing `UserMenu` (username plus Sign out).
@@ -140,7 +140,7 @@ Home › Laptops › HP Laptop 15
 
 - Breadcrumbs reuse the existing `Breadcrumb` component.
 - Quantity input: `aria-label="Product Quantity"`, min 1, integer.
-- Button: `aria-label="Add to Cart"`.
+- Button: `aria-label="Add to cart"`.
 - An unknown SKU gives a 404 page: `h1` "Product not found" with a link back to `/`.
 
 ### 4.3 Cart (`/cart`)
@@ -183,7 +183,7 @@ Checkout
 
 - **Shipping address**, which replaces a free country field:
   - The saved profile address is preselected.
-  - "Ship to a different address" opens a form: `Shipping First Name`, `Shipping Last Name`, `Shipping Street`, `Shipping Postal Code`, `Shipping City`, and `Shipping Country` (a select of US, DE and GB).
+  - "Ship to a different address" opens a form: `Shipping First Name`, `Shipping Last Name`, `Shipping Street`, `Shipping Postal Code`, `Shipping City`, and `Country (shipping)` (a select of US, DE and GB).
   - The **sales tax country is the shipping address's country** (§8), and the review shows the estimated tax for it.
 - Coupon: `aria-label="Checkout Coupon Code"`. This label is deliberately **different** from the Quick order label (`Coupon Code`), so the two pages never collide in a selector.
 - "Place order" button with `data-testid="place-order"`.
@@ -322,7 +322,7 @@ The change lives in `MyShopUiClient` (Java), its .NET and TS equivalents, and `K
 Decided 2026-11-07 and built as a domain change: UC-001 takes the tax country from the shipping address (BR-5).
 
 - **Profile fields:** first name, last name, email (read-only, from Keycloak), and a shipping address of street, postal code, city and country.
-- **Where it's edited:** `/account` ("My account › Profile & address"). The selectors are `First Name`, `Last Name`, `Street`, `Postal Code`, `City`, `Profile Country` and `Save Profile`.
+- **Where it's edited:** `/account` ("My account › Profile & address"). The selectors are `First Name`, `Last Name`, `Street`, `Postal Code`, `City`, `Country (profile)` and `Save Profile`.
 - **Profile API:** `GET`/`PUT /api/account/profile` (keyed by the Keycloak subject; email from the token).
 - **Tax:** the tax rate comes from the **shipping address country** (today's tax stubs: US 0%, DE 19%, GB 20%). Checkout has no separate country field. Order details show the shipping address alongside `Display Country`.
 - **Quick order (`/new-order`)** keeps its `Country` field, prefilled from the profile's country (UC-001 extension 1a, UC-010 BR-5). Place Order also takes a full shipping address (`shippingAddress` on `POST /api/orders`, used by checkout); Quick order sends only the country, so the test contract stays stable.
@@ -334,8 +334,8 @@ Visual design (clickable prototype of every page): <https://claude.ai/artifact/G
 
 A link's or button's `aria-label` must contain its visible text (WCAG 2.5.3, axe `label-content-name-mismatch`), so a test hook on one whose label would differ is a `data-testid`, not an `aria-label`.
 
-- **Catalog:** `[aria-label='Search Products']`, `[aria-label='Search']`, `article.product-card[aria-label='Product {SKU}']`, `[aria-label='Display Price']`, `[data-testid='product-title']`, `[data-testid='add-to-cart-{SKU}']`.
-- **Product detail:** `[aria-label='Product Quantity']`, `[aria-label='Add to Cart']`.
+- **Catalog:** `[aria-label='Search products']`, `[aria-label='Search']`, `article.product-card[aria-label='Product {SKU}']`, `[aria-label='Display Price']`, `[data-testid='product-title']`, `[data-testid='add-to-cart-{SKU}']`.
+- **Product detail:** `[aria-label='Product Quantity']`, `[aria-label='Add to cart']`.
 - **Header:** `[aria-label='Cart Item Count']`, `[data-testid='sign-in']`.
 - **Cart:** `[aria-label='Cart Line {SKU}']`, `[data-testid='cart-line-title-{SKU}']`, `[aria-label='Quantity for {SKU}']`, `[aria-label='Remove {SKU}']`, `[aria-label='Line Total {SKU}']`, `[aria-label='Cart Subtotal']`, `[aria-label='Proceed to Checkout']`.
 - **Checkout:** `[aria-label='Checkout Country']`, `[aria-label='Checkout Coupon Code']`, `[data-testid='place-order']`.

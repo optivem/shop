@@ -18,7 +18,7 @@ Snapshot taken 2026-11-11 from the working tree. Selectors marked **(uncommitted
 - **No role or label locators.** No driver uses `getByRole`, `getByLabel`, `getByText` or `getByTestId`, and no `data-testid` exists anywhere. Every selector is a raw CSS/Playwright string passed to `page.locator(selector)`.
 - **PageClient does not transform names.** Java/.NET `PageClient` take the full selector string; page objects write `[aria-label='X']` themselves. TS page objects call `this.page.locator(...)` directly.
 - **Waiting:** `PageClient.getLocator` waits for the selector to be **visible** (30 s) before acting, then reads/clicks. `isHidden` = "zero matches" (count, not visibility); `isVisible` = "at least one match".
-- **Strict mode:** `fill`, `click`, `readTextContent`, `readInputValue`, `readAttribute` and `waitFor` run on a single Locator, so Playwright strict mode applies: **if a selector matches two elements (even one hidden), the step throws.** A responsive restyle that duplicates an element (e.g. a second search box in a mobile offcanvas, a second "Add to Cart" in a sticky bar, a second `a[href='/order-history']` in a mobile menu) breaks the tests even when the copy is `display:none`.
+- **Strict mode:** `fill`, `click`, `readTextContent`, `readInputValue`, `readAttribute` and `waitFor` run on a single Locator, so Playwright strict mode applies: **if a selector matches two elements (even one hidden), the step throws.** A responsive restyle that duplicates an element (e.g. a second search box in a mobile offcanvas, a second "Add to cart" in a sticky bar, a second `a[href='/order-history']` in a mobile menu) breaks the tests even when the copy is `display:none`.
 - **Text reads use `textContent`**, not `innerText`: CSS `text-transform`, `::before` content and hidden-by-CSS text do not matter, but any extra DOM text inside a hooked element (an icon font glyph, a "×" close button, a currency span, a count badge) becomes part of the value.
 - **Hook vocabulary used:** `aria-label` (exact `=` and prefix `^=`), `role='alert'`, `data-notification-id`, `#root`, `#kc-login`/`#username`/`#password` (Keycloak), `href` exact values, tag names (`section`, `article`, `fieldset`, `select`, `input`, `button`, `table`, `tr`, `td`, `h1`, `p`, `a`, `nav`, `main`, `label`), classes (`.notification`, `.success`, `.error`, `.error-message`, `.field-error`, `.alert-danger`, `.form-check`, `.lead`, `.breadcrumb-item`, `table.table`), visible text (`:text-is`, `:has-text`, XPath `contains(text(), …)`), structural pseudo-classes (`:nth-child`, `:first-child`, `:has`, `:is`, `>`), and URL paths.
 
@@ -42,7 +42,7 @@ All three monoliths are on Bootstrap 5.3.3, which the Market theme's `--bs-*` va
 | `a[href='/new-order']` | HomePage (all 3), legacy mod03 | `StoreHeader.tsx` nav link (can place order) | Java `layout.html:76`, .NET `_Layout.cshtml:93`, TS `StoreHeader.tsx:107` |
 | `a[href='/admin-coupons']` | HomePage (all 3) | `StoreHeader.tsx` nav link (admin) | Java `layout.html:79`, .NET `_Layout.cshtml:98`, TS `StoreHeader.tsx:115` |
 | `[aria-label='Sign In']` | KeycloakUiLogin (all 3) | `StoreHeader.tsx` Sign In link | Java `layout.html:66`, .NET `_Layout.cshtml:76`, TS `StoreHeader.tsx:87` |
-| `input[aria-label='Search Products']` | CatalogPage (all 3) | `StoreHeader.tsx:51` | Java `layout.html:48`, .NET `_Layout.cshtml:57`, TS `StoreHeader.tsx:64` |
+| `input[aria-label='Search products']` | CatalogPage (all 3) | `StoreHeader.tsx:51` | Java `layout.html:48`, .NET `_Layout.cshtml:57`, TS `StoreHeader.tsx:64` |
 | `button[aria-label='Search']` | CatalogPage (all 3) | `StoreHeader.tsx:55` | Java `layout.html:49`, .NET `_Layout.cshtml:58`, TS `StoreHeader.tsx:68` |
 | `nav[aria-label='Store navigation'] a:text-is('<Category>')` | CatalogPage `clickHeaderCategory` (all 3) | `StoreHeader.tsx:83-90` category links | Java `layout.html:70`, .NET `_Layout.cshtml:81`, TS `StoreHeader.tsx:94` |
 | `[aria-label='Cart Item Count']` (integer text only) | ProductPage (uncommitted WIP) | `StoreHeader.tsx:64` badge, rendered only when count > 0 | Java `layout.html:56`, .NET `_Layout.cshtml:64`, TS `StoreHeader.tsx:77` |
@@ -69,7 +69,7 @@ Page object: CatalogPage (Java, .NET, TS). frontend-react: `pages/Catalog.tsx`, 
 | card `[aria-label='Product Brand']` | brand text | `ProductCard.tsx:25` | — |
 | card `[aria-label='Display Price']` | price text, compared as a string | `ProductCard.tsx:28` | text format |
 | `… [aria-label='Product Count']` | first whitespace token parsed as int (`"12 products"`) | `Catalog.tsx:100` `<span>` | text format |
-| `… select[aria-label='Sort']` | `selectOption({label})`, read `options[selectedIndex].text` | `Catalog.tsx:107-113` | **must stay a native `<select>`**; option labels are the contract |
+| `… select[aria-label='Sort by']` | `selectOption({label})`, read `options[selectedIndex].text` | `Catalog.tsx:107-113` | **must stay a native `<select>`**; option labels are the contract |
 | `fieldset[aria-label='Category Filter']` + ` label` | list of categories (all labels' text) | `CatalogFilters.tsx:19,34` | tag `fieldset`; every `label` inside is read as an option |
 | `fieldset[aria-label='Brand Filter']` + ` label` | list of brands | `CatalogFilters.tsx:41,56` | same |
 | `<fieldset> label:text-is('<value>')` | click a category / brand | `CatalogFilters.tsx` `form-check-label` | exact full text of the label |
@@ -94,9 +94,9 @@ Page object: `ProductPage.java` (WIP). frontend-react: `pages/ProductDetail.tsx`
 | `nav[aria-label='breadcrumb'] .breadcrumb-item` | breadcrumb trail texts | `components/Breadcrumb.tsx:18-23` | **Bootstrap class `.breadcrumb-item`**, tag `nav` |
 | `input[aria-label='Product Quantity']` | fill / read value | `ProductDetail.tsx:137` | tag `input` |
 | `button[aria-label='Increase Quantity']`, `button[aria-label='Decrease Quantity']` | stepper | `ProductDetail.tsx:129,141` | tag `button` |
-| `button[aria-label='Add to Cart']` | add; then reads notification | `ProductDetail.tsx:145` | tag `button`; must be unique on the page |
-| `[aria-label='Back to Catalog']` | not-found link; READY marker | `ProductDetail.tsx:55` | — |
-| `:has(> [aria-label='Back to Catalog']) > h1` | not-found heading text ("Product not found") | `ProductDetail.tsx:52-58` `div > h1 + p + Link` | **h1 and the Back link must be direct children of the same parent; tag `h1`** |
+| `button[aria-label='Add to cart']` | add; then reads notification | `ProductDetail.tsx:145` | tag `button`; must be unique on the page |
+| `[aria-label='Back to the catalog']` | not-found link; READY marker | `ProductDetail.tsx:55` | — |
+| `:has(> [aria-label='Back to the catalog']) > h1` | not-found heading text ("Product not found") | `ProductDetail.tsx:52-58` `div > h1 + p + Link` | **h1 and the Back link must be direct children of the same parent; tag `h1`** |
 | `main .alert-danger` | ERP-outage message; READY marker | `ProductDetail.tsx:69` inside `StoreLayout` `<main>` | **Bootstrap class + `<main>` ancestor** |
 | URL `/products/{sku}` | page SKU read from path | route in `App.tsx:69` | URL path |
 
@@ -189,7 +189,7 @@ Checkout (`pages/Checkout.tsx`), OrderConfirmation (`pages/OrderConfirmation.tsx
 
 | Component | Hooks it must keep |
 |---|---|
-| `components/StoreHeader.tsx` | `role="search"` form; `Search Products` input; `Search` button; `Cart` link; `Cart Item Count` badge (integer text only, rendered only when > 0); `Sign In`; `nav[aria-label='Store navigation']` with category links whose text is exactly the category; plain `href`s `/new-order`, `/order-history`, `/admin-coupons` (each exactly once on the page) |
+| `components/StoreHeader.tsx` | `role="search"` form; `Search products` input; `Search` button; `Cart` link; `Cart Item Count` badge (integer text only, rendered only when > 0); `Sign In`; `nav[aria-label='Store navigation']` with category links whose text is exactly the category; plain `href`s `/new-order`, `/order-history`, `/admin-coupons` (each exactly once on the page) |
 | `components/StoreLayout.tsx` / `Layout.tsx` | `<main>` wrapping page content (ProductPage `main .alert-danger`); renders Breadcrumb and Notification |
 | `components/Notification.tsx` | `role="alert"` + `class="notification success|error"` + `data-notification-id` on the same element; `.error-message`, `.field-error` children; no extra text inside |
 | `components/Breadcrumb.tsx` | `nav[aria-label="breadcrumb"]` + `.breadcrumb-item` per crumb |
@@ -216,7 +216,7 @@ Checkout (`pages/Checkout.tsx`), OrderConfirmation (`pages/OrderConfirmation.tsx
 | 3 | `section[aria-label='Catalog'] p.lead` | CatalogPage ×3 | `pages/Catalog.tsx:52` | dropping `.lead`/`<p>`, adding another `p.lead` inside the section |
 | 4 | `section[aria-label='Catalog'] .alert-danger` (+ READY `:is(...)`) | CatalogPage ×3 | `pages/Catalog.tsx:44` | dropping the Bootstrap alert class |
 | 5 | `[aria-label='Product List'] article[aria-label^='Product ']` | CatalogPage ×3 | `pages/Catalog.tsx:60`, `features/catalog/ProductCard.tsx:15` | changing `<article>`, moving cards out of the Product List element |
-| 6 | `select[aria-label='Sort']` | CatalogPage ×3 | `pages/Catalog.tsx:107` | replacing the native select with a custom dropdown |
+| 6 | `select[aria-label='Sort by']` | CatalogPage ×3 | `pages/Catalog.tsx:107` | replacing the native select with a custom dropdown |
 | 7 | `nav[aria-label='Store navigation'] a:text-is('<Category>')` | CatalogPage ×3 | `components/StoreHeader.tsx:83-90` | extra text in links (counts), moving category links out of that nav, duplicating them in a hidden mobile menu |
 | 8 | `table.table tbody tr td:nth-child(1..6)` (unscoped) | CouponManagementPage Java/.NET | `features/coupons/CouponTable.tsx` | reordering columns, dropping `.table`, a second `table.table` on the page, card layout |
 | 9 | `[aria-label='Coupons Table'] tbody tr td` by index, `< 6 cells` = empty row | CouponManagementPage TS | `CouponTable.tsx`, `components/TableDataState.tsx` | same, plus splitting the empty row into several cells |
@@ -225,7 +225,7 @@ Checkout (`pages/Checkout.tsx`), OrderConfirmation (`pages/OrderConfirmation.tsx
 | 12 | `p:has-text('Order not found')` | OrderDetailsPage ×3 | `components/DataState.tsx` | changing the empty state tag from `<p>` |
 | 13 | `.alert-danger:visible, .notification.error:visible` (unscoped) | OrderDetailsPage ×3 | `components/ErrorMessage.tsx`, `components/Notification.tsx` | dropping `.alert-danger`/`Error:` prefix; any other visible `.alert-danger` on the page |
 | 14 | `[role='alert'].notification.success/.error` + `.error-message` / `.field-error`, `data-notification-id` | BasePage ×3, legacy mod03 ×3 | `components/Notification.tsx` | renaming classes, splitting role and class onto different elements, adding text inside (icons with text, close "×") — Bootstrap's `.alert` can be **added**, not substituted |
-| 15 | `:has(> [aria-label='Back to Catalog']) > h1` (WIP) | ProductPage Java | `pages/ProductDetail.tsx:52-58` | wrapping the h1 or the link in another element, changing `h1` |
+| 15 | `:has(> [aria-label='Back to the catalog']) > h1` (WIP) | ProductPage Java | `pages/ProductDetail.tsx:52-58` | wrapping the h1 or the link in another element, changing `h1` |
 | 16 | `main .alert-danger` (WIP) | ProductPage Java | `pages/ProductDetail.tsx:69` + `StoreLayout.tsx` `<main>` | dropping `.alert-danger` or `<main>` |
 | 17 | `h1[aria-label='Product Title']` (WIP) | ProductPage Java | `pages/ProductDetail.tsx:107` | changing the tag |
 | 18 | `nav[aria-label='breadcrumb'] .breadcrumb-item` (WIP) | ProductPage Java | `components/Breadcrumb.tsx` | replacing Bootstrap breadcrumb markup |
