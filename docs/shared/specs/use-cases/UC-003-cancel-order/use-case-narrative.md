@@ -23,6 +23,8 @@ title: Cancel Order
     - The system tells the customer the order does not exist. The use case ends.
 - 4a. The order has already been cancelled:
     - The system tells the customer the order has already been cancelled. The use case ends.
+- 4b. The order has already been delivered:
+    - The system tells the customer the order cannot be cancelled in its current status. The use case ends.
 
 ## Dependencies
 

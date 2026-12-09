@@ -115,14 +115,22 @@ Scenario: Should reject a coupon whose code already exists
   And coupon "EXISTING-COUPON" has discount rate 0.10
 
 @UC-004.10 @narrative-3d
-Scenario Outline: Should reject an empty text for the valid-from time, the valid-to time or the usage limit
-  When the admin publishes coupon "INVALID-OPTIONAL" with discount rate 0.15 and an empty <field>
+Scenario Outline: Should reject an empty or unparseable text for the valid-from time, the valid-to time or the usage limit
+  When the admin publishes coupon "INVALID-OPTIONAL" with discount rate 0.15 and <field> "<input>"
   Then the coupon is rejected
   And the admin is told "<message>"
 
   Examples:
-    | field       | message                              |
-    | valid from  | Valid from must be a valid date-time |
-    | valid to    | Valid to must be a valid date-time   |
-    | usage limit | Usage limit must be an integer       |
+    | field       | input | message                              |
+    | valid from  |       | Valid from must be a valid date-time |
+    | valid from  | abc   | Valid from must be a valid date-time |
+    | valid to    |       | Valid to must be a valid date-time   |
+    | valid to    | abc   | Valid to must be a valid date-time   |
+    | usage limit |       | Usage limit must be an integer       |
+
+@UC-004.11 @narrative-3e
+Scenario: Should reject a valid-to time before the valid-from time
+  When the admin publishes coupon "INVALID-PERIOD" with discount rate 0.15, valid from 2025-08-31T23:59:59Z and valid to 2025-06-01T00:00:00Z
+  Then the coupon is rejected
+  And the admin is told "Valid to must not be before valid from"
 ```

@@ -96,4 +96,11 @@ Scenario: Should not cancel an order that has already been cancelled
   When the customer cancels the order
   Then the cancellation is rejected
   And the customer is told "Order has already been cancelled"
+
+@UC-003.8 @narrative-4b
+Scenario: Should not cancel an order that has already been delivered
+  Given the order has status DELIVERED
+  When the customer cancels the order
+  Then the cancellation is rejected
+  And the customer is told "Order cannot be cancelled in its current status"
 ```

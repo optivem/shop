@@ -25,8 +25,10 @@ title: Publish Coupon
     - The system tells the admin the discount rate must be greater than 0.00 and at most 1.00. Resume at step 1.
 - 3c. The usage limit is 0 or less:
     - The system tells the admin the usage limit must be positive. Resume at step 1.
-- 3d. The valid-from time, the valid-to time or the usage limit is sent as an empty text (leaving it out is fine):
+- 3d. The valid-from time, the valid-to time or the usage limit is sent as an empty text or text that is not a valid value, such as "abc" (leaving it out is fine):
     - The system tells the admin which of them is not valid. Resume at step 1.
+- 3e. The valid-to time is before the valid-from time:
+    - The system tells the admin the valid-to time must not be before the valid-from time. Resume at step 1.
 - 4a. A coupon with this code already exists:
     - The system tells the admin the coupon code already exists. Resume at step 1.
 
