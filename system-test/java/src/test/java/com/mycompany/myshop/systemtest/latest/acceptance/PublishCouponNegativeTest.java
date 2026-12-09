@@ -98,6 +98,21 @@ class PublishCouponNegativeTest extends BaseAcceptanceTest {
                     .fieldErrorMessage("validTo", "Valid to must be a valid date-time");
     }
 
+    @Tag("UC-004.11")
+    @TestTemplate
+    @Channel(ChannelType.API)
+    void cannotPublishCouponWithValidToBeforeValidFrom() {
+        scenario
+                .when().publishCoupon()
+                    .withCouponCode("INVALID-PERIOD")
+                    .withDiscountRate("0.15")
+                    .withValidFrom("2025-08-31T23:59:59Z")
+                    .withValidTo("2025-06-01T00:00:00Z")
+                .then().shouldFail()
+                    .errorMessage("The request contains one or more validation errors")
+                    .fieldErrorMessage("validTo", "Valid to must not be before valid from");
+    }
+
     @Tag("UC-004.10")
     @TestTemplate
     @Channel(ChannelType.API)

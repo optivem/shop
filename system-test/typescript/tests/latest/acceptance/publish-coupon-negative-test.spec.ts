@@ -96,6 +96,20 @@ forChannels(ChannelType.API)(() => {
             .fieldErrorMessage('validTo', 'Valid to must be a valid date-time');
     });
 
+    test('cannotPublishCouponWithValidToBeforeValidFrom', criteria('UC-004.11'), async ({ scenario }) => {
+        await scenario
+            .when()
+            .publishCoupon()
+            .withCouponCode('INVALID-PERIOD')
+            .withDiscountRate('0.15')
+            .withValidFrom('2025-08-31T23:59:59Z')
+            .withValidTo('2025-06-01T00:00:00Z')
+            .then()
+            .shouldFail()
+            .errorMessage('The request contains one or more validation errors')
+            .fieldErrorMessage('validTo', 'Valid to must not be before valid from');
+    });
+
     test('cannotPublishCouponWithEmptyUsageLimit', criteria('UC-004.10'), async ({ scenario }) => {
         await scenario
             .when()

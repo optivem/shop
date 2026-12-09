@@ -107,6 +107,22 @@ public class PublishCouponNegativeTest : BaseAcceptanceTest
 
     [Theory]
     [ChannelData(ChannelType.API)]
+    [Trait("tag", "UC-004.11")]
+    public async Task CannotPublishCouponWithValidToBeforeValidFrom(Channel channel)
+    {
+        await Scenario(channel)
+            .When().PublishCoupon()
+                .WithCouponCode("INVALID-PERIOD")
+                .WithDiscountRate("0.15")
+                .WithValidFrom("2025-08-31T23:59:59Z")
+                .WithValidTo("2025-06-01T00:00:00Z")
+            .Then().ShouldFail()
+            .ErrorMessage("The request contains one or more validation errors")
+            .FieldErrorMessage("validTo", "Valid to must not be before valid from");
+    }
+
+    [Theory]
+    [ChannelData(ChannelType.API)]
     [Trait("tag", "UC-004.10")]
     public async Task CannotPublishCouponWithEmptyUsageLimit(Channel channel)
     {
