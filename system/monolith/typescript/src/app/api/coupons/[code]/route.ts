@@ -3,6 +3,8 @@ import Decimal from 'decimal.js';
 import { findCouponByCode } from '@/lib/db';
 import { notFoundResponse, internalErrorResponse } from '@/lib/errors';
 import { jsonResponseWithDecimals } from '@/lib/decimal-format';
+import { couponStatus } from '@/lib/coupon-status';
+import { clockNowOrOwn } from '@/lib/coupon-clock';
 
 function formatTimestamp(date: Date): string {
   return date.toISOString().replace('.000Z', 'Z');
@@ -27,6 +29,15 @@ export async function GET(
       validTo: coupon.valid_to ? formatTimestamp(coupon.valid_to) : null,
       usageLimit: coupon.usage_limit,
       usedCount: coupon.used_count,
+      status: couponStatus(
+        {
+          validFrom: coupon.valid_from,
+          validTo: coupon.valid_to,
+          usageLimit: coupon.usage_limit,
+          usedCount: coupon.used_count,
+        },
+        await clockNowOrOwn()
+      ),
     });
   } catch (error) {
     return internalErrorResponse(error);
