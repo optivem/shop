@@ -6,7 +6,7 @@ namespace MyCompany.MyShop.Backend.Api.OpenApi;
 /// <summary>
 /// Code-first OpenAPI, the .NET twin of the Java backends' springdoc setup (OpenApiConfig): the document is generated
 /// at runtime from the controllers and served at the same URL as springdoc's, <c>/v3/api-docs</c>, with Swagger UI at
-/// <c>/swagger-ui</c>. Like the Java side, the document is not public: reading it needs an authenticated caller.
+/// <c>/swagger-ui</c> in Development. Like the Java side, the document is not public: reading it needs an authenticated caller.
 /// </summary>
 public static class OpenApiSetup
 {
@@ -40,11 +40,15 @@ public static class OpenApiSetup
             return app;
         }
         app.MapSwagger(DocumentRoute).RequireAuthorization();
-        app.UseSwaggerUI(options =>
+        // Swagger UI is a developer tool: served in Development only, so every other stack keeps the strict CSP.
+        if (app.Environment.IsDevelopment())
         {
-            options.SwaggerEndpoint($"/{DocumentName}/api-docs", "MyShop API");
-            options.RoutePrefix = "swagger-ui";
-        });
+            app.UseSwaggerUI(options =>
+            {
+                options.SwaggerEndpoint($"/{DocumentName}/api-docs", "MyShop API");
+                options.RoutePrefix = "swagger-ui";
+            });
+        }
         return app;
     }
 }

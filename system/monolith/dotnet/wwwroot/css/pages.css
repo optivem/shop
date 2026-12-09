@@ -1675,3 +1675,8 @@ a.cart-line-title:hover {
 .confirmed-order-thumb .product-image {
     border-radius: var(--market-radius-sm);
 }
+
+/* Hidden until the page script shows it (the CSP allows no style attributes). */
+.is-hidden {
+    display: none;
+}

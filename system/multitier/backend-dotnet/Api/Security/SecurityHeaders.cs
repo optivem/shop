@@ -2,7 +2,8 @@ namespace MyCompany.MyShop.Backend.Api.Security;
 
 /// <summary>
 /// Security headers on every response (B-PRG 4.3), the twin of the Java backends' Spring Security header config.
-/// The API answers JSON; the only HTML it serves is Swagger UI, which needs inline script/style and data: images.
+/// The API answers JSON; the only HTML it serves is Swagger UI (Development only), which loads its scripts and styles
+/// from this app and needs data: images.
 /// HSTS goes on every response because TLS ends at the Cloud Run front and the app itself only sees http.
 /// </summary>
 public static class SecurityHeaders
@@ -10,8 +11,8 @@ public static class SecurityHeaders
     public const string PermissionsPolicy =
         "accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()";
 
-    public const string ContentSecurityPolicy = "default-src 'self'; script-src 'self' 'unsafe-inline'; "
-        + "style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; "
+    public const string ContentSecurityPolicy = "default-src 'self'; script-src 'self'; "
+        + "style-src 'self'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; "
         + "object-src 'none'; base-uri 'self'; frame-ancestors 'none'";
 
     /// <summary>

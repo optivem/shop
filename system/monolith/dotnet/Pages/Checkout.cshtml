@@ -21,7 +21,7 @@
 
 <partial name="_CheckoutProgress" model="@("Checkout")" />
 <h1 class="h2 mb-4">Checkout</h1>
-<form class="row g-4 align-items-start" method="post" action="/checkout" asp-antiforgery="true" novalidate id="checkoutForm">
+<form class="row g-4 align-items-start" method="post" action="/checkout" asp-antiforgery="true" novalidate id="checkoutForm" data-tax-rates="@JsonSerializer.Serialize(taxRates)">
     <div class="col-lg-7 d-flex flex-column gap-4">
         <section class="market-panel checkout-section" aria-label="Shipping Address">
             <h2 class="checkout-step-title"><span class="checkout-step-number" aria-hidden="true">1</span>Shipping address</h2>
@@ -134,35 +134,5 @@
 </form>
 
 @section Scripts {
-<script>
-    (function () {
-        var taxRates = @Html.Raw(JsonSerializer.Serialize(taxRates));
-        var form = document.getElementById('checkoutForm');
-        var addressForm = document.getElementById('addressForm');
-        var saved = document.getElementById('address-saved');
-        var country = document.getElementById('shipping-country');
-
-        // The review's estimated tax follows the chosen shipping address's country (UC-009 BR-2).
-        function refresh() {
-            var useSaved = saved && saved.checked;
-            addressForm.classList.toggle('d-none', !!useSaved);
-            form.querySelectorAll('.checkout-choice').forEach(function (choice) {
-                choice.classList.toggle('is-selected', choice.querySelector('input').checked);
-            });
-            var code = (useSaved ? saved.getAttribute('data-country') : country.value || '').trim();
-            document.getElementById('taxCountry').textContent = code || '-';
-            document.getElementById('taxRate').textContent = taxRates[code] || '-';
-        }
-
-        form.querySelectorAll('input[name="addressChoice"]').forEach(function (radio) {
-            radio.addEventListener('change', refresh);
-        });
-        country.addEventListener('change', refresh);
-        form.addEventListener('submit', function () {
-            var button = document.getElementById('placeCheckoutOrder');
-            button.disabled = true;
-            button.textContent = 'Placing order...';
-        });
-    })();
-</script>
+<script src="~/js/pages/checkout.js" asp-append-version="true"></script>
 }
