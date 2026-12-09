@@ -123,7 +123,7 @@ public class OrderService {
         // The key row goes in first: a concurrent first use of the same key then fails on its unique
         // index before it touches the coupon, and its transaction rolls back with nothing changed.
         if (claim != null) {
-            idempotencyKeyStore.record(claim, PLACE_ORDER_STATUS, response);
+            idempotencyKeyStore.saveResponse(claim, PLACE_ORDER_STATUS, response);
         }
 
         // Increment next: a rejected increment leaves no order behind.

@@ -128,7 +128,7 @@ public class IdempotencyKeyStore {
      * caller's transaction back.
      */
     @Transactional(propagation = Propagation.MANDATORY)
-    public void record(Claim claim, int status, Object body) {
+    public void saveResponse(Claim claim, int status, Object body) {
         var now = clock.instant();
         repository.deleteExpired(claim.owner(), claim.key(), now.minus(TTL));
         repository.saveAndFlush(new IdempotencyKey(claim.owner(), claim.key(), claim.requestHash(), status, writeBody(body), now));

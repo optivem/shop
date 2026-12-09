@@ -344,7 +344,7 @@ class OrderServiceTest {
 
         var response = orderService.placeOrder(buildRequest("BOOK-123", 2, "US"), CUSTOMER, claim);
 
-        verify(idempotencyKeyStore).record(claim, 201, response);
+        verify(idempotencyKeyStore).saveResponse(claim, 201, response);
     }
 
     @Test
@@ -357,7 +357,7 @@ class OrderServiceTest {
 
         orderService.placeOrder(buildRequest("BOOK-123", 2, "US"), CUSTOMER);
 
-        verify(idempotencyKeyStore, never()).record(any(), org.mockito.ArgumentMatchers.anyInt(), any());
+        verify(idempotencyKeyStore, never()).saveResponse(any(), org.mockito.ArgumentMatchers.anyInt(), any());
     }
 
     @Test

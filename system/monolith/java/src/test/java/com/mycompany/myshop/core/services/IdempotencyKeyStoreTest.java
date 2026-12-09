@@ -139,7 +139,7 @@ class IdempotencyKeyStoreTest {
         var response = new PlaceOrderResponse();
         response.setOrderNumber("ORD-1");
 
-        store.record(claim, 201, response);
+        store.saveResponse(claim, 201, response);
 
         verify(repository).deleteExpired("customer-sub", "key-1", NOW.minus(Duration.ofHours(24)));
         var saved = ArgumentCaptor.forClass(IdempotencyKey.class);
