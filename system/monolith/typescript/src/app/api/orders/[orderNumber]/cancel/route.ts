@@ -46,6 +46,10 @@ export async function POST(
       return generalValidationErrorResponse('Order has already been cancelled');
     }
 
+    if (order.status !== 'PLACED') {
+      return generalValidationErrorResponse('Order cannot be cancelled in its current status');
+    }
+
     if (!(await updateOrderStatus(order, 'CANCELLED'))) {
       return conflictResponse();
     }

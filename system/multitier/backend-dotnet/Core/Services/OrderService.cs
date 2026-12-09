@@ -367,6 +367,11 @@ public class OrderService
             throw new ValidationException("Order has already been cancelled");
         }
 
+        if (order.Status != OrderStatus.PLACED)
+        {
+            throw new ValidationException("Order cannot be cancelled in its current status");
+        }
+
         order.Status = OrderStatus.CANCELLED;
         await _dbContext.SaveChangesAsync();
     }

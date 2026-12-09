@@ -137,6 +137,20 @@ class OrderServiceTest {
     }
 
     @Test
+    void cancelOrderRefusesDeliveredOrder() {
+        when(clockGateway.getCurrentTime()).thenReturn(NORMAL_TIME);
+        var order = placedOrder("ORD-001", "customer-sub");
+        order.setStatus(OrderStatus.DELIVERED);
+        when(orderRepository.findByOrderNumber("ORD-001")).thenReturn(Optional.of(order));
+
+        var thrown = catchThrowable(() -> orderService.cancelOrder("ORD-001", CUSTOMER));
+
+        assertThat(thrown).isInstanceOf(ValidationException.class)
+                .hasMessageContaining("cannot be cancelled in its current status");
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.DELIVERED);
+    }
+
+    @Test
     void cancelOrderAllowsOwnerToCancelOwnOrder() {
         when(clockGateway.getCurrentTime()).thenReturn(NORMAL_TIME);
         var order = placedOrder("ORD-001", "customer-sub");

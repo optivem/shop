@@ -185,6 +185,19 @@ class OrderServiceTest {
     }
 
     @Test
+    void cancelOrderThrowsWhenOrderIsDelivered() {
+        givenNormalTime();
+        var order = placedOrder("ORD-001");
+        order.setStatus(OrderStatus.DELIVERED);
+        when(orderRepository.findByOrderNumber("ORD-001")).thenReturn(Optional.of(order));
+
+        var thrown = catchThrowable(() -> orderService.cancelOrder("ORD-001", CUSTOMER));
+
+        assertThat(thrown).isInstanceOf(ValidationException.class)
+                .hasMessageContaining("cannot be cancelled in its current status");
+    }
+
+    @Test
     void placeOrderRecordsCallerAsOwner() {
         givenNormalTime();
         givenProductExists("BOOK-123", new BigDecimal("10.00"));

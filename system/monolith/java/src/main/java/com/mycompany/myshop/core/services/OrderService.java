@@ -205,6 +205,10 @@ public class OrderService {
             throw new ValidationException("Order has already been cancelled");
         }
 
+        if (order.getStatus() != OrderStatus.PLACED) {
+            throw new ValidationException("Order cannot be cancelled in its current status");
+        }
+
         order.setStatus(OrderStatus.CANCELLED);
         orderRepository.save(order);
     }

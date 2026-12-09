@@ -326,6 +326,17 @@ describe('OrderService', () => {
         'already been cancelled',
       );
     });
+
+    it('throws when order is delivered', async () => {
+      givenNormalTime();
+      const order = placedOrder('ORD-001');
+      order.status = OrderStatus.DELIVERED;
+      orderRepository.findOne.mockResolvedValue(order);
+
+      await expect(service.cancelOrder('ORD-001', CUSTOMER)).rejects.toThrow(
+        'cannot be cancelled in its current status',
+      );
+    });
   });
 
   describe('ownership', () => {

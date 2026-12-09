@@ -313,6 +313,12 @@ export class OrderService {
       throw new ValidationException('Order has already been cancelled');
     }
 
+    if (order.status !== OrderStatus.PLACED) {
+      throw new ValidationException(
+        'Order cannot be cancelled in its current status',
+      );
+    }
+
     await this.updateStatus(order, OrderStatus.CANCELLED);
   }
 

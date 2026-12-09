@@ -171,6 +171,18 @@ public class OrderServiceTest : IDisposable
     }
 
     [Fact]
+    public async Task CancelOrder_ThrowsWhenOrderIsDelivered()
+    {
+        GivenNormalTime();
+        await SeedOrder("ORD-001", OrderStatus.DELIVERED, "sub-alice", "alice");
+
+        var ex = await Assert.ThrowsAsync<ValidationException>(
+            () => _service.CancelOrderAsync("ORD-001", Alice));
+
+        Assert.Contains("cannot be cancelled in its current status", ex.Message);
+    }
+
+    [Fact]
     public async Task PlaceOrder_RecordsOwnerFromCaller()
     {
         GivenNormalTime();
