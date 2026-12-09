@@ -35,6 +35,12 @@
 }
 
 .wake-up {
+    /* A <dialog open>: drop the browser's dialog positioning, sizing and colours. */
+    position: static;
+    width: auto;
+    height: auto;
+    max-height: none;
+    color: inherit;
     max-width: 720px;
     margin: 0 auto;
     padding: clamp(20px, 4vw, 40px);

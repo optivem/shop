@@ -163,6 +163,11 @@ export function LanguageSwitcher() {
           aria-label={t('header.language')}
           aria-activedescendant={`language-option-${activeCode}`}
           onKeyDown={onListKeyDown}
+          // A click picks the option under it; the listbox owns both the click and the keyboard (Enter, arrows).
+          onClick={(e) => {
+            const option = (e.target as HTMLElement).closest<HTMLElement>('[data-language]');
+            if (option?.dataset.language) choose(option.dataset.language);
+          }}
         >
           {LANGUAGES.map((language, index) => (
             <li
@@ -170,10 +175,10 @@ export function LanguageSwitcher() {
               id={`language-option-${language.code}`}
               role="option"
               lang={language.code}
+              data-language={language.code}
               aria-selected={language.code === current.code}
               className={`store-language-option${index === active ? ' is-active' : ''}`}
               onMouseEnter={() => setActive(index)}
-              onClick={() => choose(language.code)}
             >
               <Flag code={language.code} />
               <span>{language.label}</span>

@@ -140,14 +140,14 @@ export function DemoWakeUp() {
 
   return (
     <div className="wake-up-overlay">
-      <section className="wake-up" role="dialog" aria-modal="true" aria-label={t('wakeUp.aria')}>
+      <dialog open className="wake-up" aria-modal="true" aria-label={t('wakeUp.aria')}>
         <div className="wake-up-head">
           <div className="spinner-border text-primary wake-up-spinner" aria-hidden="true" />
           <div>
             <h2 className="wake-up-title">{t('wakeUp.title')}</h2>
-            <p className="wake-up-sub" role="status">
+            <output className="wake-up-sub d-block">
               {t('wakeUp.waiting', { seconds: Math.floor(elapsedMs / 1000) })}
-            </p>
+            </output>
           </div>
         </div>
 
@@ -156,35 +156,34 @@ export function DemoWakeUp() {
           <span>{t('wakeUp.note')}</span>
         </p>
 
-        <div
+        <fieldset
           className={`wake-up-arch${authState ? '' : ' wake-up-arch-no-auth'}`}
-          role="group"
           aria-label={t('wakeUp.diagramAria')}
         >
           <DiagramNode icon={Laptop} name={t('wakeUp.serviceBrowser')} area="browser" />
           <DiagramLink state={linkOf(true, backendReached)} area="to-backend" />
           <DiagramNode icon={Server} name={t('wakeUp.serviceBackend')} state={stateOf(backendReached, elapsedMs)} area="backend" />
           <DiagramLink state={linkOf(backendReached, externalsReady)} area="to-ext" />
-          <div className="wake-up-ext" style={{ gridArea: 'ext' }} role="group" aria-label={t('wakeUp.externalLabel')}>
+          <fieldset className="wake-up-ext" style={{ gridArea: 'ext' }} aria-label={t('wakeUp.externalLabel')}>
             <span className="wake-up-ext-label" aria-hidden="true">
               {t('wakeUp.externalLabel')}
             </span>
             <DiagramNode icon={Cloud} name={t('wakeUp.serviceErp')} state={stateOf(erp.up, elapsedMs)} compact />
             <DiagramNode icon={Cloud} name={t('wakeUp.serviceTax')} state={stateOf(tax.up, elapsedMs)} compact />
             <DiagramNode icon={Cloud} name={t('wakeUp.serviceClock')} state={stateOf(clock.up, elapsedMs)} compact />
-          </div>
+          </fieldset>
           {authState && <DiagramLink state={linkOf(true, authState === 'ready')} area="to-auth" vertical />}
           {authState && <DiagramNode icon={KeyRound} name={t('wakeUp.serviceAuth')} state={authState} area="auth" />}
           <DiagramLink state={linkOf(backendReached, backend.up)} area="to-db" vertical />
           <DiagramNode icon={Database} name={t('wakeUp.serviceDatabase')} state={stateOf(backend.up, elapsedMs)} area="db" />
-        </div>
+        </fieldset>
 
         <div className="wake-up-track" aria-hidden="true">
           <div className="wake-up-bar" />
         </div>
         <p className="wake-up-hint">{t('wakeUp.hint')}</p>
         <p className="wake-up-credit">{t('wakeUp.credit')}</p>
-      </section>
+      </dialog>
     </div>
   );
 }
