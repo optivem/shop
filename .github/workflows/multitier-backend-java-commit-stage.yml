@@ -1,5 +1,10 @@
 name: multitier-backend-java-commit-stage
 
+# Trigger paths: the component, the gh-optivem config it reads (GH_OPTIVEM_CONFIG), the pact in
+# contracts/ its provider-verification suite reads, and the shared local actions it uses.
+# system-test/java/** is deliberately NOT a trigger: the test kit's own unit and architecture
+# suites run in the monolith-java commit stage only, and this stage neither builds nor tests the
+# kit, so a kit change would only repeat that work here.
 on:
   push:
     branches: [ "main" ]
@@ -7,6 +12,8 @@ on:
         - 'system/multitier/backend-java/**'
         - '!system/multitier/backend-java/VERSION'
         - '.github/workflows/multitier-backend-java-commit-stage.yml'
+        - 'gh-optivem-multitier-java.yaml'
+        - 'contracts/**'
         - '.github/actions/compile/**'
         - '.github/actions/lint/**'
         - '.github/actions/unit/**'
@@ -18,6 +25,8 @@ on:
         - 'system/multitier/backend-java/**'
         - '!system/multitier/backend-java/VERSION'
         - '.github/workflows/multitier-backend-java-commit-stage.yml'
+        - 'gh-optivem-multitier-java.yaml'
+        - 'contracts/**'
         - '.github/actions/compile/**'
         - '.github/actions/lint/**'
         - '.github/actions/unit/**'

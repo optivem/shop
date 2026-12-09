@@ -1,0 +1,17 @@
+# The React frontend, declared as what it is for its commit stage: a component, not a
+# system. Its commit stage runs compile, unit, narrow-integration and component suites from
+# system/multitier/frontend-react/component-tests.yaml; it needs no system tier, so it does
+# not borrow gh-optivem-multitier-java.yaml (a change to Java's settings must not silently
+# change the React stage).
+schema-version: 1
+kind: component
+
+project:
+  provider: github
+  url: https://github.com/orgs/optivem/projects/20
+
+component:
+  name: frontend-react
+  path: system/multitier/frontend-react
+  repo: optivem/shop
+  lang: typescript

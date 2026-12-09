@@ -24,11 +24,13 @@ on:
     paths:
         - 'system/multitier/backend-clean-java/**'
         - '.github/workflows/multitier-backend-clean-java-commit-stage.yml'
+        - 'contracts/**'
   pull_request:
     branches: [ "main" ]
     paths:
         - 'system/multitier/backend-clean-java/**'
         - '.github/workflows/multitier-backend-clean-java-commit-stage.yml'
+        - 'contracts/**'
   workflow_dispatch:
     inputs:
       commit-sha:

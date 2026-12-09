@@ -7,6 +7,8 @@ on:
         - 'system/multitier/frontend-react/**'
         - '!system/multitier/frontend-react/VERSION'
         - '.github/workflows/multitier-frontend-react-commit-stage.yml'
+        - 'gh-optivem-multitier-frontend-react.yaml'
+        - 'contracts/**'
         - '.github/actions/compile/**'
         - '.github/actions/lint/**'
         - '.github/actions/unit/**'
@@ -18,6 +20,8 @@ on:
         - 'system/multitier/frontend-react/**'
         - '!system/multitier/frontend-react/VERSION'
         - '.github/workflows/multitier-frontend-react-commit-stage.yml'
+        - 'gh-optivem-multitier-frontend-react.yaml'
+        - 'contracts/**'
         - '.github/actions/compile/**'
         - '.github/actions/lint/**'
         - '.github/actions/unit/**'
@@ -69,7 +73,7 @@ jobs:
       packages: write
     env:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-      GH_OPTIVEM_CONFIG: gh-optivem-multitier-java.yaml
+      GH_OPTIVEM_CONFIG: gh-optivem-multitier-frontend-react.yaml
     outputs:
       image-digest-url: ${{ steps.digest-url.outputs.digest-url }}
     steps:

@@ -1,5 +1,8 @@
 name: monolith-typescript-commit-stage
 
+# Trigger paths: the component, the test kit (system-test/typescript/**, whose unit and architecture
+# suites this stage runs), the gh-optivem config it reads (GH_OPTIVEM_CONFIG), and the shared
+# local actions it uses.
 on:
   push:
     branches: [ "main" ]
@@ -8,6 +11,7 @@ on:
         - 'system-test/typescript/**'
         - '!system/monolith/typescript/VERSION'
         - '.github/workflows/monolith-typescript-commit-stage.yml'
+        - 'gh-optivem-monolith-typescript.yaml'
         - '.github/actions/compile/**'
         - '.github/actions/lint/**'
         - '.github/actions/unit/**'
@@ -20,6 +24,7 @@ on:
         - 'system-test/typescript/**'
         - '!system/monolith/typescript/VERSION'
         - '.github/workflows/monolith-typescript-commit-stage.yml'
+        - 'gh-optivem-monolith-typescript.yaml'
         - '.github/actions/compile/**'
         - '.github/actions/lint/**'
         - '.github/actions/unit/**'

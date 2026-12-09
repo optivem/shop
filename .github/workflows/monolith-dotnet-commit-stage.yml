@@ -1,5 +1,8 @@
 name: monolith-dotnet-commit-stage
 
+# Trigger paths: the component, the test kit (system-test/dotnet/**, whose unit and architecture
+# suites this stage runs), the gh-optivem config it reads (GH_OPTIVEM_CONFIG), and the shared
+# local actions it uses.
 on:
   push:
     branches: [ "main" ]
@@ -8,6 +11,7 @@ on:
         - 'system-test/dotnet/**'
         - '!system/monolith/dotnet/VERSION'
         - '.github/workflows/monolith-dotnet-commit-stage.yml'
+        - 'gh-optivem-monolith-dotnet.yaml'
         - '.github/actions/compile/**'
         - '.github/actions/lint/**'
         - '.github/actions/unit/**'
@@ -20,6 +24,7 @@ on:
         - 'system-test/dotnet/**'
         - '!system/monolith/dotnet/VERSION'
         - '.github/workflows/monolith-dotnet-commit-stage.yml'
+        - 'gh-optivem-monolith-dotnet.yaml'
         - '.github/actions/compile/**'
         - '.github/actions/lint/**'
         - '.github/actions/unit/**'

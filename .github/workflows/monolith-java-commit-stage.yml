@@ -1,5 +1,8 @@
 name: monolith-java-commit-stage
 
+# Trigger paths: the component, the test kit (system-test/java/**, whose unit and architecture
+# suites this stage runs), the gh-optivem config it reads (GH_OPTIVEM_CONFIG), and the shared
+# local actions it uses.
 on:
   push:
     branches: [ "main" ]
@@ -8,6 +11,7 @@ on:
         - 'system-test/java/**'
         - '!system/monolith/java/VERSION'
         - '.github/workflows/monolith-java-commit-stage.yml'
+        - 'gh-optivem-monolith-java.yaml'
         - '.github/actions/compile/**'
         - '.github/actions/lint/**'
         - '.github/actions/unit/**'
@@ -20,6 +24,7 @@ on:
         - 'system-test/java/**'
         - '!system/monolith/java/VERSION'
         - '.github/workflows/monolith-java-commit-stage.yml'
+        - 'gh-optivem-monolith-java.yaml'
         - '.github/actions/compile/**'
         - '.github/actions/lint/**'
         - '.github/actions/unit/**'

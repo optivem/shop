@@ -5,11 +5,13 @@ on:
     paths:
       - '.github/workflows/**'
       - '.github/actionlint.yaml'
+      - '.github/check-commit-stage-triggers.sh'
   push:
     branches: [main]
     paths:
       - '.github/workflows/**'
       - '.github/actionlint.yaml'
+      - '.github/check-commit-stage-triggers.sh'
 
 permissions:
   contents: read
@@ -39,3 +41,6 @@ jobs:
 
       - name: Lint workflow files
         run: ./actionlint -color
+
+      - name: Check commit-stage trigger paths
+        run: bash .github/check-commit-stage-triggers.sh
