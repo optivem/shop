@@ -53,4 +53,30 @@ describe('AdminCoupons', () => {
     expect(await screen.findByText('Coupon code SAVE10 already exists')).toBeInTheDocument();
     expect(codeField).toHaveValue('SAVE10');
   });
+
+  it("shows the backend's status as given, not one worked out from the browser's time", async () => {
+    // Valid until 2000: the browser's clock would say Expired, the backend's Clock says Active.
+    browseCoupons.mockResolvedValue({
+      success: true,
+      data: {
+        coupons: [
+          {
+            code: 'CLOCKPAST',
+            discountRate: '0.1000',
+            validFrom: '2000-01-01T00:00:00Z',
+            validTo: '2000-12-31T23:59:59Z',
+            usageLimit: null,
+            usedCount: 0,
+            status: 'Active',
+          },
+        ],
+      },
+    });
+
+    renderWithProviders(<AdminCoupons />);
+
+    expect(await screen.findByText('CLOCKPAST')).toBeInTheDocument();
+    expect(screen.getByText('Active')).toBeInTheDocument();
+    expect(screen.queryByText('Expired')).not.toBeInTheDocument();
+  });
 });

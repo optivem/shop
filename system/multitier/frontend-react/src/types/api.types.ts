@@ -131,6 +131,8 @@ export interface BrowseCouponsItemResponse {
   validTo?: string | null;
   usageLimit: number | null;
   usedCount: number;
+  /** Active, Not Yet Valid, Expired or Limit Reached, worked out by the backend against its Clock. */
+  status: string;
 }
 
 export interface BrowseCouponsResponse {

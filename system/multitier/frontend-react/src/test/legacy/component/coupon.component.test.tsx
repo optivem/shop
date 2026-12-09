@@ -32,6 +32,7 @@ describe('AdminCoupons', () => {
             discountRate: regex(String.raw`^-?\d+\.\d{4}$`, '0.2000'),
             usageLimit: integer(100),
             usedCount: integer(0),
+            status: like('Active'),
           }),
         },
       },

@@ -20,6 +20,7 @@ export function browseCouponsInteraction(): V3Interaction {
           discountRate: regex(RATE, '0.2000'),
           usageLimit: integer(100),
           usedCount: integer(0),
+          status: like('Active'),
         }),
       },
     },

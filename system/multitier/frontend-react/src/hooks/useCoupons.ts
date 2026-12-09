@@ -70,20 +70,6 @@ export function useCoupons() {
     return result;
   };
 
-  const getCouponStatus = (coupon: BrowseCouponsItemResponse): string => {
-    const now = new Date().toISOString();
-    const { validFrom, validTo } = coupon;
-
-    if (validFrom && now < validFrom) {
-      return 'Not Yet Valid';
-    } else if (validTo && now > validTo) {
-      return 'Expired';
-    } else if (coupon.usageLimit !== null && coupon.usedCount >= coupon.usageLimit) {
-      return 'Limit Reached';
-    }
-    return 'Active';
-  };
-
   return {
     coupons,
     isLoading,
@@ -91,7 +77,6 @@ export function useCoupons() {
     isCreating,
     submitCoupon,
     generateCouponCode,
-    getCouponStatus,
     refresh
   };
 }

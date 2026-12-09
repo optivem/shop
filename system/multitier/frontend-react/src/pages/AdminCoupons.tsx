@@ -13,7 +13,6 @@ export function AdminCoupons() {
     isCreating,
     submitCoupon,
     generateCouponCode,
-    getCouponStatus,
     refresh
   } = useCoupons();
 
@@ -46,7 +45,6 @@ export function AdminCoupons() {
         coupons={coupons}
         isLoading={isLoading}
         error={error}
-        getCouponStatus={getCouponStatus}
         onRefresh={refresh}
       />
     </Layout>

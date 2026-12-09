@@ -15,7 +15,7 @@ import { UNLIMITED_USAGE_LIMIT, type BrowseCouponsItemResponse } from '../../typ
 
 const columnHelper = createColumnHelper<BrowseCouponsItemResponse>();
 
-/** Colour of the status badge; `getCouponStatus` keeps returning the English status, shown through `statusLabel`. */
+/** Colour of the status badge; the backend's `status` is the English status, shown through `statusLabel`. */
 function statusClass(status: string): string {
   switch (status) {
     case 'Active':
@@ -31,11 +31,10 @@ interface CouponTableProps {
   coupons: BrowseCouponsItemResponse[];
   isLoading: boolean;
   error: string | null;
-  getCouponStatus: (coupon: BrowseCouponsItemResponse) => string;
   onRefresh: () => void;
 }
 
-export function CouponTable({ coupons, isLoading, error, getCouponStatus, onRefresh }: Readonly<CouponTableProps>) {
+export function CouponTable({ coupons, isLoading, error, onRefresh }: Readonly<CouponTableProps>) {
   const { t } = useTranslation('account');
   const [sorting, setSorting] = useState<SortingState>([]);
 
@@ -95,13 +94,13 @@ export function CouponTable({ coupons, isLoading, error, getCouponStatus, onRefr
         id: 'status',
         header: t('couponTable.columns.status'),
         cell: (info) => {
-          const status = getCouponStatus(info.row.original);
+          const { status } = info.row.original;
           return <span className={`badge coupon-status ${statusClass(status)}`}>{statusLabel(status)}</span>;
         },
       }),
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps -- statusLabel only depends on t
-    [getCouponStatus, t]
+    [t]
   );
 
   // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Table's useReactTable is inherently incompatible with React Compiler memoization; no compiler is used here and there is no compatible API to switch to

@@ -135,6 +135,7 @@ export const isBrowseCouponsResponse = hasShape<BrowseCouponsResponse>({
       validTo: isOptionalString,
       usageLimit: isNumberOrNull,
       usedCount: isNumber,
+      status: isString,
     })
   ),
 });
