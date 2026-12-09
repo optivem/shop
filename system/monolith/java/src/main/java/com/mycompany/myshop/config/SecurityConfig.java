@@ -109,7 +109,7 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http, ProblemDetailSecurityHandlers handlers,
-            ClientRegistrationRepository clientRegistrations) throws Exception {
+            ClientRegistrationRepository clientRegistrations) {
         RequestMatcher apiRequests = PathPatternRequestMatcher.withDefaults().matcher("/api/**");
         RequestMatcher bearerRequests = request -> {
             var header = request.getHeader(HttpHeaders.AUTHORIZATION);

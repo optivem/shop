@@ -58,8 +58,7 @@ public class SecurityConfig {
         + "object-src 'none'; base-uri 'self'; frame-ancestors 'none'";
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http, ProblemDetailSecurityHandlers handlers)
-            throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, ProblemDetailSecurityHandlers handlers) {
         http
             .cors(Customizer.withDefaults())
             .csrf(AbstractHttpConfigurer::disable)
