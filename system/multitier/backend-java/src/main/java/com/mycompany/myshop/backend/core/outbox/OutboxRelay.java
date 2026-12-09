@@ -62,12 +62,11 @@ public class OutboxRelay {
 
     /** Relays one batch of due events. Returns how many were claimed (delivered or failed). */
     public int relayBatch() {
-        var claimed = transactions.execute(status -> {
+        return transactions.execute(status -> {
             var batch = store.claimBatch(settings.batchSize(), settings.maxAttempts(), clock.instant());
             batch.forEach(this::relay);
             return batch.size();
         });
-        return claimed == null ? 0 : claimed;
     }
 
     private void relay(OutboxEvent event) {
