@@ -33,7 +33,7 @@ public class ValidationProblemFilterTest
         var messages = MessagesFor("quantity",
             "The JSON value could not be converted to System.Int32. Path: $.quantity | LineNumber: 0 | BytePositionInLine: 5.");
 
-        Assert.Equal(new[] { "Quantity must be an integer" }, messages);
+        Assert.Equal("Quantity must be an integer", Assert.Single(messages));
     }
 
     [Fact]
@@ -42,6 +42,6 @@ public class ValidationProblemFilterTest
         var messages = MessagesFor("time",
             "The JSON value could not be converted to System.DateTime. Path: $.time | LineNumber: 0 | BytePositionInLine: 5.");
 
-        Assert.Equal(new[] { "Time must be a valid date-time" }, messages);
+        Assert.Equal("Time must be a valid date-time", Assert.Single(messages));
     }
 }

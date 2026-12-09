@@ -135,7 +135,7 @@ public class CouponService
         }
         catch (Exception ex)
         {
-            _logger?.LogWarning("Coupon status: the Clock is unreachable, using the server's time: {Reason}", ex.Message);
+            _logger?.LogWarning(ex, "Coupon status: the Clock is unreachable, using the server's time: {Reason}", ex.Message);
             return DateTime.UtcNow;
         }
     }
