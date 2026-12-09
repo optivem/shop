@@ -1,0 +1,39 @@
+# Optivem: file a P0 Bug when one of the repo's pipeline workflows fails on the default branch, comment on a repeat
+# failure, and close the Bug on the first green run that includes a commit referencing it
+# (optivem/actions file-pipeline-bug). /optivem:implement then picks the Bug up like any ticket, with no pipeline scan.
+# Install: /optivem:setup writes it as .github/workflows/pipeline-bug.yml with the repo's pipeline workflow names
+# under workflow_run.workflows, and rewrites it when they change (preflight warns when a watched name no longer exists).
+#
+# A repo with a board adds the Bug to it in the intake status; that needs the secret OPTIVEM_PROJECT_TOKEN (or PROJECT_TOKEN)
+# (classic PAT: repo + project), since the default GITHUB_TOKEN can't see projects. In label mode no secret is needed:
+# an issue with no status label counts as backlog.
+name: pipeline-bug
+
+on:
+  workflow_run:
+    workflows: ["bump-patch-version","bump-patch-version-meta","bump-patch-version-multirepo","check-line-endings","cleanup","codeql","compose-drift","dast","drift","lighthouse","lint-workflows","load-test","meta-bump-all","meta-prerelease-dry-run","meta-prerelease-stage","meta-release-stage","monolith-dotnet-acceptance-stage","monolith-dotnet-acceptance-stage-docker-compose","monolith-dotnet-acceptance-stage-docker-compose-legacy","monolith-dotnet-bump-patch-version","monolith-dotnet-commit-stage","monolith-dotnet-mutation-nightly","monolith-dotnet-prod-stage","monolith-dotnet-qa-signoff","monolith-dotnet-qa-stage","monolith-java-acceptance-stage","monolith-java-acceptance-stage-docker-compose","monolith-java-acceptance-stage-docker-compose-legacy","monolith-java-bump-patch-version","monolith-java-commit-stage","monolith-java-prod-stage","monolith-java-qa-signoff","monolith-java-qa-stage","monolith-typescript-acceptance-stage","monolith-typescript-acceptance-stage-docker-compose","monolith-typescript-acceptance-stage-docker-compose-legacy","monolith-typescript-bump-patch-version","monolith-typescript-commit-stage","monolith-typescript-mutation-nightly","monolith-typescript-prod-stage","monolith-typescript-qa-signoff","monolith-typescript-qa-stage","move-tickets-to-qa","multitier-backend-clean-java-commit-stage","multitier-backend-dotnet-bump-patch-version","multitier-backend-dotnet-commit-stage","multitier-backend-dotnet-mutation-nightly","multitier-backend-java-bump-patch-version","multitier-backend-java-commit-stage","multitier-backend-java-mutation-nightly","multitier-backend-typescript-bump-patch-version","multitier-backend-typescript-commit-stage","multitier-backend-typescript-mutation-nightly","multitier-dotnet-acceptance-stage","multitier-dotnet-acceptance-stage-docker-compose","multitier-dotnet-acceptance-stage-docker-compose-legacy","multitier-dotnet-bump-patch-version","multitier-dotnet-prod-stage","multitier-dotnet-qa-signoff","multitier-dotnet-qa-stage","multitier-frontend-react-bump-patch-version","multitier-frontend-react-commit-stage","multitier-java-acceptance-stage","multitier-java-acceptance-stage-docker-compose","multitier-java-acceptance-stage-docker-compose-legacy","multitier-java-bump-patch-version","multitier-java-prod-stage","multitier-java-qa-signoff","multitier-java-qa-stage","multitier-typescript-acceptance-stage","multitier-typescript-acceptance-stage-docker-compose","multitier-typescript-acceptance-stage-docker-compose-legacy","multitier-typescript-bump-patch-version","multitier-typescript-prod-stage","multitier-typescript-qa-signoff","multitier-typescript-qa-stage","prerelease-pipeline-monolith-dotnet","prerelease-pipeline-monolith-java","prerelease-pipeline-monolith-typescript","prerelease-pipeline-multitier-dotnet","prerelease-pipeline-multitier-java","prerelease-pipeline-multitier-typescript","quick-deploy-multitier-typescript","release-sbom","supply-chain"] # the names of your pipeline workflows
+    types: [completed]
+
+permissions:
+  actions: read
+  contents: read
+  issues: write
+
+concurrency:
+  group: pipeline-bug-${{ github.event.workflow_run.name }}
+  cancel-in-progress: false
+
+jobs:
+  file:
+    if: >-
+      github.event.workflow_run.head_branch == github.event.repository.default_branch
+      && contains(fromJSON('["failure","timed_out","startup_failure","success"]'), github.event.workflow_run.conclusion)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: optivem/actions/file-pipeline-bug@v1
+        with:
+          labels: P0
+          project: optivem/20
+          project-status: "Backlog"
+          project-token: ${{ secrets.OPTIVEM_PROJECT_TOKEN || secrets.PROJECT_TOKEN }}
