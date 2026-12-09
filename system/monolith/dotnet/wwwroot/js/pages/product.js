@@ -6,7 +6,7 @@
         button.addEventListener('click', function () {
             var current = /^\d+$/.test(input.value.trim()) ? Number(input.value.trim()) : 1;
             if (current < 1 || current > 99) current = 1;
-            var next = Math.min(99, Math.max(1, current + Number(button.getAttribute('data-step'))));
+            var next = Math.min(99, Math.max(1, current + Number(button.dataset.step)));
             input.value = String(next);
         });
     });

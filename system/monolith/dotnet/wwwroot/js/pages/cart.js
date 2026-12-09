@@ -1,7 +1,7 @@
 // A typed quantity is committed when it changes (blur) or on Enter; the server keeps the old one if it is invalid.
 document.querySelectorAll('.cart-quantity').forEach(function (input) {
     input.addEventListener('change', function () {
-        var form = input.form;
+        const form = input.form;
         if (form.requestSubmit) { form.requestSubmit(); } else { form.submit(); }
     });
 });

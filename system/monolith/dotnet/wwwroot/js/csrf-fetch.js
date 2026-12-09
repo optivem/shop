@@ -5,7 +5,7 @@
         init = init || {};
         var method = (init.method || 'GET').toUpperCase();
         if (method !== 'GET' && method !== 'HEAD') {
-            var match = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/);
+            var match = /(?:^|; )XSRF-TOKEN=([^;]*)/.exec(document.cookie);
             if (match) {
                 init.headers = new Headers(init.headers || {});
                 init.headers.set('X-XSRF-TOKEN', decodeURIComponent(match[1]));

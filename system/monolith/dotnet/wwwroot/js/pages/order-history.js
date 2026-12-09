@@ -22,11 +22,12 @@ async function loadCustomers() {
         var response = await fetch('/api/admin/customers');
         if (!response.ok) return;
         customers = await response.json();
-    } catch (err) {
+    } catch {
+        // The customer filter is optional: when the list can't be loaded, the page keeps its current options.
         return;
     }
     var chosen = select.value;
-    if (chosen && customers.indexOf(chosen) < 0) customers.push(chosen);
+    if (chosen && !customers.includes(chosen)) customers.push(chosen);
     select.innerHTML = '<option value="">All customers</option>';
     customers.forEach(function (customer) {
         var option = document.createElement('option');
@@ -110,15 +111,14 @@ async function loadOrders() {
 
 document.getElementById('refreshBtn').addEventListener('click', loadOrders);
 document.getElementById('errorMessage').addEventListener('click', function (e) {
-    if (e.target.closest('.orders-retry')) loadOrders();
+    if (e.target.closest('.orders-retry')) void loadOrders();
 });
 document.getElementById('orderNumberFilter').addEventListener('keypress', function(e) {
-    if (e.key === 'Enter') loadOrders();
+    if (e.key === 'Enter') void loadOrders();
 });
 
 if (isAdmin) {
     document.getElementById('customerFilter').addEventListener('change', loadOrders);
-    loadCustomers();
 }
 
-loadOrders();
+await Promise.all(isAdmin ? [loadCustomers(), loadOrders()] : [loadOrders()]);

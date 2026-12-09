@@ -102,7 +102,7 @@ async function createCoupon(event) {
     if (validTo) body.validTo = new Date(validTo + 'Z').toISOString();
 
     var usageLimit = document.getElementById('usageLimit').value;
-    if (usageLimit) body.usageLimit = parseInt(usageLimit);
+    if (usageLimit) body.usageLimit = Number.parseInt(usageLimit, 10);
 
     try {
         var response = await fetch('/api/coupons', {
@@ -125,6 +125,6 @@ async function createCoupon(event) {
 }
 
 document.getElementById('createCouponForm').addEventListener('submit', createCoupon);
-document.querySelector('.coupon-refresh').addEventListener('click', function () { loadCoupons(); });
+document.querySelector('.coupon-refresh').addEventListener('click', function () { void loadCoupons(); });
 
-loadCoupons();
+await loadCoupons();

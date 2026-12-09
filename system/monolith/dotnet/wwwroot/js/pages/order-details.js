@@ -89,7 +89,7 @@ async function cancelOrder() {
 
         if (response.ok) {
             notifications.innerHTML = '<div class="notification success" role="alert" data-notification-id="' + nid + '">Order has been cancelled successfully</div>';
-            loadOrderDetails();
+            void loadOrderDetails();
         } else {
             var data = await response.json();
             var errorHtml = '<div class="notification error" role="alert" data-notification-id="' + nid + '">';
@@ -130,7 +130,7 @@ async function deliverOrder() {
 
         if (response.ok) {
             notifications.innerHTML = '<div class="notification success" role="alert" data-notification-id="' + nid + '">Order has been delivered successfully</div>';
-            loadOrderDetails();
+            void loadOrderDetails();
         } else {
             var data = await response.json();
             var errorHtml = '<div class="notification error" role="alert" data-notification-id="' + nid + '">';
@@ -152,7 +152,7 @@ async function deliverOrder() {
     }
 }
 
-document.getElementById('cancelOrderBtn').addEventListener('click', function () { cancelOrder(); });
-document.getElementById('deliverOrderBtn')?.addEventListener('click', function () { deliverOrder(); });
+document.getElementById('cancelOrderBtn').addEventListener('click', function () { void cancelOrder(); });
+document.getElementById('deliverOrderBtn')?.addEventListener('click', function () { void deliverOrder(); });
 
-loadOrderDetails();
+await loadOrderDetails();

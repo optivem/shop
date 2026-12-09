@@ -1,3 +1,31 @@
+function buildQuantity(quantityValue) {
+    const trimmed = quantityValue.trim();
+    if (trimmed === '') return quantityValue;
+    const num = Number(trimmed);
+    return Number.isNaN(num) ? quantityValue : num;
+}
+
+function buildBody({ sku, quantityValue, country, couponCode }) {
+    const body = {};
+    if (sku !== '') body.sku = sku;
+    if (quantityValue !== '') body.quantity = buildQuantity(quantityValue);
+    if (country !== '') body.country = country;
+    if (couponCode !== '') body.couponCode = couponCode;
+    return body;
+}
+
+function buildErrorHtml(data, nid) {
+    let errorHtml = '<div class="notification error" role="alert" data-notification-id="' + nid + '">';
+    errorHtml += '<div class="error-message">' + (data.detail || 'An error occurred') + '</div>';
+    if (data.errors && data.errors.length > 0) {
+        data.errors.forEach(function(err) {
+            const fieldPart = err.field ? err.field + ': ' : '';
+            errorHtml += '<div class="field-error">' + fieldPart + err.message + '</div>';
+        });
+    }
+    return errorHtml + '</div>';
+}
+
 document.getElementById('placeOrderForm').addEventListener('submit', async function(e) {
     e.preventDefault();
 
@@ -10,26 +38,14 @@ document.getElementById('placeOrderForm').addEventListener('submit', async funct
 
     if (!window._notificationCounter) window._notificationCounter = 0;
     window._notificationCounter++;
-    var nid = window._notificationCounter;
+    const nid = window._notificationCounter;
 
     submitBtn.disabled = true;
     submitBtn.textContent = 'Placing Order...';
     notifications.innerHTML = '';
 
     try {
-        const body = {};
-        if (sku !== '') body.sku = sku;
-        if (quantityValue !== '') {
-            const trimmed = quantityValue.trim();
-            if (trimmed === '') {
-                body.quantity = quantityValue;
-            } else {
-                const num = Number(trimmed);
-                body.quantity = isNaN(num) ? quantityValue : num;
-            }
-        }
-        if (country !== '') body.country = country;
-        if (couponCode !== '') body.couponCode = couponCode;
+        const body = buildBody({ sku, quantityValue, country, couponCode });
 
         const response = await fetch('/api/orders', {
             method: 'POST',
@@ -42,15 +58,7 @@ document.getElementById('placeOrderForm').addEventListener('submit', async funct
         if (response.ok) {
             notifications.innerHTML = '<div class="notification success" role="alert" data-notification-id="' + nid + '">Success! Order has been created with Order Number ' + data.orderNumber + '</div>';
         } else {
-            let errorHtml = '<div class="notification error" role="alert" data-notification-id="' + nid + '">';
-            errorHtml += '<div class="error-message">' + (data.detail || 'An error occurred') + '</div>';
-            if (data.errors && data.errors.length > 0) {
-                data.errors.forEach(function(err) {
-                    var fieldPart = err.field ? err.field + ': ' : '';
-                    errorHtml += '<div class="field-error">' + fieldPart + err.message + '</div>';
-                });
-            }
-            errorHtml += '</div>';
+            const errorHtml = buildErrorHtml(data, nid);
             notifications.innerHTML = errorHtml;
         }
     } catch (err) {
