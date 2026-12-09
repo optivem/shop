@@ -4,6 +4,8 @@ import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.options
 
 import tools.jackson.databind.ObjectMapper;
 import com.github.tomakehurst.wiremock.WireMockServer;
+import com.mycompany.myshop.backend.backendtest.configuration.TestAuthConfiguration;
+import com.mycompany.myshop.backend.backendtest.configuration.TestTokens;
 import com.mycompany.myshop.backend.backendtest.configuration.TestcontainersConfiguration;
 import com.mycompany.myshop.backend.infrastructure.persistence.repositories.CouponJpaRepository;
 import com.mycompany.myshop.backend.infrastructure.persistence.repositories.OrderJpaRepository;
@@ -19,6 +21,7 @@ import com.mycompany.myshop.backend.testkit.driver.adapter.sut.SutTaxReader;
 import com.mycompany.myshop.backend.testkit.dsl.core.ScenarioDslImpl;
 import com.mycompany.myshop.backend.testkit.dsl.core.usecase.UseCaseDsl;
 import org.junit.jupiter.api.BeforeEach;
+import org.springframework.http.HttpMethod;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -31,7 +34,7 @@ import org.springframework.test.context.DynamicPropertySource;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
-@Import(TestcontainersConfiguration.class)
+@Import({TestcontainersConfiguration.class, TestAuthConfiguration.class})
 public abstract class BaseComponentTest {
 
     protected static final WireMockServer ERP = new WireMockServer(options().dynamicPort());
@@ -107,7 +110,15 @@ public abstract class BaseComponentTest {
         orderRepository.deleteAll();
         couponRepository.deleteAll();
 
-        restClient = rawClient();
+        // Calls through the shared client are made as an admin, except placing an order, which only a
+        // customer may do; the security tests use their own client.
+        restClient = newClientBuilder()
+            .requestInterceptor((request, body, execution) -> {
+                var placesOrder = request.getMethod() == HttpMethod.POST && "/api/orders".equals(request.getURI().getPath());
+                request.getHeaders().setBearerAuth(placesOrder ? TestTokens.CUSTOMER_TOKEN : TestTokens.ADMIN_TOKEN);
+                return execution.execute(request, body);
+            })
+            .build();
 
         // Wired here rather than as field initializers: restClient/objectMapper are autowired
         // instance fields, not yet populated at field-init time.

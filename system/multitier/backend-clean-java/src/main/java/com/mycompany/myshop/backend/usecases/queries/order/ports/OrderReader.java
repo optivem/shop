@@ -24,10 +24,11 @@ import java.util.Optional;
 // decide something; the query side needs the columns, because it is about to serialize them.
 public interface OrderReader {
 
-    // Newest first, one page at a time. A blank or null filter means "no filter"; anything
+    // Newest first, one page at a time. A null owner means "every owner"; anything else lists only
+    // the orders whose owner is that token subject. A blank or null filter means "no filter"; anything
     // else is matched case-insensitively as a substring of the order number. The returned page
-    // carries the total row count matching the filter, not just the rows on this page.
-    Page<BrowseOrderHistoryItemResponse> listOrders(String orderNumberFilter, PageSpec page);
+    // carries the total row count matching the owner and the filter, not just the rows on this page.
+    Page<BrowseOrderHistoryItemResponse> listOrders(String owner, String orderNumberFilter, PageSpec page);
 
     Optional<ViewOrderDetailsResponse> findOrderDetail(String orderNumber);
 

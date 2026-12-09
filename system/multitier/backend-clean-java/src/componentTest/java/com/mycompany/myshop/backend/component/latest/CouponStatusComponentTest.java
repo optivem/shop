@@ -3,6 +3,7 @@ package com.mycompany.myshop.backend.component.latest;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.mycompany.myshop.backend.BaseComponentTest;
+import com.mycompany.myshop.backend.backendtest.configuration.TestTokens;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.http.MediaType;
@@ -24,11 +25,13 @@ class CouponStatusComponentTest extends BaseComponentTest {
         var body = "{" + (validFrom == null ? "" : validFrom) + (validTo == null ? "" : validTo)
             + "\"code\":\"" + code + "\",\"discountRate\":\"0.10\"}";
         rawClient().post().uri("/api/coupons")
+            .headers(h -> h.setBearerAuth(TestTokens.ADMIN_TOKEN))
             .contentType(MediaType.APPLICATION_JSON)
             .body(body)
             .retrieve().toBodilessEntity();
 
         var listed = rawClient().get().uri("/api/coupons?size=100")
+            .headers(h -> h.setBearerAuth(TestTokens.ADMIN_TOKEN))
             .retrieve().body(String.class);
 
         assertThat(listed).containsPattern("\"code\":\"" + code + "\"[^}]*\"status\":\"" + status + "\"");

@@ -9,6 +9,9 @@ import com.mycompany.myshop.backend.usecases.commands.order.PlaceOrderRequest;
 import com.mycompany.myshop.backend.usecases.queries.order.ViewOrderDetailsRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -46,15 +49,20 @@ public class OrderController {
     @GetMapping("/api/orders")
     public ResponseEntity<Object> browseOrderHistory(@RequestParam(required = false) String orderNumber,
                                                      @RequestParam(required = false) Integer page,
-                                                     @RequestParam(required = false) Integer size) {
-        var result = browseOrderHistory.execute(
-                new BrowseOrderHistoryRequest(orderNumber, page, size));
+                                                     @RequestParam(required = false) Integer size,
+                                                     Authentication authentication,
+                                                     @AuthenticationPrincipal Jwt jwt) {
+        var result = browseOrderHistory.execute(new BrowseOrderHistoryRequest(
+                orderNumber, page, size, CurrentUserResolver.resolve(authentication, jwt)));
         return responder.respond(result, response ->
                 ResponseEntity.ok(response));
     }
 
     @PostMapping("/api/orders")
-    public ResponseEntity<Object> placeOrder(@Valid @RequestBody PlaceOrderRequest request) {
+    public ResponseEntity<Object> placeOrder(@Valid @RequestBody PlaceOrderRequest request,
+                                             Authentication authentication,
+                                             @AuthenticationPrincipal Jwt jwt) {
+        request.setCaller(CurrentUserResolver.resolve(authentication, jwt));
         var result = placeOrder.execute(request);
         return responder.respond(result, response -> ResponseEntity
                 .created(URI.create("/api/orders/" + response.orderNumber()))

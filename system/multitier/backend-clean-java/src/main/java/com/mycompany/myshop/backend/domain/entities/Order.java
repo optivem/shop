@@ -21,6 +21,10 @@ public class Order {
     private final OrderPricing pricing;
     private OrderStatus status;
     private final CouponCode appliedCouponCode;
+    // Who placed the order: the caller's token subject (what a customer's order history is matched
+    // against) and their username for display. Both null for an order placed by no one in particular.
+    private final String owner;
+    private final String ownerName;
 
     // An Order comes into existence in one of two ways, and neither of them is `new`. `place` is the
     // domain's verb for the transition, sitting beside `deliver` and `cancel` instead of being spelled
@@ -29,17 +33,30 @@ public class Order {
     // Splitting them is what turns the starting status from an argument into a rule.
     public static Order place(OrderNumber orderNumber, Instant orderTimestamp, Country country, Sku sku,
                               OrderPricing pricing, CouponCode appliedCouponCode) {
+        return place(orderNumber, orderTimestamp, country, sku, pricing, appliedCouponCode, null, null);
+    }
+
+    public static Order place(OrderNumber orderNumber, Instant orderTimestamp, Country country, Sku sku,
+                              OrderPricing pricing, CouponCode appliedCouponCode, String owner, String ownerName) {
         return new Order(orderNumber, orderTimestamp, country, sku, pricing, OrderStatus.PLACED,
-                appliedCouponCode);
+                appliedCouponCode, owner, ownerName);
     }
 
     public static Order restore(OrderNumber orderNumber, Instant orderTimestamp, Country country, Sku sku,
                                 OrderPricing pricing, OrderStatus status, CouponCode appliedCouponCode) {
-        return new Order(orderNumber, orderTimestamp, country, sku, pricing, status, appliedCouponCode);
+        return restore(orderNumber, orderTimestamp, country, sku, pricing, status, appliedCouponCode, null, null);
+    }
+
+    public static Order restore(OrderNumber orderNumber, Instant orderTimestamp, Country country, Sku sku,
+                                OrderPricing pricing, OrderStatus status, CouponCode appliedCouponCode,
+                                String owner, String ownerName) {
+        return new Order(orderNumber, orderTimestamp, country, sku, pricing, status, appliedCouponCode,
+                owner, ownerName);
     }
 
     private Order(OrderNumber orderNumber, Instant orderTimestamp, Country country, Sku sku,
-                  OrderPricing pricing, OrderStatus status, CouponCode appliedCouponCode) {
+                  OrderPricing pricing, OrderStatus status, CouponCode appliedCouponCode,
+                  String owner, String ownerName) {
         Guard.notNull(orderNumber, OrderNumber.FIELD_NAME);
         Guard.notNull(orderTimestamp, "orderTimestamp");
         Guard.notNull(country, "country");
@@ -54,6 +71,8 @@ public class Order {
         this.pricing = pricing;
         this.status = status;
         this.appliedCouponCode = appliedCouponCode;
+        this.owner = owner;
+        this.ownerName = ownerName;
     }
 
     // A refusal is thrown, not returned, because no caller does anything with it but stop: every
@@ -118,5 +137,13 @@ public class Order {
 
     public CouponCode getAppliedCouponCode() {
         return appliedCouponCode;
+    }
+
+    public String getOwner() {
+        return owner;
+    }
+
+    public String getOwnerName() {
+        return ownerName;
     }
 }

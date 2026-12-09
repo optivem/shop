@@ -12,6 +12,7 @@ import au.com.dius.pact.provider.junitsupport.Provider;
 import au.com.dius.pact.provider.junitsupport.State;
 import au.com.dius.pact.provider.junitsupport.loader.PactFolder;
 import com.mycompany.myshop.backend.BaseComponentTest;
+import com.mycompany.myshop.backend.backendtest.configuration.TestTokens;
 import com.mycompany.myshop.backend.domain.entities.Coupon;
 import com.mycompany.myshop.backend.domain.entities.Order;
 import com.mycompany.myshop.backend.domain.repositories.CouponRepository;
@@ -27,6 +28,7 @@ import com.mycompany.myshop.backend.domain.values.Sku;
 import com.mycompany.myshop.backend.domain.values.UsageQuota;
 import com.mycompany.myshop.backend.domain.values.ValidityPeriod;
 import java.time.Instant;
+import org.apache.hc.client5.http.impl.classic.HttpClients;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.TestTemplate;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -48,7 +50,17 @@ class BackendPactVerificationTest extends BaseComponentTest {
 
     @BeforeEach
     void setTarget(PactVerificationContext context) {
-        context.setTarget(new HttpTestTarget("localhost", port));
+        context.setTarget(new HttpTestTarget("localhost", port, "", () -> provider -> HttpClients.custom()
+            .disableRedirectHandling()
+            .addRequestInterceptorFirst((request, entity, httpContext) ->
+                request.setHeader("Authorization", "Bearer " + tokenFor(request.getMethod(), request.getPath())))
+            .build()));
+    }
+
+    /** Placing an order is customer-only; every other interaction runs as an admin. */
+    private static String tokenFor(String method, String path) {
+        var placesOrder = "POST".equals(method) && "/api/orders".equals(path);
+        return placesOrder ? TestTokens.CUSTOMER_TOKEN : TestTokens.ADMIN_TOKEN;
     }
 
     @TestTemplate
@@ -117,8 +129,8 @@ class BackendPactVerificationTest extends BaseComponentTest {
     @State("at least one order exists")
     void atLeastOneOrderExists() {
         orders.add(sampleOrder("ORD-HIST-1"));
-        // The browse-customers interaction needs the order to have a customer. The domain Order has
-        // none (this variant has no authentication), so the shared schema's column is set directly.
+        // The browse-customers interaction needs the order to have a customer, so the shared schema's
+        // column is set directly rather than placing the order through the API.
         jdbc.update("UPDATE orders SET owner_name = 'customer1' WHERE order_number = 'ORD-HIST-1'");
     }
 

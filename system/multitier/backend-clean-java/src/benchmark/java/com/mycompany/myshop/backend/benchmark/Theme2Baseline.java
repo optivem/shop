@@ -12,6 +12,7 @@ import com.mycompany.myshop.backend.infrastructure.persistence.mappers.CouponMap
 import com.mycompany.myshop.backend.infrastructure.persistence.mappers.OrderMapper;
 import com.mycompany.myshop.backend.infrastructure.persistence.repositories.CouponJpaRepository;
 import com.mycompany.myshop.backend.infrastructure.persistence.repositories.OrderJpaRepository;
+import com.mycompany.myshop.backend.usecases.CurrentUser;
 import com.mycompany.myshop.backend.usecases.UseCase;
 import com.mycompany.myshop.backend.usecases.queries.coupon.BrowseCouponsRequest;
 import com.mycompany.myshop.backend.usecases.queries.coupon.BrowseCouponsResponse;
@@ -67,6 +68,8 @@ class Theme2Baseline {
 
     private static final String ORDER_UNDER_TEST = "DEMO-ORD-050000";
     private static final String ORDER_FILTER = "DEMO-ORD-0500";
+    // An admin, so the order history measured is the whole table, as before it was scoped by owner.
+    private static final CurrentUser ADMIN = new CurrentUser("benchmark-admin", "benchmark-admin", true);
     private static final String SEED = "../../db/seed/demo-volume.sql";
     private static final String REPORT = "build/benchmark/theme2-baseline.md";
 
@@ -155,8 +158,8 @@ class Theme2Baseline {
     }
 
     private void warmUp() {
-        browseOrderHistory.execute(new BrowseOrderHistoryRequest(null, null, null));
-        browseOrderHistory.execute(new BrowseOrderHistoryRequest(ORDER_FILTER, null, null));
+        browseOrderHistory.execute(new BrowseOrderHistoryRequest(null, null, null, ADMIN));
+        browseOrderHistory.execute(new BrowseOrderHistoryRequest(ORDER_FILTER, null, null, ADMIN));
         browseCoupons.execute(new BrowseCouponsRequest(null, null));
         viewOrderDetails.execute(new ViewOrderDetailsRequest(ORDER_UNDER_TEST));
         couponRepository.findByCode(CouponCode.of("DEMO-CPN-0001"));
@@ -167,7 +170,7 @@ class Theme2Baseline {
     // request that can be expressed any more. The row counts below are therefore page sizes, and the
     // comparison against the pre-Chunk-C numbers is the demonstration rather than a discrepancy.
     private void measureBrowseOrderHistory() {
-        var timed = probe.measure(() -> browseOrderHistory.execute(new BrowseOrderHistoryRequest(null, null, null)));
+        var timed = probe.measure(() -> browseOrderHistory.execute(new BrowseOrderHistoryRequest(null, null, null, ADMIN)));
         var items = timed.value().value().orders();
         report.add(new BenchmarkReport.Row(CAP_FILTER,
                 "`BrowseOrderHistory` with no filter, first page",
@@ -176,7 +179,7 @@ class Theme2Baseline {
     }
 
     private void measureBrowseOrderHistoryFiltered() {
-        var timed = probe.measure(() -> browseOrderHistory.execute(new BrowseOrderHistoryRequest(ORDER_FILTER, null, null)));
+        var timed = probe.measure(() -> browseOrderHistory.execute(new BrowseOrderHistoryRequest(ORDER_FILTER, null, null, ADMIN)));
         var items = timed.value().value().orders();
         report.add(new BenchmarkReport.Row(CAP_FILTER,
                 "`BrowseOrderHistory` filtered on `" + ORDER_FILTER + "`, first page",

@@ -3,6 +3,7 @@ package com.mycompany.myshop.backend.component.latest;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.mycompany.myshop.backend.BaseComponentTest;
+import com.mycompany.myshop.backend.backendtest.configuration.TestTokens;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.http.HttpStatus;
@@ -22,6 +23,7 @@ class CouponTypedFieldComponentTest extends BaseComponentTest {
     })
     void publishRejectsAnEmptyStringForATypedField(String field, String message) {
         var response = rawClient().post().uri("/api/coupons")
+            .headers(h -> h.setBearerAuth(TestTokens.ADMIN_TOKEN))
             .contentType(MediaType.APPLICATION_JSON)
             .body("{\"code\":\"EMPTY-" + field + "\",\"discountRate\":\"0.10\",\"" + field + "\":\"\"}")
             .retrieve().toEntity(String.class);
@@ -35,11 +37,13 @@ class CouponTypedFieldComponentTest extends BaseComponentTest {
     @org.junit.jupiter.api.Test
     void publishStillAcceptsWellFormedTypedFieldsAndAbsentOnes() {
         var wellFormed = rawClient().post().uri("/api/coupons")
+            .headers(h -> h.setBearerAuth(TestTokens.ADMIN_TOKEN))
             .contentType(MediaType.APPLICATION_JSON)
             .body("{\"code\":\"WELL-FORMED\",\"discountRate\":\"0.10\",\"validFrom\":\"2024-06-01T00:00:00Z\","
                 + "\"validTo\":\"2024-08-31T23:59:59Z\",\"usageLimit\":\"5\"}")
             .retrieve().toBodilessEntity();
         var absent = rawClient().post().uri("/api/coupons")
+            .headers(h -> h.setBearerAuth(TestTokens.ADMIN_TOKEN))
             .contentType(MediaType.APPLICATION_JSON)
             .body("{\"code\":\"ABSENT\",\"discountRate\":0.10,\"validFrom\":null,\"usageLimit\":7}")
             .retrieve().toBodilessEntity();

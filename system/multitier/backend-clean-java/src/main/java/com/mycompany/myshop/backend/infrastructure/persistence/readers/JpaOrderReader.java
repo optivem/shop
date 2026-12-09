@@ -14,6 +14,7 @@ import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -43,6 +44,8 @@ public class JpaOrderReader implements OrderReader {
             FROM orders o
             """;
 
+    private static final String OWNER_PREDICATE = "o.owner = :owner";
+
     private static final String FILTER_PREDICATE =
             "LOWER(o.order_number) LIKE LOWER('%' || :orderNumber || '%')";
 
@@ -71,8 +74,7 @@ public class JpaOrderReader implements OrderReader {
             WHERE o.orderNumber = :orderNumber
             """;
 
-    // Native because owner_name is not mapped on OrderJpaEntity: this variant never writes it (it has
-    // no authentication to know the customer by), but the schema is shared with the backends that do.
+    // Native, like the list: a DISTINCT over one column needs nothing from the mapping.
     private static final String CUSTOMERS_SELECT = """
             SELECT DISTINCT o.owner_name
             FROM orders o
@@ -80,6 +82,7 @@ public class JpaOrderReader implements OrderReader {
             ORDER BY o.owner_name
             """;
 
+    private static final String OWNER = "owner";
     private static final String ORDER_NUMBER = "orderNumber";
     private static final String LIMIT = "limit";
     private static final String OFFSET = "offset";
@@ -95,15 +98,27 @@ public class JpaOrderReader implements OrderReader {
     // as the SELECT -- a total that ignored the filter would number pages that the filtered list
     // does not have.
     @Override
-    public Page<BrowseOrderHistoryItemResponse> listOrders(String orderNumberFilter, PageSpec page) {
+    public Page<BrowseOrderHistoryItemResponse> listOrders(String owner, String orderNumberFilter, PageSpec page) {
         var filter = orderNumberFilter == null ? null : orderNumberFilter.trim();
         var filtered = filter != null && !filter.isEmpty();
-        var where = filtered ? "WHERE " + FILTER_PREDICATE + "\n" : "";
+        var owned = owner != null;
+        var predicates = new ArrayList<String>();
+        if (owned) {
+            predicates.add(OWNER_PREDICATE);
+        }
+        if (filtered) {
+            predicates.add(FILTER_PREDICATE);
+        }
+        var where = predicates.isEmpty() ? "" : "WHERE " + String.join(" AND ", predicates) + "\n";
 
         var query = entityManager.createNativeQuery(LIST_SELECT + where + LIST_ORDER, Object[].class)
                 .setParameter(LIMIT, page.size())
                 .setParameter(OFFSET, page.offset());
         var countQuery = entityManager.createNativeQuery(COUNT_SELECT + where);
+        if (owned) {
+            query.setParameter(OWNER, owner);
+            countQuery.setParameter(OWNER, owner);
+        }
         if (filtered) {
             query.setParameter(ORDER_NUMBER, filter);
             countQuery.setParameter(ORDER_NUMBER, filter);

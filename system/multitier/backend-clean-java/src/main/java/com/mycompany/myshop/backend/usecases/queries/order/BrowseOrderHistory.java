@@ -36,7 +36,12 @@ public class BrowseOrderHistory implements UseCase<BrowseOrderHistoryRequest, Br
                     "Page size must be between 1 and " + PageSpec.MAX_SIZE));
         }
 
+        // A customer sees only the orders they placed; an admin sees every order, owned or not.
+        var caller = request.caller();
+        var owner = caller.admin() ? null : caller.subject();
+
         var page = orderReader.listOrders(
+                owner,
                 request.orderNumberFilter(),
                 new PageSpec(PageSpec.pageOrFirst(request.page()), PageSpec.sizeOrDefault(request.size())));
 

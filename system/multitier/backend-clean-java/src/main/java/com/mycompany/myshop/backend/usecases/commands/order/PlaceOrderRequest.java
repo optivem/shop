@@ -1,5 +1,6 @@
 package com.mycompany.myshop.backend.usecases.commands.order;
 
+import com.mycompany.myshop.backend.usecases.CurrentUser;
 import com.mycompany.myshop.backend.usecases.TypeValidationMessage;
 
 import jakarta.validation.constraints.NotBlank;
@@ -20,6 +21,10 @@ public class PlaceOrderRequest {
     private String country;
 
     private String couponCode;
+
+    // Not part of the request body: the presentation layer sets it from the bearer token, and the
+    // placed order is owned by this caller. Null when nobody is known (e.g. a unit test).
+    private CurrentUser caller;
 
     public String getSku() {
         return sku;
@@ -51,5 +56,13 @@ public class PlaceOrderRequest {
 
     public void setCouponCode(String couponCode) {
         this.couponCode = couponCode;
+    }
+
+    public CurrentUser getCaller() {
+        return caller;
+    }
+
+    public void setCaller(CurrentUser caller) {
+        this.caller = caller;
     }
 }

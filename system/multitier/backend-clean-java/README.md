@@ -36,18 +36,17 @@ The whole commit-stage gate, which is what CI runs and what to run before commit
 - `./gradlew benchmark` is a measurement harness, not a verdict: minutes to run, Docker required,
   never part of `build`. See [`docs/theme2-measurements.md`](docs/theme2-measurements.md).
 
-## No authentication, by design
+## Authentication
 
-This variant deliberately models **no authentication or authorization**: there is no Spring
-Security, no Keycloak, and no role checks. Endpoints that are admin-only or owner-only in
-[`../backend-java`](../backend-java) (for example `POST /api/orders/{n}/deliver` and
-`POST /api/admin/orders/sweep-deliveries`) are open to any caller here. The variant exists to teach
-the clean-architecture refactor of the order/coupon logic, and security would add a cross-cutting
-adapter that says nothing about that refactor. It has no system-test stack, so no system test
-reaches it. `GET /api/admin/customers` is served (the frontend's pact requires it) but is open too,
-and **always empty** for this variant's own data: with no authentication there is no customer, so
-the orders it places never fill `orders.owner_name`. It lists a customer only if a backend with
-authentication wrote one to that shared column.
+Like [`../backend-java`](../backend-java), this variant is an OAuth2 resource server: every call but
+`/health`, `/livez`, `/readyz` and CORS preflights carries a bearer JWT (issuer, JWKS and audience
+from `AUTH_ISSUER_URI`, `AUTH_JWK_SET_URI`, `AUTH_AUDIENCE`), whose realm roles become `ADMIN` /
+`CUSTOMER`. Placing an order is customer-only; delivering, coupons and `/api/admin/**` are admin-only.
+The caller reaches the use cases as a `CurrentUser` (resolved from the token in the presentation
+layer), so the use cases stay free of Spring Security: `PlaceOrder` records the caller as the order's
+owner (`orders.owner`, `orders.owner_name`), and `BrowseOrderHistory` lists a customer's own orders
+only, while an admin sees every order. It has no system-test stack, so no system test reaches it; the
+component tests run the real filter chain with test tokens (`TestAuthConfiguration`).
 
 Do not deploy it anywhere reachable: it is a teaching variant, not a production backend.
 

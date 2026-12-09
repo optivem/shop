@@ -97,7 +97,7 @@ class OffsetPagingIntegrationTest {
         }
         entityManager.flush();
 
-        var page = orderReader.listOrders(SCOPE, new PageSpec(1, 2));
+        var page = orderReader.listOrders(null, SCOPE, new PageSpec(1, 2));
 
         assertThat(page.items()).hasSize(2);
         assertThat(page.totalElements()).isEqualTo(5);
@@ -113,7 +113,7 @@ class OffsetPagingIntegrationTest {
         }
         entityManager.flush();
 
-        var page = orderReader.listOrders(SCOPE, new PageSpec(3, 2));
+        var page = orderReader.listOrders(null, SCOPE, new PageSpec(3, 2));
 
         assertThat(page.items()).hasSize(1);
         assertThat(page.totalPages()).isEqualTo(3);
@@ -126,7 +126,7 @@ class OffsetPagingIntegrationTest {
         persistOrder(SCOPE + "-1", BASE);
         entityManager.flush();
 
-        var page = orderReader.listOrders(SCOPE, new PageSpec(99, 10));
+        var page = orderReader.listOrders(null, SCOPE, new PageSpec(99, 10));
 
         assertThat(page.items()).isEmpty();
         assertThat(page.totalElements()).isEqualTo(1);
@@ -172,10 +172,10 @@ class OffsetPagingIntegrationTest {
 
     private List<String> walkOrders(int size) {
         var visited = new ArrayList<String>();
-        var first = orderReader.listOrders(SCOPE, new PageSpec(PageSpec.FIRST_PAGE, size));
+        var first = orderReader.listOrders(null, SCOPE, new PageSpec(PageSpec.FIRST_PAGE, size));
         visited.addAll(orderNumbers(first.items()));
         for (var pageNumber = PageSpec.FIRST_PAGE + 1; pageNumber <= first.totalPages(); pageNumber++) {
-            visited.addAll(orderNumbers(orderReader.listOrders(SCOPE, new PageSpec(pageNumber, size)).items()));
+            visited.addAll(orderNumbers(orderReader.listOrders(null, SCOPE, new PageSpec(pageNumber, size)).items()));
         }
         return visited;
     }

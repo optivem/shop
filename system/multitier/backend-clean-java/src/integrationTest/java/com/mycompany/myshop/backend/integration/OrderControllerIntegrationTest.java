@@ -2,6 +2,7 @@ package com.mycompany.myshop.backend.integration;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -11,6 +12,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.mycompany.myshop.backend.domain.gateways.ErpGatewayException;
 import com.mycompany.myshop.backend.domain.gateways.TaxGatewayException;
 import com.mycompany.myshop.backend.presentation.UseCaseResponder;
+import com.mycompany.myshop.backend.presentation.config.ProblemDetailSecurityHandlers;
+import com.mycompany.myshop.backend.presentation.config.SecurityConfig;
+import com.mycompany.myshop.backend.usecases.CurrentUser;
 import com.mycompany.myshop.backend.presentation.controllers.OrderController;
 import com.mycompany.myshop.backend.common.Result;
 import com.mycompany.myshop.backend.usecases.UseCaseError;
@@ -31,9 +35,14 @@ import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.webmvc.test.autoconfigure.MockMvcBuilderCustomizer;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -50,9 +59,28 @@ import org.springframework.test.web.servlet.MockMvc;
 // UseCaseResponder is imported rather than mocked: it is not a collaborator the controller decides
 // anything with, it *is* the failure half of the wire contract under test. @WebMvcTest only scans
 // controller-ish beans, so a plain @Component needs saying explicitly.
+//
+// SecurityConfig is imported so the real filter chain runs; every request carries a token holding both
+// roles (to place and to administer), because authorization is not this test's subject.
 @WebMvcTest(OrderController.class)
-@Import(UseCaseResponder.class)
+@Import({UseCaseResponder.class, SecurityConfig.class, ProblemDetailSecurityHandlers.class,
+    OrderControllerIntegrationTest.AdminAndCustomerRequests.class})
 class OrderControllerIntegrationTest {
+
+    // spring-security-test's jwt() names its subject "user" and carries no username claim.
+    private static final CurrentUser CALLER = new CurrentUser("user", null, true);
+
+    @TestConfiguration
+    static class AdminAndCustomerRequests {
+        @Bean
+        MockMvcBuilderCustomizer adminAndCustomerByDefault() {
+            return builder -> builder.defaultRequest(get("/").with(jwt().authorities(
+                new SimpleGrantedAuthority("ROLE_ADMIN"), new SimpleGrantedAuthority("ROLE_CUSTOMER"))));
+        }
+    }
+
+    @MockitoBean
+    private JwtDecoder jwtDecoder;
 
     @Autowired
     private MockMvc mockMvc;
@@ -130,7 +158,7 @@ class OrderControllerIntegrationTest {
     @Test
     void browseOrderHistoryReturnsOk() throws Exception {
         var response = new BrowseOrderHistoryResponse(List.of(), 1, 50, 0, 0);
-        when(browseOrderHistory.execute(new BrowseOrderHistoryRequest(null, null, null)))
+        when(browseOrderHistory.execute(new BrowseOrderHistoryRequest(null, null, null, CALLER)))
             .thenReturn(Result.ok(response));
 
         mockMvc.perform(get("/api/orders"))
@@ -160,7 +188,7 @@ class OrderControllerIntegrationTest {
     @Test
     void browseOrderHistoryPassesThePageThrough() throws Exception {
         var response = new BrowseOrderHistoryResponse(List.of(), 0, 0, 0, 0);
-        when(browseOrderHistory.execute(new BrowseOrderHistoryRequest(null, 2, 25)))
+        when(browseOrderHistory.execute(new BrowseOrderHistoryRequest(null, 2, 25, CALLER)))
             .thenReturn(Result.ok(response));
 
         mockMvc.perform(get("/api/orders").param("page", "2").param("size", "25"))

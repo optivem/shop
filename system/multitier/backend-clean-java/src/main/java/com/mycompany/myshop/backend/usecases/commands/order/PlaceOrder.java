@@ -77,7 +77,9 @@ public class PlaceOrder implements UseCase<PlaceOrderRequest, PlaceOrderResponse
         var appliedCouponCode = coupon.map(Coupon::getCode).orElse(null);
         var orderNumber = OrderNumber.generate();
 
-        var order = Order.place(orderNumber, orderTimestamp, country, sku, pricing, appliedCouponCode);
+        var caller = request.getCaller();
+        var order = Order.place(orderNumber, orderTimestamp, country, sku, pricing, appliedCouponCode,
+                caller == null ? null : caller.subject(), caller == null ? null : caller.username());
 
         orderRepository.add(order);
         redeem(appliedCouponCode);
