@@ -10,6 +10,8 @@ namespace MyCompany.MyShop.Monolith.Core.Services;
 public class CouponService
 {
     private const string FieldCouponCode = "couponCode";
+    private const string FieldValidTo = "validTo";
+    private const string MsgValidToBeforeValidFrom = "Valid to must not be before valid from";
     private const string MsgCouponDoesNotExist = "Coupon code {0} does not exist";
     private const string MsgCouponNotYetValid = "Coupon code {0} is not yet valid";
     private const string MsgCouponExpired = "Coupon code {0} has expired";
@@ -79,6 +81,11 @@ public class CouponService
 
     public async Task CreateCouponAsync(string couponCode, decimal discountRate, DateTime? validFrom, DateTime? validTo, int? usageLimit)
     {
+        if (validFrom.HasValue && validTo.HasValue && validTo.Value < validFrom.Value)
+        {
+            throw new ValidationException(FieldValidTo, MsgValidToBeforeValidFrom);
+        }
+
         var existing = await _dbContext.Coupons.FirstOrDefaultAsync(c => c.Code == couponCode);
         if (existing != null)
         {

@@ -146,6 +146,19 @@ describe('parsePublishCouponRequest', () => {
     });
   });
 
+  it('reports a valid-to before valid-from as a field error on validTo', () => {
+    expect(
+      parsePublishCouponRequest({
+        ...validCoupon,
+        validFrom: '2025-08-31T23:59:59Z',
+        validTo: '2025-06-01T00:00:00Z',
+      })
+    ).toEqual({
+      ok: false,
+      errors: [{ field: 'validTo', message: 'Valid to must not be before valid from' }],
+    });
+  });
+
   it.each([undefined, null, ''])('reports a missing discount rate (%p)', (discountRate) => {
     expect(parsePublishCouponRequest({ ...validCoupon, discountRate })).toEqual({
       ok: false,

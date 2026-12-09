@@ -20,6 +20,8 @@ public class CouponService {
     private static final Logger log = LoggerFactory.getLogger(CouponService.class);
 
     private static final String FIELD_COUPON_CODE = "couponCode";
+    private static final String FIELD_VALID_TO = "validTo";
+    private static final String MSG_VALID_TO_BEFORE_VALID_FROM = "Valid to must not be before valid from";
     private static final String MSG_COUPON_DOES_NOT_EXIST = "Coupon code %s does not exist";
     private static final String MSG_COUPON_NOT_YET_VALID = "Coupon code %s is not yet valid";
     private static final String MSG_COUPON_EXPIRED = "Coupon code %s has expired";
@@ -75,6 +77,10 @@ public class CouponService {
     }
 
     public Coupon createCoupon(String couponCode, BigDecimal discountRate, Instant validFrom, Instant validTo, Integer usageLimit) {
+        if (validFrom != null && validTo != null && validTo.isBefore(validFrom)) {
+            throw new ValidationException(FIELD_VALID_TO, MSG_VALID_TO_BEFORE_VALID_FROM);
+        }
+
         if (couponRepository.findByCode(couponCode).isPresent()) {
             throwCouponValidationException(MSG_COUPON_CODE_ALREADY_EXISTS, couponCode);
         }

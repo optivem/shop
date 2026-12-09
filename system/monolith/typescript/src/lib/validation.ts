@@ -156,7 +156,11 @@ export function parseUpdateProfileRequest(body: unknown): ValidationResult<Updat
 }
 
 export function parsePublishCouponRequest(body: unknown): ValidationResult<PublishCouponInput> {
-  return parse(publishCouponSchema, body);
+  const result = parse(publishCouponSchema, body);
+  if (result.ok && result.value.validFrom && result.value.validTo && result.value.validTo < result.value.validFrom) {
+    return { ok: false, errors: [{ field: 'validTo', message: 'Valid to must not be before valid from' }] };
+  }
+  return result;
 }
 
 function parse<T>(schema: z.ZodType<T>, body: unknown): ValidationResult<T> {

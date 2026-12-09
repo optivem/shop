@@ -13,6 +13,8 @@ import com.mycompany.myshop.backend.usecases.UseCaseError;
 public class PublishCoupon implements UseCase<PublishCouponRequest, Void> {
 
     private static final String MSG_COUPON_CODE_ALREADY_EXISTS = "Coupon code %s already exists";
+    private static final String FIELD_VALID_TO = "validTo";
+    private static final String MSG_VALID_TO_BEFORE_VALID_FROM = "Valid to must not be before valid from";
 
     private final CouponRepository couponRepository;
 
@@ -27,6 +29,11 @@ public class PublishCoupon implements UseCase<PublishCouponRequest, Void> {
         if (couponRepository.findByCode(couponCode).isPresent()) {
             return Result.err(new UseCaseError.Invalid(CouponCode.FIELD_NAME,
                     String.format(MSG_COUPON_CODE_ALREADY_EXISTS, couponCode)));
+        }
+
+        if (request.getValidFrom() != null && request.getValidTo() != null
+                && request.getValidTo().isBefore(request.getValidFrom())) {
+            return Result.err(new UseCaseError.Invalid(FIELD_VALID_TO, MSG_VALID_TO_BEFORE_VALID_FROM));
         }
 
         // Coupon rejects a discount rate outside (0, 1] by throwing, and nothing here catches it:

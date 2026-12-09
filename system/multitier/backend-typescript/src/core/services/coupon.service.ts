@@ -15,6 +15,9 @@ import type {
 @Injectable()
 export class CouponService {
   private static readonly FIELD_COUPON_CODE = 'couponCode';
+  private static readonly FIELD_VALID_TO = 'validTo';
+  private static readonly MSG_VALID_TO_BEFORE_VALID_FROM =
+    'Valid to must not be before valid from';
   private static readonly MSG_COUPON_DOES_NOT_EXIST =
     'Coupon code %s does not exist';
   private static readonly MSG_COUPON_NOT_YET_VALID =
@@ -101,6 +104,13 @@ export class CouponService {
     validTo,
     usageLimit,
   }: PublishCouponRequest): Promise<void> {
+    if (validFrom && validTo && validTo.getTime() < validFrom.getTime()) {
+      throw new ValidationException(
+        CouponService.FIELD_VALID_TO,
+        CouponService.MSG_VALID_TO_BEFORE_VALID_FROM,
+      );
+    }
+
     const existing = await this.couponRepository.findOne({ where: { code } });
     if (existing) {
       this.throwCouponValidationException(

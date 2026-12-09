@@ -35,6 +35,21 @@ class CouponTypedFieldComponentTest extends BaseComponentTest {
     }
 
     @org.junit.jupiter.api.Test
+    void publishRejectsAValidToBeforeValidFrom() {
+        var response = rawClient().post().uri("/api/coupons")
+            .headers(h -> h.setBearerAuth(TestTokens.ADMIN_TOKEN))
+            .contentType(MediaType.APPLICATION_JSON)
+            .body("{\"code\":\"REVERSED-PERIOD\",\"discountRate\":\"0.10\",\"validFrom\":\"2025-08-31T23:59:59Z\","
+                + "\"validTo\":\"2025-06-01T00:00:00Z\"}")
+            .retrieve().toEntity(String.class);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
+        assertThat(response.getBody())
+            .contains("\"field\":\"validTo\"")
+            .contains("\"message\":\"Valid to must not be before valid from\"");
+    }
+
+    @org.junit.jupiter.api.Test
     void publishStillAcceptsWellFormedTypedFieldsAndAbsentOnes() {
         var wellFormed = rawClient().post().uri("/api/coupons")
             .headers(h -> h.setBearerAuth(TestTokens.ADMIN_TOKEN))
