@@ -7,6 +7,9 @@ describe('sign-in return URL', () => {
     expect(safeReturnUrl('/?category=Laptops')).toBe('/?category=Laptops');
     expect(safeReturnUrl('https://evil.example')).toBe('/');
     expect(safeReturnUrl('//evil.example')).toBe('/');
+    expect(safeReturnUrl('/\t/evil.example')).toBe('/');
+    expect(safeReturnUrl('/\r/evil.example')).toBe('/');
+    expect(safeReturnUrl('/\n/evil.example')).toBe('/');
     expect(safeReturnUrl(undefined)).toBe('/');
   });
 

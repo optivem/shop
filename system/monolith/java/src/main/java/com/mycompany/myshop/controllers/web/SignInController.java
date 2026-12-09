@@ -27,9 +27,14 @@ public class SignInController {
         return "redirect:" + safeReturnUrl(returnUrl);
     }
 
-    /** Only same-site relative paths are accepted as destinations (no open redirect). */
+    /**
+     * Only same-site relative paths are accepted as destinations (no open redirect). Control characters are
+     * rejected too: browsers strip tab, CR and LF from a URL, so {@code /\t/evil.com} would be followed as
+     * {@code //evil.com}.
+     */
     static String safeReturnUrl(String value) {
-        var sameSite = value != null && value.startsWith("/") && !value.startsWith("//") && !value.startsWith("/\\");
+        var sameSite = value != null && value.startsWith("/") && !value.startsWith("//") && !value.startsWith("/\\")
+                && value.chars().noneMatch(c -> c < 0x20 || c == 0x7f);
         return sameSite ? value : "/";
     }
 }

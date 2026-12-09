@@ -71,7 +71,17 @@ describe('safeReturnTo', () => {
     expect(safeReturnTo('/order-history?x=1')).toBe('/order-history?x=1');
   });
 
-  it.each([null, undefined, '', 'https://evil.example', '//evil.example', String.raw`/\evil.example`])(
+  it.each([
+    null,
+    undefined,
+    '',
+    'https://evil.example',
+    '//evil.example',
+    String.raw`/\evil.example`,
+    '/\t/evil.example',
+    '/\r/evil.example',
+    '/\n/evil.example',
+  ])(
     'falls back to / for %s',
     (value) => {
       expect(safeReturnTo(value)).toBe('/');

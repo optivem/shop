@@ -155,6 +155,9 @@ public class StorefrontHelpersTests
     [InlineData("//evil.example", "/")]
     [InlineData("/\\evil.example", "/")]
     [InlineData("https://evil.example", "/")]
+    [InlineData("/\t/evil.example", "/")]
+    [InlineData("/\r/evil.example", "/")]
+    [InlineData("/\n/evil.example", "/")]
     [InlineData(null, "/")]
     public void ReturnUrls_AcceptOnlySameSitePaths(string? returnUrl, string expected) =>
         Assert.Equal(expected, ReturnUrls.Safe(returnUrl));

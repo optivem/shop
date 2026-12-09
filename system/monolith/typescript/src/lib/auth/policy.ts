@@ -59,6 +59,13 @@ export function isApiPath(path: string): boolean {
 
 /** Only same-site relative paths are accepted as post-login destinations (no open redirect). */
 export function safeReturnTo(value: string | null | undefined): string {
-  const sameSite = !!value && value.startsWith('/') && !value.startsWith('//') && !value.startsWith('/\\');
+  // Control characters are rejected too: browsers strip tab, CR and LF from a URL, so '/\t/evil.com' would be
+  // followed as '//evil.com'.
+  const sameSite =
+    !!value && value.startsWith('/') && !value.startsWith('//') && !value.startsWith('/\\') && !hasControlCharacter(value);
   return sameSite ? value : '/';
+}
+
+function hasControlCharacter(value: string): boolean {
+  return [...value].some((c) => c < '\u0020' || c === '\u007f');
 }

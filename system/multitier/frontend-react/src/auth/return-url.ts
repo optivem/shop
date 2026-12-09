@@ -1,8 +1,17 @@
 // Where the browser goes back to after the Keycloak login (storefront-ux §6.4).
 
-/** Only same-app paths are followed, so a crafted returnUrl can't send the visitor to another site. */
+/**
+ * Only same-app paths are followed, so a crafted returnUrl can't send the visitor to another site. Control
+ * characters are rejected too: browsers strip tab, CR and LF from a URL, so '/\t/evil.com' would become '//evil.com'.
+ */
 export function safeReturnUrl(value: unknown, fallback = '/'): string {
-  if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//') || value.startsWith('/\\')) {
+  if (
+    typeof value !== 'string' ||
+    !value.startsWith('/') ||
+    value.startsWith('//') ||
+    value.startsWith('/\\') ||
+    [...value].some((c) => c < '\u0020' || c === '\u007f')
+  ) {
     return fallback;
   }
   return value;
