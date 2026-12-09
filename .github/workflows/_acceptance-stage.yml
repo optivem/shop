@@ -163,15 +163,23 @@ jobs:
         if: github.event_name == 'schedule'
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           DOCKER_WORKFLOW: ${{ env.PREFIX }}-acceptance-stage-docker-compose.yml
         run: |
           set -euo pipefail
-          conclusion=$(gh run list --workflow "$DOCKER_WORKFLOW" --status completed --limit 20             --json conclusion --jq '[.[] | select(.conclusion == "success" or .conclusion == "failure")][0].conclusion // ""')
-          if [[ "$conclusion" != success ]]; then
-            echo "::error::The last Docker Compose run ($DOCKER_WORKFLOW) did not pass (conclusion: ${conclusion:-none}); not spending cloud cost until it is green."
+          last=$(gh run list --workflow "$DOCKER_WORKFLOW" --status completed --limit 20 \
+            --json conclusion,url \
+            --jq '[.[] | select(.conclusion == "success" or .conclusion == "failure")][0] // {} | "\(.conclusion // "")|\(.url // "")"')
+          conclusion=${last%%|*}
+          url=${last#*|}
+          if [[ -z "$conclusion" ]]; then
+            echo "::notice::No completed $DOCKER_WORKFLOW run yet; not holding the cloud run back."
+          elif [[ "$conclusion" != success ]]; then
+            echo "::error::Cloud run held back: the last Docker Compose run ($DOCKER_WORKFLOW) is red ($url). Cloud runs are paid for, so this stage waits until Docker Compose is green."
             exit 1
+          else
+            echo "Last $DOCKER_WORKFLOW run passed ($url)."
           fi
-          echo "Last $DOCKER_WORKFLOW run passed."
 
       - name: Checkout Repository
         uses: actions/checkout@v7
