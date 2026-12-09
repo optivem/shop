@@ -230,10 +230,18 @@ sonar {
 		property 'sonar.projectName', 'shop-multitier-backend-java'
 		property 'sonar.organization', 'optivem'
 		property 'sonar.coverage.jacoco.xmlReportPaths', "${buildDir}/reports/jacoco/test/jacocoTestReport.xml"
-		property 'sonar.issue.ignore.multicriteria', 'e1,e2'
+		property 'sonar.issue.ignore.multicriteria', 'e1,e2,e3,e4'
 		property 'sonar.issue.ignore.multicriteria.e1.ruleKey', 'java:S2699'
 		property 'sonar.issue.ignore.multicriteria.e1.resourceKey', 'src/test/**'
 		property 'sonar.issue.ignore.multicriteria.e2.ruleKey', 'java:S2638'
 		property 'sonar.issue.ignore.multicriteria.e2.resourceKey', '**/*ExceptionHandler*'
+		// e3 java:S1118: ProductionConfigGuard is a Spring component; its public constructor runs the
+		// fail-fast production check and cannot be hidden (false positive).
+		property 'sonar.issue.ignore.multicriteria.e3.ruleKey', 'java:S1118'
+		property 'sonar.issue.ignore.multicriteria.e3.resourceKey', '**/ProductionConfigGuard.java'
+		// e4 java:S125: the ErpGateway comment above getProductImage is prose that mentions a URL path
+		// (/erp/images/HP-15.jpg), not commented-out code (false positive).
+		property 'sonar.issue.ignore.multicriteria.e4.ruleKey', 'java:S125'
+		property 'sonar.issue.ignore.multicriteria.e4.resourceKey', '**/ErpGateway.java'
 	}
 }
