@@ -134,4 +134,40 @@ public class BrowseCouponsPositiveIsolatedTest : BaseAcceptanceTest
             .And().Coupon("ONCE")
             .HasStatus("Limit Reached");
     }
+
+    // The status follows the shop's Clock, not the browser's time: the Clock is staged inside a validity window that
+    // is long past (and, in the second test, still ahead) for the machine running the browser.
+    [Theory]
+    [Isolated(CouponListReason)]
+    [ChannelData(ChannelType.UI, ChannelType.API)]
+    [Trait("tag", "UC-005.2")]
+    public async Task ShouldShowACouponAsActiveWhenTheClockIsInsideItsPastValidity(Channel channel)
+    {
+        await Scenario(channel)
+            .Given().Clock().WithTime("2000-06-15T12:00:00Z")
+            .And().Coupon().WithCouponCode("CLOCKPAST").WithDiscountRate("0.10")
+                .WithValidFrom("2000-01-01T00:00:00Z").WithValidTo("2000-12-31T23:59:59Z")
+            .And().LoggedInAsAdmin()
+            .When().BrowseCoupons()
+            .Then().ShouldSucceed()
+            .And().Coupon("CLOCKPAST")
+            .HasStatus("Active");
+    }
+
+    [Theory]
+    [Isolated(CouponListReason)]
+    [ChannelData(ChannelType.UI, ChannelType.API)]
+    [Trait("tag", "UC-005.2")]
+    public async Task ShouldShowACouponAsExpiredWhenTheClockIsAfterItsFutureValidity(Channel channel)
+    {
+        await Scenario(channel)
+            .Given().Clock().WithTime("2100-01-01T00:00:00Z")
+            .And().Coupon().WithCouponCode("CLOCKFUTURE").WithDiscountRate("0.10")
+                .WithValidFrom("2099-01-01T00:00:00Z").WithValidTo("2099-12-31T23:59:59Z")
+            .And().LoggedInAsAdmin()
+            .When().BrowseCoupons()
+            .Then().ShouldSucceed()
+            .And().Coupon("CLOCKFUTURE")
+            .HasStatus("Expired");
+    }
 }

@@ -150,4 +150,44 @@ class BrowseCouponsPositiveIsolatedTest extends BaseAcceptanceTest {
                 .and().coupon("ONCE")
                     .hasStatus("Limit Reached");
     }
+
+    // The status follows the shop's Clock, not the browser's time: the Clock is staged inside a validity window that
+    // is long past (and, in the second test, still ahead) for the machine running the browser.
+    @Tag("UC-005.2")
+    @TestTemplate
+    @Channel({ChannelType.UI, ChannelType.API})
+    void shouldShowACouponAsActiveWhenTheClockIsInsideItsPastValidity() {
+        scenario
+                .given().clock()
+                    .withTime("2000-06-15T12:00:00Z")
+                .and().coupon()
+                    .withCouponCode("CLOCKPAST")
+                    .withDiscountRate("0.10")
+                    .withValidFrom("2000-01-01T00:00:00Z")
+                    .withValidTo("2000-12-31T23:59:59Z")
+                .and().loggedInAsAdmin()
+                .when().browseCoupons()
+                .then().shouldSucceed()
+                .and().coupon("CLOCKPAST")
+                    .hasStatus("Active");
+    }
+
+    @Tag("UC-005.2")
+    @TestTemplate
+    @Channel({ChannelType.UI, ChannelType.API})
+    void shouldShowACouponAsExpiredWhenTheClockIsAfterItsFutureValidity() {
+        scenario
+                .given().clock()
+                    .withTime("2100-01-01T00:00:00Z")
+                .and().coupon()
+                    .withCouponCode("CLOCKFUTURE")
+                    .withDiscountRate("0.10")
+                    .withValidFrom("2099-01-01T00:00:00Z")
+                    .withValidTo("2099-12-31T23:59:59Z")
+                .and().loggedInAsAdmin()
+                .when().browseCoupons()
+                .then().shouldSucceed()
+                .and().coupon("CLOCKFUTURE")
+                    .hasStatus("Expired");
+    }
 }
