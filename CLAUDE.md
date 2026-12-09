@@ -12,6 +12,10 @@ Never enable GitHub Pages on this repo or on repos scaffolded from it. Docs live
 
 If you find yourself proposing a `pages.yml` workflow, a `build_type=workflow` Pages API call, or any `*.github.io` URL, stop and reconsider — the answer is always README + `docs/*.md` links.
 
+## Covering a Legacy App
+
+To cover a legacy app with acceptance tests, follow [docs/atdd/legacy-coverage.md](docs/atdd/legacy-coverage.md): it maps each `system-test-legacy` module (mod02 to mod11) to the step it demonstrates (pin behaviour, add clients, drivers, DSLs, stubs, an acceptance stage, contract tests).
+
 ## Pre-Commit Verification
 
 Before committing any code changes, always verify compilation locally. The default is to run `./compile-all.sh` from the repo root — it fans out over the `gh-optivem-*.yaml` configs in the repo root and compiles every project those configs declare, across all three languages, then prints a pass/fail summary. Never commit code that does not compile.
