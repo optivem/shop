@@ -230,7 +230,7 @@ sonar {
 		property 'sonar.projectName', 'shop-multitier-backend-java'
 		property 'sonar.organization', 'optivem'
 		property 'sonar.coverage.jacoco.xmlReportPaths', "${buildDir}/reports/jacoco/test/jacocoTestReport.xml"
-		property 'sonar.issue.ignore.multicriteria', 'e1,e2,e3,e4'
+		property 'sonar.issue.ignore.multicriteria', 'e1,e2,e3,e4,e5'
 		property 'sonar.issue.ignore.multicriteria.e1.ruleKey', 'java:S2699'
 		property 'sonar.issue.ignore.multicriteria.e1.resourceKey', 'src/test/**'
 		property 'sonar.issue.ignore.multicriteria.e2.ruleKey', 'java:S2638'
@@ -243,5 +243,9 @@ sonar {
 		// (/erp/images/HP-15.jpg), not commented-out code (false positive).
 		property 'sonar.issue.ignore.multicriteria.e4.ruleKey', 'java:S125'
 		property 'sonar.issue.ignore.multicriteria.e4.resourceKey', '**/ErpGateway.java'
+		// e5 java:S1130: GatewayHttpClient's InterruptedException is thrown by client.send inside the retry lambda
+		// and rethrown through the resilience4j decorator; removing the declaration does not compile (false positive).
+		property 'sonar.issue.ignore.multicriteria.e5.ruleKey', 'java:S1130'
+		property 'sonar.issue.ignore.multicriteria.e5.resourceKey', '**/GatewayHttpClient.java'
 	}
 }
