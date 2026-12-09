@@ -22,7 +22,7 @@ public class ProfilePage : BasePage
     private const string StreetSelector = "input[aria-label='Street']";
     private const string PostalCodeSelector = "input[aria-label='Postal Code']";
     private const string CitySelector = "input[aria-label='City']";
-    private const string CountrySelector = "select[aria-label='Profile Country']";
+    private const string CountrySelector = "select[aria-label='Country (profile)']";
     private const string CountryOptionSelector = CountrySelector + " option";
     private const string TaxNoticeSelector = "[aria-label='Tax Country Hint']";
 

@@ -29,7 +29,7 @@
             <input type="hidden" name="returnUrl" th:value="${returnUrl}">
             <button type="submit" class="btn btn-cta w-100"
                     th:attr="data-testid=${hooks ? 'add-to-cart-' + product.sku : null},
-                             aria-label=${hooks ? null : 'Add ' + product.title + ' to cart'}">Add to cart</button>
+                             aria-label=${hooks ? null : 'Add to cart: ' + product.title}">Add to cart</button>
         </form>
     </div>
 </article>

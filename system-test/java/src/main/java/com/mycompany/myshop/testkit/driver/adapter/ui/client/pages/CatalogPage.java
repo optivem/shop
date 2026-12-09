@@ -21,11 +21,11 @@ public class CatalogPage extends BasePage {
     /** A card's photo; with no photo (or one that failed to load) the card shows a placeholder and has no img. */
     private static final String PHOTO_SELECTOR = ".product-image img";
     private static final String PRODUCT_COUNT_SELECTOR = CATALOG_SELECTOR + " [aria-label='Product Count']";
-    private static final String SORT_SELECTOR = CATALOG_SELECTOR + " select[aria-label='Sort']";
+    private static final String SORT_SELECTOR = CATALOG_SELECTOR + " select[aria-label='Sort by']";
     private static final String CATEGORY_FILTER_SELECTOR = "fieldset[aria-label='Category Filter']";
     private static final String BRAND_FILTER_SELECTOR = "fieldset[aria-label='Brand Filter']";
     private static final String CHECKED_OPTION_SELECTOR = " .form-check:has(input:checked) label";
-    private static final String SEARCH_INPUT_SELECTOR = "input[aria-label='Search Products']";
+    private static final String SEARCH_INPUT_SELECTOR = "input[aria-label='Search products']";
     private static final String SEARCH_BUTTON_SELECTOR = "button[aria-label='Search']";
     private static final String HEADER_CATEGORY_LINK_SELECTOR_TEMPLATE = "nav[aria-label='Store navigation'] a:text-is('%s')";
     private static final String OPTION_LABEL_SELECTOR_TEMPLATE = "%s label:text-is('%s')";

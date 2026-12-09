@@ -9,7 +9,7 @@ export const SHIPPING_LABELS: AddressLabels = {
   street: 'Shipping Street',
   postalCode: 'Shipping Postal Code',
   city: 'Shipping City',
-  country: 'Shipping Country',
+  country: 'Country (shipping)',
 };
 
 /** Selectors of the profile form (storefront-ux §8). */
@@ -19,5 +19,5 @@ export const PROFILE_LABELS: AddressLabels = {
   street: 'Street',
   postalCode: 'Postal Code',
   city: 'City',
-  country: 'Profile Country',
+  country: 'Country (profile)',
 };

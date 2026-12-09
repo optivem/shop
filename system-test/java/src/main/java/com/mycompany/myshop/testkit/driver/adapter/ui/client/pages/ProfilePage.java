@@ -19,7 +19,7 @@ public class ProfilePage extends BasePage {
     private static final String STREET_SELECTOR = "input[aria-label='Street']";
     private static final String POSTAL_CODE_SELECTOR = "input[aria-label='Postal Code']";
     private static final String CITY_SELECTOR = "input[aria-label='City']";
-    private static final String COUNTRY_SELECTOR = "select[aria-label='Profile Country']";
+    private static final String COUNTRY_SELECTOR = "select[aria-label='Country (profile)']";
     private static final String COUNTRY_OPTION_SELECTOR = COUNTRY_SELECTOR + " option";
     private static final String TAX_NOTICE_SELECTOR = "[aria-label='Tax Country Hint']";
 

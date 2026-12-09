@@ -11,7 +11,7 @@ const EMAIL_SELECTOR = "input[aria-label='Email']";
 const STREET_SELECTOR = "input[aria-label='Street']";
 const POSTAL_CODE_SELECTOR = "input[aria-label='Postal Code']";
 const CITY_SELECTOR = "input[aria-label='City']";
-const COUNTRY_SELECTOR = "select[aria-label='Profile Country']";
+const COUNTRY_SELECTOR = "select[aria-label='Country (profile)']";
 const COUNTRY_OPTION_SELECTOR = `${COUNTRY_SELECTOR} option`;
 const TAX_NOTICE_SELECTOR = "[aria-label='Tax Country Hint']";
 

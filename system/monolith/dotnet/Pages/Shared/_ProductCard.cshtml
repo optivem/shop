@@ -28,7 +28,7 @@
             <input type="hidden" name="returnUrl" value="@Chrome.ReturnUrl">
             <button type="submit" class="btn btn-cta w-100"
                     data-testid="@(Model.TestHooks ? "add-to-cart-" + product.Sku : null)"
-                    aria-label="@(Model.TestHooks ? null : "Add " + product.Title + " to cart")">Add to cart</button>
+                    aria-label="@(Model.TestHooks ? null : "Add to cart: " + product.Title)">Add to cart</button>
         </form>
     </div>
 </article>

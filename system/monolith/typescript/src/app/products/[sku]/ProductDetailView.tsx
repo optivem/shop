@@ -104,7 +104,7 @@ export function ProductDetail({ product }: Readonly<{ product: Product | null }>
                   <Icon name="plus" />
                 </button>
               </div>
-              <button type="submit" className="btn btn-cta btn-lg product-add-button" aria-label="Add to Cart">
+              <button type="submit" className="btn btn-cta btn-lg product-add-button" aria-label="Add to cart">
                 <Icon name="shopping-cart" size={18} className="me-2" />
                 Add to cart
               </button>

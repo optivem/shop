@@ -42,7 +42,7 @@ export function ProductCard({ product, onAddToCart, testHooks = true }: Readonly
           type="button"
           className="btn btn-cta w-100 mt-auto"
           data-testid={testHooks ? `add-to-cart-${product.sku}` : undefined}
-          aria-label={testHooks ? undefined : `Add ${product.title} to cart`}
+          aria-label={testHooks ? undefined : `Add to cart: ${product.title}`}
           onClick={() => onAddToCart(product.sku)}
         >
           Add to cart

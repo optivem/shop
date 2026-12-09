@@ -88,10 +88,14 @@ export function StoreHeader() {
           </Link>
           <form className="store-search" method="get" action="/" role="search" onSubmit={onSearch}>
             {categories.length > 0 && (
+              <>
+              <label htmlFor="store-search-category" className="visually-hidden">
+                Search category
+              </label>
               <select
+                id="store-search-category"
                 name="category"
                 className="store-search-scope"
-                aria-label="Search category"
                 value={searchCategory}
                 onChange={(e) => setSearchCategory(e.target.value)}
               >
@@ -102,13 +106,14 @@ export function StoreHeader() {
                   </option>
                 ))}
               </select>
+              </>
             )}
             <input
               type="search"
               name="q"
               className="store-search-input"
-              placeholder="Search products…"
-              aria-label="Search Products"
+              placeholder="Search products"
+              aria-label="Search products"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />

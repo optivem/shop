@@ -15,11 +15,11 @@ const PRODUCT_CARD_LABEL_PREFIX = 'Product ';
 /** A card's photo; with no photo (or one that failed to load) the card shows a placeholder and has no img. */
 const PHOTO_SELECTOR = '.product-image img';
 const PRODUCT_COUNT_SELECTOR = `${CATALOG_SELECTOR} [aria-label='Product Count']`;
-const SORT_SELECTOR = `${CATALOG_SELECTOR} select[aria-label='Sort']`;
+const SORT_SELECTOR = `${CATALOG_SELECTOR} select[aria-label='Sort by']`;
 const CATEGORY_FILTER_SELECTOR = "fieldset[aria-label='Category Filter']";
 const BRAND_FILTER_SELECTOR = "fieldset[aria-label='Brand Filter']";
 const CHECKED_OPTION_SELECTOR = ' .form-check:has(input:checked) label';
-const SEARCH_INPUT_SELECTOR = "input[aria-label='Search Products']";
+const SEARCH_INPUT_SELECTOR = "input[aria-label='Search products']";
 const SEARCH_BUTTON_SELECTOR = "button[aria-label='Search']";
 const SEARCH_PARAMETER = 'q=';
 

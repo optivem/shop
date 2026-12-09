@@ -57,7 +57,7 @@
                 </div>
                 <div class="col-md-4">
                     <label for="profile-country" class="form-label">Country</label>
-                    <select id="profile-country" class="form-select" aria-label="Profile Country">
+                    <select id="profile-country" class="form-select" aria-label="Country (profile)">
                         <option value="">Select a country</option>
                         <option th:each="country : ${countries}" th:value="${country}" th:text="${country}"
                                 th:selected="${profile.country == country}">US</option>

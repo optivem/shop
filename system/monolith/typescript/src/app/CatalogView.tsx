@@ -184,7 +184,7 @@ export function Catalog() {
               <select
                 id="catalog-sort"
                 className="form-select w-auto"
-                aria-label="Sort"
+                aria-label="Sort by"
                 value={query.sort}
                 onChange={(e) => setQuery({ ...query, sort: e.target.value as SortOrder })}
               >

@@ -21,11 +21,11 @@ public class CatalogPage : BasePage
     /// <summary>A card's photo; with no photo (or one that failed to load) the card shows a placeholder and has no img.</summary>
     private const string PhotoSelector = ".product-image img";
     private const string ProductCountSelector = CatalogSelector + " [aria-label='Product Count']";
-    private const string SortSelector = CatalogSelector + " select[aria-label='Sort']";
+    private const string SortSelector = CatalogSelector + " select[aria-label='Sort by']";
     private const string CategoryFilterSelector = "fieldset[aria-label='Category Filter']";
     private const string BrandFilterSelector = "fieldset[aria-label='Brand Filter']";
     private const string CheckedOptionSelector = " .form-check:has(input:checked) label";
-    private const string SearchInputSelector = "input[aria-label='Search Products']";
+    private const string SearchInputSelector = "input[aria-label='Search products']";
     private const string SearchButtonSelector = "button[aria-label='Search']";
     private const string HeaderCategoryLinkSelectorTemplate = "nav[aria-label='Store navigation'] a:text-is('{0}')";
     private const string OptionLabelSelectorTemplate = "{0} label:text-is('{1}')";

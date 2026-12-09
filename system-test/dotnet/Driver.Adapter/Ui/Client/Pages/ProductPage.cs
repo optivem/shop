@@ -7,7 +7,7 @@ namespace Driver.Adapter.Ui.Client.Pages;
 public class ProductPage : BasePage
 {
     private const string TitleSelector = "h1[aria-label='Product Title']";
-    private const string BackToCatalogSelector = "[aria-label='Back to Catalog']";
+    private const string BackToCatalogSelector = "[aria-label='Back to the catalog']";
     private const string NotFoundHeadingSelector = ":has(> " + BackToCatalogSelector + ") > h1";
     private const string UnavailableSelector = "main .alert-danger";
 
@@ -25,7 +25,7 @@ public class ProductPage : BasePage
     private const string QuantitySelector = "input[aria-label='Product Quantity']";
     private const string IncreaseSelector = "button[aria-label='Increase Quantity']";
     private const string DecreaseSelector = "button[aria-label='Decrease Quantity']";
-    private const string AddToCartSelector = "button[aria-label='Add to Cart']";
+    private const string AddToCartSelector = "button[aria-label='Add to cart']";
     private const string ProductPathPrefix = "/products/";
 
     private string? _notificationMessage;

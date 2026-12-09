@@ -412,7 +412,7 @@ public partial class StorefrontPagesTests : IClassFixture<ShopWebApplicationFact
         var html = await (await Browser(role: "CUSTOMER").GetAsync("/account")).Content.ReadAsStringAsync();
 
         Assert.Contains("<nav class=\"account-nav mb-4\" aria-label=\"My account\">", html);
-        Assert.Contains("aria-label=\"Profile Country\"", html);
+        Assert.Contains("aria-label=\"Country (profile)\"", html);
         Assert.Contains("list-group-item list-group-item-action active\" href=\"/account\"", html);
     }
 

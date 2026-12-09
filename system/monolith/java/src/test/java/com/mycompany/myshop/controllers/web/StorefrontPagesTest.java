@@ -166,7 +166,7 @@ class StorefrontPagesTest {
         assertThat(html).contains("class=\"deal-hero\"", "A 4K workspace, sorted.", "$519.99", "href=\"/products/DELL-U2723QE\"")
                 .contains("class=\"service-tiles\"", "Shop by category", "Bestsellers", "New arrivals", "id=\"catalog\"");
         // Hand-picked SKUs the catalog does not carry are skipped; the New arrivals row has no card hooks at all.
-        assertThat(html).contains("aria-label=\"Add HP Laptop 15 to cart\"").contains("aria-label=\"Add Dell XPS 13 to cart\"")
+        assertThat(html).contains("aria-label=\"Add to cart: HP Laptop 15\"").contains("aria-label=\"Add to cart: Dell XPS 13\"")
                 .doesNotContain("Add Logitech");
         assertThat(count(html, "aria-label=\"Product HP-15\"")).isEqualTo(1);
         assertThat(count(html, "data-testid=\"add-to-cart-HP-15\"")).isEqualTo(1);
@@ -192,7 +192,7 @@ class StorefrontPagesTest {
                 .andReturn().getResponse().getContentAsString();
 
         assertThat(html).contains("product-buy-box", "product-detail-media", "service-tiles-compact", "About this product",
-                "aria-label=\"Add to Cart\"", "aria-label=\"Product Quantity\"", "aria-label=\"Product Description\"");
+                "aria-label=\"Add to cart\"", "aria-label=\"Product Quantity\"", "aria-label=\"Product Description\"");
     }
 
     @Test

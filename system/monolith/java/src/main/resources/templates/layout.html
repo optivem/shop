@@ -46,13 +46,14 @@
             <div class="container d-flex flex-wrap align-items-center py-3 store-header-row">
                 <a class="store-logo" href="/">MyShop<span class="store-logo-mark" aria-hidden="true">.</span></a>
                 <form class="store-search" method="get" action="/" role="search">
-                    <select th:if="${categories != null and !categories.isEmpty()}" name="category"
-                            class="store-search-scope" aria-label="Search category">
+                    <label th:if="${categories != null and !categories.isEmpty()}" for="store-search-category" class="visually-hidden">Search category</label>
+                    <select th:if="${categories != null and !categories.isEmpty()}" id="store-search-category" name="category"
+                            class="store-search-scope">
                         <option value="">All</option>
                         <option th:each="category : ${categories}" th:value="${category}" th:text="${category}">Category</option>
                     </select>
-                    <input type="search" name="q" class="store-search-input" placeholder="What are you looking for?"
-                           aria-label="Search Products" th:value="${searchQuery}">
+                    <input type="search" name="q" class="store-search-input" placeholder="Search products"
+                           aria-label="Search products" th:value="${searchQuery}">
                     <button type="submit" class="store-search-button" aria-label="Search"><svg th:replace="~{fragments/icons :: icon('search', 20, null, 2.2)}"></svg></button>
                 </form>
                 <div class="store-header-actions d-flex align-items-center gap-3">

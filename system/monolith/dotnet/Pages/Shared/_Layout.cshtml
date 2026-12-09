@@ -40,7 +40,8 @@
                 <form class="store-search" method="get" action="/" role="search">
                     @if (categories.Count > 0)
                     {
-                        <select name="category" class="store-search-scope" aria-label="Search category">
+                        <label for="store-search-category" class="visually-hidden">Search category</label>
+                        <select id="store-search-category" name="category" class="store-search-scope">
                             <option value="">All</option>
                             @foreach (var category in categories)
                             {
@@ -48,8 +49,8 @@
                             }
                         </select>
                     }
-                    <input type="search" name="q" class="store-search-input" placeholder="What are you looking for?"
-                           aria-label="Search Products" value="@(ViewData[StoreChrome.SearchQueryKey] as string)">
+                    <input type="search" name="q" class="store-search-input" placeholder="Search products"
+                           aria-label="Search products" value="@(ViewData[StoreChrome.SearchQueryKey] as string)">
                     <button type="submit" class="store-search-button" aria-label="Search">@Icons.Svg("search", 20, null, 2.2)</button>
                 </form>
                 <div class="store-header-actions d-flex align-items-center gap-3">

@@ -32,7 +32,7 @@ public class CheckoutPage extends BasePage {
     private static final String STREET_SELECTOR = "input[aria-label='Shipping Street']";
     private static final String POSTAL_CODE_SELECTOR = "input[aria-label='Shipping Postal Code']";
     private static final String CITY_SELECTOR = "input[aria-label='Shipping City']";
-    private static final String COUNTRY_SELECTOR = "select[aria-label='Shipping Country']";
+    private static final String COUNTRY_SELECTOR = "select[aria-label='Country (shipping)']";
     /** "Save as my default shipping address", offered on a first order only. */
     private static final String SAVE_AS_DEFAULT_SELECTOR = "input[aria-label='Save as Default Address']";
     private static final String COUPON_CODE_SELECTOR = "input[aria-label='Checkout Coupon Code']";

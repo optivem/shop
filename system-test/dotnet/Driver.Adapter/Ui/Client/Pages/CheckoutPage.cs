@@ -32,7 +32,7 @@ public class CheckoutPage : BasePage
     private const string StreetSelector = "input[aria-label='Shipping Street']";
     private const string PostalCodeSelector = "input[aria-label='Shipping Postal Code']";
     private const string CitySelector = "input[aria-label='Shipping City']";
-    private const string CountrySelector = "select[aria-label='Shipping Country']";
+    private const string CountrySelector = "select[aria-label='Country (shipping)']";
     /// <summary>"Save as my default shipping address", offered on a first order only.</summary>
     private const string SaveAsDefaultSelector = "input[aria-label='Save as Default Address']";
     private const string CouponCodeSelector = "input[aria-label='Checkout Coupon Code']";

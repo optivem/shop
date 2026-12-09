@@ -4,7 +4,7 @@ import { BasePage, PAGE_TIMEOUT_MS } from './BasePage.js';
 import { CatalogPage } from './CatalogPage.js';
 
 const TITLE_SELECTOR = "h1[aria-label='Product Title']";
-const BACK_TO_CATALOG_SELECTOR = "[aria-label='Back to Catalog']";
+const BACK_TO_CATALOG_SELECTOR = "[aria-label='Back to the catalog']";
 const NOT_FOUND_HEADING_SELECTOR = `:has(> ${BACK_TO_CATALOG_SELECTOR}) > h1`;
 const UNAVAILABLE_SELECTOR = 'main .alert-danger';
 /** Exactly one of these shows once the product page has loaded: the product, product not found or the ERP outage. */
@@ -20,7 +20,7 @@ const BREADCRUMB_SELECTOR = "nav[aria-label='breadcrumb'] .breadcrumb-item";
 const QUANTITY_SELECTOR = "input[aria-label='Product Quantity']";
 const INCREASE_SELECTOR = "button[aria-label='Increase Quantity']";
 const DECREASE_SELECTOR = "button[aria-label='Decrease Quantity']";
-const ADD_TO_CART_SELECTOR = "button[aria-label='Add to Cart']";
+const ADD_TO_CART_SELECTOR = "button[aria-label='Add to cart']";
 const PRODUCT_PATH_PREFIX = '/products/';
 
 /** A product's page `/products/{sku}` (UC-007): its details, the quantity stepper and "Add to cart". */

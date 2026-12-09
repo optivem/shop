@@ -20,7 +20,7 @@ const LAST_NAME_SELECTOR = "input[aria-label='Shipping Last Name']";
 const STREET_SELECTOR = "input[aria-label='Shipping Street']";
 const POSTAL_CODE_SELECTOR = "input[aria-label='Shipping Postal Code']";
 const CITY_SELECTOR = "input[aria-label='Shipping City']";
-const COUNTRY_SELECTOR = "select[aria-label='Shipping Country']";
+const COUNTRY_SELECTOR = "select[aria-label='Country (shipping)']";
 /** "Save as my default shipping address", offered on a first order only. */
 const SAVE_AS_DEFAULT_SELECTOR = "input[aria-label='Save as Default Address']";
 const COUPON_CODE_SELECTOR = "input[aria-label='Checkout Coupon Code']";

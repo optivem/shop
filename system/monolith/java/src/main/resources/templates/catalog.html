@@ -135,7 +135,7 @@
                 </p>
                 <div class="d-flex align-items-center gap-2">
                     <label for="catalog-sort" class="form-label mb-0 text-body-secondary">Sort by</label>
-                    <select id="catalog-sort" name="sort" form="catalogQuery" class="form-select w-auto" aria-label="Sort">
+                    <select id="catalog-sort" name="sort" form="catalogQuery" class="form-select w-auto" aria-label="Sort by">
                         <option th:each="option : ${sortOptions}" th:value="${option.value()}"
                                 th:selected="${query.sort() == option.value()}" th:text="${option.label()}">Featured</option>
                     </select>

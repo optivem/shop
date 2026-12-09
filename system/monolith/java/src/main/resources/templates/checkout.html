@@ -51,7 +51,7 @@
                         <div th:replace="~{checkout :: textField('city', 'City', 'Shipping City', ${address.city}, 'col-md-4')}"></div>
                         <div class="col-md-4">
                             <label for="shipping-country" class="form-label">Country</label>
-                            <select id="shipping-country" name="country" aria-label="Shipping Country"
+                            <select id="shipping-country" name="country" aria-label="Country (shipping)"
                                     th:class="${'form-select' + (fieldErrors.containsKey('country') ? ' is-invalid' : '')}"
                                     th:attr="aria-invalid=${fieldErrors.containsKey('country') ? 'true' : null}">
                                 <option value="">Select a country</option>

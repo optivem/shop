@@ -11,7 +11,7 @@ import java.util.List;
 /** A product's page `/products/{sku}` (UC-007): its details, the quantity stepper and "Add to cart". */
 public class ProductPage extends BasePage {
     private static final String TITLE_SELECTOR = "h1[aria-label='Product Title']";
-    private static final String BACK_TO_CATALOG_SELECTOR = "[aria-label='Back to Catalog']";
+    private static final String BACK_TO_CATALOG_SELECTOR = "[aria-label='Back to the catalog']";
     private static final String NOT_FOUND_HEADING_SELECTOR = ":has(> " + BACK_TO_CATALOG_SELECTOR + ") > h1";
     private static final String UNAVAILABLE_SELECTOR = "main .alert-danger";
     /** Exactly one of these shows once the product page has loaded: the product, product not found or the ERP outage. */
@@ -27,7 +27,7 @@ public class ProductPage extends BasePage {
     private static final String QUANTITY_SELECTOR = "input[aria-label='Product Quantity']";
     private static final String INCREASE_SELECTOR = "button[aria-label='Increase Quantity']";
     private static final String DECREASE_SELECTOR = "button[aria-label='Decrease Quantity']";
-    private static final String ADD_TO_CART_SELECTOR = "button[aria-label='Add to Cart']";
+    private static final String ADD_TO_CART_SELECTOR = "button[aria-label='Add to cart']";
     private static final String PRODUCT_PATH_PREFIX = "/products/";
 
     private String notificationMessage;

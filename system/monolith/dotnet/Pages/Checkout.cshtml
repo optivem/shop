@@ -62,7 +62,7 @@
                     @{ var countryError = Model.FieldError("country"); }
                     <div class="col-md-4">
                         <label for="shipping-country" class="form-label">Country</label>
-                        <select id="shipping-country" name="country" aria-label="Shipping Country"
+                        <select id="shipping-country" name="country" aria-label="Country (shipping)"
                                 class="form-select@(countryError != null ? " is-invalid" : null)"
                                 aria-invalid="@(countryError != null ? "true" : null)">
                             <option value="">Select a country</option>
