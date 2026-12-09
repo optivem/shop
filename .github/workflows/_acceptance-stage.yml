@@ -125,6 +125,7 @@ jobs:
       name: ${{ inputs.architecture }}-${{ inputs.language }}-acceptance
       deployment: false   # no automatic deployment record (ref = dispatch ref); nothing reads it
     permissions:
+      actions: read
       contents: read
       packages: read
     outputs:
@@ -153,6 +154,24 @@ jobs:
           GCP_SERVICE_ACCOUNT: ${{ vars.GCP_SERVICE_ACCOUNT }}
           SYSTEM_NAME: ${{ vars.SYSTEM_NAME }}
           WORKFLOW_TOKEN: ${{ secrets.WORKFLOW_TOKEN }}
+
+      # Scheduled runs only: cloud runs cost money, so run only when the last finished Docker Compose
+      # acceptance run of the same flavor passed. This gate exists only to save that cost; a team without
+      # Docker Compose stages deletes this step. It fails (not skips) the run: a skipped run counts as
+      # the last green run, so the unchanged commit would never be retried once Docker Compose is green.
+      - name: Check Last Docker Compose Run Passed
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DOCKER_WORKFLOW: ${{ env.PREFIX }}-acceptance-stage-docker-compose.yml
+        run: |
+          set -euo pipefail
+          conclusion=$(gh run list --workflow "$DOCKER_WORKFLOW" --status completed --limit 20             --json conclusion --jq '[.[] | select(.conclusion == "success" or .conclusion == "failure")][0].conclusion // ""')
+          if [[ "$conclusion" != success ]]; then
+            echo "::error::The last Docker Compose run ($DOCKER_WORKFLOW) did not pass (conclusion: ${conclusion:-none}); not spending cloud cost until it is green."
+            exit 1
+          fi
+          echo "Last $DOCKER_WORKFLOW run passed."
 
       - name: Checkout Repository
         uses: actions/checkout@v7

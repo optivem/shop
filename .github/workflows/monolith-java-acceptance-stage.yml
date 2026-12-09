@@ -5,13 +5,17 @@ run-name: >-
 
 # Cloud acceptance stage: the real acceptance stage, in a production-like environment (Cloud Run).
 # It owns the release candidate (monolith-java-v<x.y.z>-rc.N) that QA consumes. Dispatch it
-# manually on a commit that passed the Docker Compose gates
+# (hourly, or manually) on a commit that passed the Docker Compose gates
 # (monolith-java-acceptance-stage-docker-compose[-legacy].yml).
 
 on:
-  # Manual only, to keep cloud costs at zero; uncomment to run it automatically.
-  # schedule:
-  #   - cron: '0 * * * *'  # Run every hour
+  # Hourly, half an hour after the Docker Compose stage. A run is skipped when nothing changed
+  # since the last green run, and fails when the last monolith-java-acceptance-stage-docker-compose
+  # run did not pass. That last gate is there ONLY to save cloud cost (a Cloud Run deployment
+  # is paid for): a team without Docker Compose stages runs this stage plain hourly, so it
+  # would drop that check (the "Check Last Docker Compose Run Passed" step in _acceptance-stage.yml).
+  schedule:
+    - cron: '30 * * * *'
   workflow_dispatch:
     inputs:
       commit-sha:
