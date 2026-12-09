@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Fails when a commit-stage workflow reads a repo file it does not list in its trigger paths:
-# the gh-optivem config named by GH_OPTIVEM_CONFIG, every local action it uses
-# (./.github/actions/<name>), and the contracts/ pact folder when it mentions contracts/.
+# the gh-optivem config named by GH_OPTIVEM_CONFIG and every local action it uses
+# (./.github/actions/<name>). It does not check other paths (e.g. contracts/**).
 # Both the push and the pull_request trigger must list each file.
 set -euo pipefail
 cd "$(dirname "$0")/.."
