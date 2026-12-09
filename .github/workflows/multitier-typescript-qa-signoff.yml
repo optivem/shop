@@ -33,7 +33,7 @@ jobs:
       - name: Resolve Latest QA-Deployed RC
         id: resolve-latest
         if: inputs.version == ''
-        uses: optivem/actions/resolve-latest-deployed-prerelease@v1
+        uses: optivem/actions/resolve-latest-prerelease-with-deployment@v1
         with:
           environment: multitier-typescript-qa
           ref-prefix: multitier-typescript-v
