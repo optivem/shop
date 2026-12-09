@@ -64,9 +64,10 @@ public class PublishCoupon : BaseMyShopUseCase<VoidValue, VoidVerification>
         {
             Code = couponCode,
             DiscountRate = string.IsNullOrWhiteSpace(_discountRate) ? null : _discountRate,
-            ValidFrom = string.IsNullOrWhiteSpace(_validFrom) ? null : _validFrom,
-            ValidTo = string.IsNullOrWhiteSpace(_validTo) ? null : _validTo,
-            UsageLimit = string.IsNullOrWhiteSpace(_usageLimit) ? null : _usageLimit
+            // Sent as given: null (Empty) leaves the field out, "" (EmptyString) sends an empty string.
+            ValidFrom = _validFrom,
+            ValidTo = _validTo,
+            UsageLimit = _usageLimit
         };
 
         var result = await _driver.PublishCouponAsync(request).MapVoidAsync();
