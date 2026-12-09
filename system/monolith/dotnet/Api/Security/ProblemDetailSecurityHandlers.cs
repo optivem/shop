@@ -33,6 +33,7 @@ public static class ProblemDetailSecurityHandlers
             traceId = ProblemTraceId.Of(context),
         };
         return context.Response.WriteAsJsonAsync(
-            problem, options: (JsonSerializerOptions?)null, contentType: ProblemJsonContentType);
+            problem, options: (JsonSerializerOptions?)null, contentType: ProblemJsonContentType,
+            cancellationToken: context.RequestAborted);
     }
 }
