@@ -8,8 +8,7 @@ namespace MyCompany.MyShop.Monolith.Tests.Integration;
 
 public abstract class AbstractIntegrationTest : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder()
-        .WithImage("postgres:16-alpine")
+    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:16-alpine")
         .WithDatabase("app")
         .WithUsername("app")
         .WithPassword("app")

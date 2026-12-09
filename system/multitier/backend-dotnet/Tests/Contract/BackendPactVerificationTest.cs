@@ -56,8 +56,7 @@ public class BackendPactVerificationTest : IAsyncLifetime
 {
     private readonly ITestOutputHelper _output;
 
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder()
-        .WithImage("postgres:16-alpine")
+    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:16-alpine")
         .WithDatabase("app")
         .WithUsername("app")
         .WithPassword("app")

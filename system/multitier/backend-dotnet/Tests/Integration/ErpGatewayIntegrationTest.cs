@@ -17,8 +17,7 @@ public sealed class ErpWireMockFixture : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        _container = new ContainerBuilder()
-            .WithImage("wiremock/wiremock:3.9.0")
+        _container = new ContainerBuilder("wiremock/wiremock:3.9.0")
             .WithPortBinding(8080, assignRandomHostPort: true)
             // HTTP, not TCP: Jetty accepts on 8080 before it serves, so a TCP wait let the first
             // requests hit "connection reset by peer". Same wait as the TypeScript integration test.
