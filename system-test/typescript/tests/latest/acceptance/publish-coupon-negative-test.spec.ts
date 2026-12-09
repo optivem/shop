@@ -96,6 +96,32 @@ forChannels(ChannelType.API)(() => {
             .fieldErrorMessage('validTo', 'Valid to must be a valid date-time');
     });
 
+    test('cannotPublishCouponWithUnparseableValidFrom', criteria('UC-004.10'), async ({ scenario }) => {
+        await scenario
+            .when()
+            .publishCoupon()
+            .withCouponCode('INVALID-OPTIONAL')
+            .withDiscountRate('0.15')
+            .withValidFrom('abc')
+            .then()
+            .shouldFail()
+            .errorMessage('The request contains one or more validation errors')
+            .fieldErrorMessage('validFrom', 'Valid from must be a valid date-time');
+    });
+
+    test('cannotPublishCouponWithUnparseableValidTo', criteria('UC-004.10'), async ({ scenario }) => {
+        await scenario
+            .when()
+            .publishCoupon()
+            .withCouponCode('INVALID-OPTIONAL')
+            .withDiscountRate('0.15')
+            .withValidTo('abc')
+            .then()
+            .shouldFail()
+            .errorMessage('The request contains one or more validation errors')
+            .fieldErrorMessage('validTo', 'Valid to must be a valid date-time');
+    });
+
     test('cannotPublishCouponWithValidToBeforeValidFrom', criteria('UC-004.11'), async ({ scenario }) => {
         await scenario
             .when()

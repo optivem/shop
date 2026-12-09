@@ -107,6 +107,36 @@ public class PublishCouponNegativeTest : BaseAcceptanceTest
 
     [Theory]
     [ChannelData(ChannelType.API)]
+    [Trait("tag", "UC-004.10")]
+    public async Task CannotPublishCouponWithUnparseableValidFrom(Channel channel)
+    {
+        await Scenario(channel)
+            .When().PublishCoupon()
+                .WithCouponCode("INVALID-OPTIONAL")
+                .WithDiscountRate("0.15")
+                .WithValidFrom("abc")
+            .Then().ShouldFail()
+            .ErrorMessage("The request contains one or more validation errors")
+            .FieldErrorMessage("validFrom", "Valid from must be a valid date-time");
+    }
+
+    [Theory]
+    [ChannelData(ChannelType.API)]
+    [Trait("tag", "UC-004.10")]
+    public async Task CannotPublishCouponWithUnparseableValidTo(Channel channel)
+    {
+        await Scenario(channel)
+            .When().PublishCoupon()
+                .WithCouponCode("INVALID-OPTIONAL")
+                .WithDiscountRate("0.15")
+                .WithValidTo("abc")
+            .Then().ShouldFail()
+            .ErrorMessage("The request contains one or more validation errors")
+            .FieldErrorMessage("validTo", "Valid to must be a valid date-time");
+    }
+
+    [Theory]
+    [ChannelData(ChannelType.API)]
     [Trait("tag", "UC-004.11")]
     public async Task CannotPublishCouponWithValidToBeforeValidFrom(Channel channel)
     {

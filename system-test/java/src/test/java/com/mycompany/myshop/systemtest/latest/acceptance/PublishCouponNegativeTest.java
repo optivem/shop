@@ -98,6 +98,34 @@ class PublishCouponNegativeTest extends BaseAcceptanceTest {
                     .fieldErrorMessage("validTo", "Valid to must be a valid date-time");
     }
 
+    @Tag("UC-004.10")
+    @TestTemplate
+    @Channel(ChannelType.API)
+    void cannotPublishCouponWithUnparseableValidFrom() {
+        scenario
+                .when().publishCoupon()
+                    .withCouponCode("INVALID-OPTIONAL")
+                    .withDiscountRate("0.15")
+                    .withValidFrom("abc")
+                .then().shouldFail()
+                    .errorMessage("The request contains one or more validation errors")
+                    .fieldErrorMessage("validFrom", "Valid from must be a valid date-time");
+    }
+
+    @Tag("UC-004.10")
+    @TestTemplate
+    @Channel(ChannelType.API)
+    void cannotPublishCouponWithUnparseableValidTo() {
+        scenario
+                .when().publishCoupon()
+                    .withCouponCode("INVALID-OPTIONAL")
+                    .withDiscountRate("0.15")
+                    .withValidTo("abc")
+                .then().shouldFail()
+                    .errorMessage("The request contains one or more validation errors")
+                    .fieldErrorMessage("validTo", "Valid to must be a valid date-time");
+    }
+
     @Tag("UC-004.11")
     @TestTemplate
     @Channel(ChannelType.API)
