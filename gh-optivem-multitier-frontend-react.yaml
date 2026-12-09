@@ -11,7 +11,7 @@ project:
   url: https://github.com/orgs/optivem/projects/20
 
 component:
-  name: frontend-react
+  name: frontend
   path: system/multitier/frontend-react
   repo: optivem/shop
   lang: typescript
