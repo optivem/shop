@@ -144,7 +144,7 @@ sonar {
 		property 'sonar.projectName', 'shop-monolith-java'
 		property 'sonar.organization', 'optivem'
 		property 'sonar.coverage.jacoco.xmlReportPaths', "${buildDir}/reports/jacoco/test/jacocoTestReport.xml"
-		property 'sonar.issue.ignore.multicriteria', 'e1,e2,e3,e4,e5'
+		property 'sonar.issue.ignore.multicriteria', 'e1,e2,e3,e4,e5,e6,e7'
 		property 'sonar.issue.ignore.multicriteria.e1.ruleKey', 'java:S2699'
 		property 'sonar.issue.ignore.multicriteria.e1.resourceKey', 'src/test/**'
 		property 'sonar.issue.ignore.multicriteria.e2.ruleKey', 'java:S2638'
@@ -161,5 +161,13 @@ sonar {
 		// and rethrown through the resilience4j decorator; removing the declaration does not compile (false positive).
 		property 'sonar.issue.ignore.multicriteria.e5.ruleKey', 'java:S1130'
 		property 'sonar.issue.ignore.multicriteria.e5.resourceKey', '**/GatewayHttpClient.java'
+		// e6 java:S3330: the XSRF-TOKEN cookie is read by the pages' fetch() calls (double-submit CSRF), so it cannot be
+		// HttpOnly; SameSite=Lax is set instead (intended).
+		property 'sonar.issue.ignore.multicriteria.e6.ruleKey', 'java:S3330'
+		property 'sonar.issue.ignore.multicriteria.e6.resourceKey', '**/SecurityConfig.java'
+		// e7 java:S4502: CSRF is checked for browser sessions and skipped only for Bearer requests, which carry no
+		// ambient credentials, so a cross-site request cannot use them (intended).
+		property 'sonar.issue.ignore.multicriteria.e7.ruleKey', 'java:S4502'
+		property 'sonar.issue.ignore.multicriteria.e7.resourceKey', '**/SecurityConfig.java'
 	}
 }

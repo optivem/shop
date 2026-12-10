@@ -30,7 +30,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <SonarQubeSetting Include="sonar.issue.ignore.multicriteria" Value="e1,e2,e3,e4" />
+    <SonarQubeSetting Include="sonar.issue.ignore.multicriteria" Value="e1,e2,e3,e4,e5,e6" />
     <SonarQubeSetting Include="sonar.issue.ignore.multicriteria.e1.ruleKey" Value="csharpsquid:S2699" />
     <SonarQubeSetting Include="sonar.issue.ignore.multicriteria.e1.resourceKey" Value="Tests/**" />
     <SonarQubeSetting Include="sonar.issue.ignore.multicriteria.e2.ruleKey" Value="csharpsquid:S1118" />
@@ -39,6 +39,14 @@
     <SonarQubeSetting Include="sonar.issue.ignore.multicriteria.e3.resourceKey" Value="appsettings.json" />
     <SonarQubeSetting Include="sonar.issue.ignore.multicriteria.e4.ruleKey" Value="css:S4654" />
     <SonarQubeSetting Include="sonar.issue.ignore.multicriteria.e4.resourceKey" Value="wwwroot/**" />
+    <!-- e5 csharpsquid:S3330: the XSRF-TOKEN cookie is read by the pages' fetch() calls (double-submit CSRF),
+         so it cannot be HttpOnly; SameSite=Lax is set instead (intended). -->
+    <SonarQubeSetting Include="sonar.issue.ignore.multicriteria.e5.ruleKey" Value="csharpsquid:S3330" />
+    <SonarQubeSetting Include="sonar.issue.ignore.multicriteria.e5.resourceKey" Value="**/AuthenticationExtensions.cs" />
+    <!-- e6 csharpsquid:S2092: the XSRF-TOKEN cookie is Secure whenever the request is https (Request.IsHttps),
+         so the plain-http docker test stacks still receive it (intended). -->
+    <SonarQubeSetting Include="sonar.issue.ignore.multicriteria.e6.ruleKey" Value="csharpsquid:S2092" />
+    <SonarQubeSetting Include="sonar.issue.ignore.multicriteria.e6.resourceKey" Value="**/AuthenticationExtensions.cs" />
   </ItemGroup>
 
 </Project>
