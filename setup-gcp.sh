@@ -2,7 +2,8 @@
 set -euo pipefail
 
 # Setup Google Cloud infrastructure using Terraform
-# Prerequisite: gcloud, gh, neonctl (database.provider neon) and yq (to read cloud.yaml) authenticated/installed, and a GCP billing account
+# Prerequisite: gcloud, gh, neonctl (database.provider neon) and yq (to read cloud.yaml) authenticated/installed, and a GCP billing account;
+#   with --env acceptance|qa|production and database.provider neon also psql (the environment's own database role)
 # Settings: cloud.yaml in the repo root (system name, database, sign-in, GCP region, kill-switch amount, Cloud Run
 #   sizes, custom domains); every key and its default: terraform/README.md, "Cloud settings (cloud.yaml)".
 #   Without cloud.yaml every setting takes its default.
@@ -25,6 +26,8 @@ set -euo pipefail
 #     acceptance: acceptance, <architecture>-<language>-acceptance     qa: qa, <architecture>-<language>-qa
 #     production: production, production-release, <architecture>-<language>-production
 #     any other name: a GitHub Environment of that name
+#   With database.provider neon, acceptance, qa and production also get their own Neon role, <system>_<env>, which owns
+#   only that environment's databases, and its credentials in the project's <system>-db secret (terraform/neon.sh)
 #   Without --env: one project for the whole system, state prefix <owner/repo>, repo-level variables.
 
 # shellcheck source=terraform/state-backend.sh

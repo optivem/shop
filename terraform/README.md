@@ -18,6 +18,7 @@ This directory contains the Terraform configuration and helper scripts that set 
 - `gh` CLI — [Install](https://cli.github.com)
 - `neonctl` — pinned by `NEONCTL_VERSION` in [neon.sh](neon.sh); falls back to `npx` if it is not installed
 - `jq`, `yq` ([mikefarah/yq](https://github.com/mikefarah/yq#install) v4, reads `cloud.yaml`) and Node.js
+- `psql` (the PostgreSQL client), only for `./setup-gcp.sh --env acceptance|qa|production` with Neon: it sets up the environment's own database role (see [One project per environment](#one-project-per-environment---env))
 - GCP account with active billing and a Neon account
 
 The [dev container](../.devcontainer/README.md) has all of these.
@@ -138,14 +139,23 @@ By default one GCP project holds every environment of the system (acceptance, QA
 - **Terraform state**: prefix `<owner>/<repo>/<env>` in the shared state bucket (see [State](#state)).
 - **GitHub variables**: `GCP_PROJECT_ID`, `GCP_REGION`, `GCP_WORKLOAD_IDENTITY_PROVIDER` and `GCP_SERVICE_ACCOUNT` go on every GitHub Environment of that stage, which overrides the repo variables of the same name in the jobs that run there: `acceptance` → `acceptance` and `<architecture>-<language>-acceptance`; `qa` → `qa` and `<architecture>-<language>-qa`; `production` → `production`, `production-release` and `<architecture>-<language>-production`; a scratch name → a GitHub Environment of that name. A missing GitHub Environment is created; an existing one keeps its protection rules. `SYSTEM_NAME` and the domains stay repo variables.
 - **Teardown** `--env` deletes the environment's project and its `GCP_*` GitHub Environment variables, never the GitHub Environments themselves (they may hold protection rules and secrets), the Neon project or the repo variables.
-- **Shared still**: the Neon project and its databases (one role for every environment until optivem/shop#295), and `SYSTEM_NAME`.
+- **Database credentials** (Neon): `acceptance`, `qa` and `production` each get their own Neon role, `<system>_<env>`, which owns only that environment's databases: acceptance `_real` and `_stub`, QA `_qa`, production `_production`, and with sign-in its own Keycloak database (acceptance `<system>_keycloak_acceptance`, QA `<system>_keycloak_qa`, production the existing `<system>_keycloak`, so production's users stay). `CONNECT` on them is revoked from `PUBLIC`, the shared `neondb_owner` role and `neon_superuser` (every role neonctl creates belongs to it), so acceptance's credentials can't reach production's data. The role's credentials go into the environment project's `<system>-db` secret, which the pipelines of that environment read; its `keycloak_database` field tells the `deploy-keycloak` action which Keycloak database to use. Each run creates only its environment's databases. Needs `psql` (ownership and `CONNECT` are SQL, which neonctl can't run). A scratch environment keeps the shared role and every database.
+- **Shared still**: the Neon project, and `SYSTEM_NAME`.
+
+#### Moving environments set up before the per-environment database roles
+
+An environment set up with `--env` before each got its own database role still holds the shared `neondb_owner` credentials. Once per environment, in the order acceptance, qa, production:
+
+1. Re-run `./setup-gcp.sh --env <env>` (with the same `FLAVORS`). It creates the role `<system>_<env>`, moves the environment's existing databases to it with everything in them (tables, sequences, views, functions, types, schemas; data untouched), revokes `CONNECT` from the other roles, and replaces the `<system>-db` secret with the role's credentials. With sign-in, acceptance and QA get fresh, empty Keycloak databases: their realms are imported from `docker/keycloak` on Keycloak's first start, and QA users made by hand must be made again; production keeps `<system>_keycloak` and its users.
+2. Run that environment's stages once, so every service (Keycloak included) starts with the new credentials: a service still running on the old ones loses its database connection until it is redeployed.
+3. The other environments' databases (e.g. `_qa` and `_production` that an earlier acceptance run created) stay as they are until their own environment's run moves them; the old shared `<system>_keycloak` is production's from then on.
 
 #### Moving a single-project system to one project per environment
 
 1. Set up each environment next to the old project: `./setup-gcp.sh --env acceptance`, then `qa`, then `production`, each with every flavor the pipelines use (the default `FLAVORS` is all six; step 4 removes the repo-level variables a flavor left out would still need). Each new project gets its own secrets (Neon credentials, and with sign-in the Keycloak ones), created by the script.
 2. Run each stage once (acceptance, QA, production) and check it deploys to its environment's project: the run's GCP project ID is the new one. The pipelines redeploy the Cloud Run services; nothing is copied from the old project.
 3. Custom domains: remove each domain mapping from the old project first (a domain maps to one project at a time), then re-run `./setup-gcp.sh --env <env>` for the environment that owns it (its `domain` in `cloud.yaml`), and move the CNAME targets if they change.
-4. Delete the old project, but not with `./teardown-gcp.sh` (no `--env`): that also deletes the Neon project, which the environments still use until optivem/shop#295 gives each its own database credentials. Instead: `gcloud projects delete <old-project-id>`, `gh variable delete <name>` for the repo-level `GCP_PROJECT_ID`, `GCP_REGION`, `GCP_WORKLOAD_IDENTITY_PROVIDER` and `GCP_SERVICE_ACCOUNT`, and remove the old state file alone: `gcloud storage rm gs://<state-project>-tfstate/<owner>/<repo>/default.tfstate` (never a recursive delete of `<owner>/<repo>/`: the environments' states live under it; `gcloud projects list --filter=labels.purpose=terraform-state` names `<state-project>`). Deleting the project also discards its Secret Manager values (e.g. a generated Keycloak admin password); the new projects have their own. A deleted project can be restored for 30 days (`gcloud projects undelete`).
+4. Delete the old project, but not with `./teardown-gcp.sh` (no `--env`): that also deletes the Neon project, which the environments still use. Instead: `gcloud projects delete <old-project-id>`, `gh variable delete <name>` for the repo-level `GCP_PROJECT_ID`, `GCP_REGION`, `GCP_WORKLOAD_IDENTITY_PROVIDER` and `GCP_SERVICE_ACCOUNT`, and remove the old state file alone: `gcloud storage rm gs://<state-project>-tfstate/<owner>/<repo>/default.tfstate` (never a recursive delete of `<owner>/<repo>/`: the environments' states live under it; `gcloud projects list --filter=labels.purpose=terraform-state` names `<state-project>`). Deleting the project also discards its Secret Manager values (e.g. a generated Keycloak admin password); the new projects have their own. A deleted project can be restored for 30 days (`gcloud projects undelete`).
 
 ### Manual Terraform Usage
 
@@ -177,7 +187,8 @@ Every name derives from `system` in [`cloud.yaml`](#cloud-settings-cloudyaml), o
 | GCP project | `my-app-<random 6 hex>` |
 | Neon project | `my-app` |
 | Secrets | `my-app-db`; with sign-in also `my-app-keycloak-admin-password`, `my-app-monolith-client-secret`, `my-app-monolith-session-secret` |
-| Databases | `my_app_<arch>_<language>_<real\|stub\|qa\|production>` for every variant (`multitier`/`monolith` × `java`/`dotnet`/`typescript`, e.g. `my_app_multitier_java_real`); with sign-in also `my_app_keycloak` |
+| Databases | `my_app_<arch>_<language>_<real\|stub\|qa\|production>` for every variant (`multitier`/`monolith` × `java`/`dotnet`/`typescript`, e.g. `my_app_multitier_java_real`); with sign-in also `my_app_keycloak` (with `--env`: production's; acceptance and QA get `my_app_keycloak_acceptance` and `my_app_keycloak_qa`) |
+| Neon roles | `neondb_owner`, shared; with `--env acceptance\|qa\|production` also `my_app_acceptance`, `my_app_qa`, `my_app_production` |
 
 Hyphens are valid in GCP names but not in unquoted Postgres identifiers, so database names replace them with underscores. The system name is limited to 14 characters because it prefixes Cloud Run service names, which are limited to 49 (e.g. `<system>-multitier-typescript-real-frontend`). The longest names, `<system>-multitier-typescript-production-{frontend,backend}`, leave only 8 (12 for multitier-dotnet): Terraform warns at plan time and the deploy fails early with the name if it's longer. The names can't simply be shortened, because the imported Keycloak realms (with sign-in) hold redirect URIs built from them.
 

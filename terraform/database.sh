@@ -6,7 +6,9 @@
 #   db_check_auth   prerequisite check (CLI installed, logged in); prints ✅/❌ like the other checks, non-zero on ❌
 #   db_provision    setup: creates the system's databases (one per stack, see setup-gcp.sh) and stores their
 #                   credentials, {host, port, user, password}, in the <system>-db secret of $PROJECT_ID; re-runnable.
-#                   Reads SYSTEM, DB_PREFIX, SELECTED_FLAVORS, KEYCLOAK, PROJECT_ID and secret_has_version.
+#                   An optional keycloak_database names the environment's Keycloak database (default
+#                   <system>_keycloak; the deploy-keycloak action reads it).
+#                   Reads SYSTEM, DB_PREFIX, SELECTED_FLAVORS, KEYCLOAK, ENVIRONMENT, PROJECT_ID and secret_has_version.
 #   db_find         teardown: sets DB_TEARDOWN to what db_delete would delete (empty: nothing); reads SYSTEM
 #   db_delete       teardown: deletes it
 #
