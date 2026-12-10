@@ -81,7 +81,32 @@ echo ""
 echo "Optional (cloud work: setup-gcp.sh, docs/operations/*):"
 cloud_kind=optional
 fi
-check "$cloud_kind" "gcloud CLI" "gcloud --version" "" "gcloud auth list --filter=status:ACTIVE --format='value(account)' | grep -q ." authenticated Google.CloudSDK --cask\ google-cloud-sdk "https://cloud.google.com/sdk/docs/install" "gcloud auth login"
+# gcloud runs on Python: when it is installed but cannot find one, fail here with fix steps instead of later in setup
+gcloud_py_failed=0
+if command -v gcloud >/dev/null 2>&1; then
+  gcloud_py_ok=1
+  gcloud_py_out=$(gcloud --version 2>&1) || gcloud_py_ok=0
+  grep -qi 'python' <<< "$gcloud_py_out" && gcloud_py_ok=0
+  if (( ! gcloud_py_ok )); then
+    gcloud_py_failed=1
+    if [[ "$cloud_kind" == required ]]; then
+      echo "  ❌ gcloud CLI: installed, but it cannot find a working Python"
+      MISSING_REQUIRED=$((MISSING_REQUIRED + 1))
+    else
+      echo "  ⚠️  gcloud CLI: installed, but it cannot find a working Python (optional)"
+      MISSING_OPTIONAL=$((MISSING_OPTIONAL + 1))
+    fi
+    echo "   gcloud said: $(head -n 3 <<< "$gcloud_py_out" | tr '\r\n' '  ')"
+    echo "   Fix, step by step:"
+    echo "   1. Install Python 3 if you have none (Windows: winget install Python.Python.3.12; macOS: brew install python; Linux: your distro's python3 package)."
+    echo "   2. Point gcloud at it permanently:"
+    echo "      Windows: setx CLOUDSDK_PYTHON \"<path to python.exe>\"   (then open a new terminal)"
+    echo "      macOS/Linux: add 'export CLOUDSDK_PYTHON=<path to python3>' to ~/.bashrc or ~/.zshrc"
+    echo "   Or reinstall the Google Cloud SDK with its bundled Python (Windows: winget install Google.CloudSDK; https://cloud.google.com/sdk/docs/install)."
+    echo "   Check: gcloud --version runs with no Python warning."
+  fi
+fi
+(( gcloud_py_failed )) || check "$cloud_kind" "gcloud CLI" "gcloud --version" "" "gcloud auth list --filter=status:ACTIVE --format='value(account)' | grep -q ." authenticated Google.CloudSDK --cask\ google-cloud-sdk "https://cloud.google.com/sdk/docs/install" "gcloud auth login"
 check "$cloud_kind" "terraform CLI" "terraform version" "" "" "" Hashicorp.Terraform hashicorp/tap/terraform "https://developer.hashicorp.com/terraform/install"
 # neonctl: a global install, or npx, which terraform/neon.sh uses to run the pinned NEONCTL_VERSION when it is missing
 NEONCTL_PIN=$(sed -n 's/^NEONCTL_VERSION=//p' "$(dirname "$0")/terraform/neon.sh" | tr -d '\r')
