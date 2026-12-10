@@ -41,6 +41,24 @@ jobs:
     env:
       PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr-number }}
     steps:
+      # The review runs Claude with the API key in a checkout of the PR's own code, whose
+      # .claude/ settings (hooks), .mcp.json and CLAUDE.md Claude Code would load. Only
+      # PRs from branches of this repo are trusted with that; a fork PR is refused here,
+      # for both triggers, before the secret is read or anything is checked out.
+      - name: Refuse pull requests from forks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if ! cross=$(gh pr view "$PR_NUMBER" -R "$GITHUB_REPOSITORY" --json isCrossRepository -q .isCrossRepository); then
+            echo "::error::Could not read pull request #$PR_NUMBER in $GITHUB_REPOSITORY (does it exist?); refusing to review it."
+            exit 1
+          fi
+          if [ "$cross" != "false" ]; then
+            echo "::error::Pull request #$PR_NUMBER comes from a fork (isCrossRepository=$cross). The AI test-gap review only runs on branches of this repo, because it runs Claude with the API key in a checkout of the PR's code."
+            exit 1
+          fi
+
       - name: Check the API key secret
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -63,7 +81,7 @@ jobs:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           claude_args: >-
             --max-turns 25
-            --allowedTools "Read,Glob,Grep,Write,Bash(gh pr diff:*),Bash(gh pr view:*),Bash(gh pr comment:*)"
+            --allowedTools "Read,Glob,Grep,Write(//tmp/test-gap-review.md),Bash(gh pr diff:*),Bash(gh pr view:*),Bash(gh pr comment:*)"
           prompt: |
             You review pull request #${{ env.PR_NUMBER }} in ${{ github.repository }} for missing tests.
             You only read code and post one comment. Do not change, commit or push any file in the repo,

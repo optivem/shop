@@ -21,8 +21,8 @@ a focused prompt, written in the workflow itself:
 4. Post one comment: a table of changed behaviour, covering test or "missing", and the missing checks, plus the
    test it would add for each gap (level, file, name, `UC-NNN.M` criterion).
 
-Claude may only read the repo, write its comment to a temp file, and run `gh pr view`, `gh pr diff` and
-`gh pr comment` (at most 25 turns, 15 minutes). The job's token can read the code and comment on PRs, nothing more.
+Claude may only read the repo, write its comment to one file (`/tmp/test-gap-review.md`), and run `gh pr view`,
+`gh pr diff` and `gh pr comment` (at most 25 turns, 15 minutes). The job's token can read the code and comment on PRs, nothing more.
 
 ## Setup
 
@@ -44,7 +44,11 @@ No GitHub App is needed: the action uses the workflow's own `GITHUB_TOKEN`.
 - **By hand**: Actions > ai-test-gap-review > Run workflow, with the PR number, or
   `gh workflow run ai-test-gap-review.yml -f pr-number=<N>`.
 
-Pull requests from forks get no secrets, so the review can only run on branches of this repo.
+**Only PRs from branches of this repo.** The workflow's first step refuses a pull request from a fork, for both
+triggers (label and Run workflow), before it reads the secret or checks anything out: it asks GitHub whether the PR
+is cross-repository and fails the run with an error when it is, or when it cannot tell. The review checks out the
+PR's own code, and Claude Code would load that code's `.claude/` settings (hooks), `.mcp.json` and `CLAUDE.md`
+while holding the API key, so code from outside the repo is never run that way.
 
 ## Demo
 
