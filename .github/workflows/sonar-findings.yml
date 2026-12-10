@@ -1,0 +1,56 @@
+# Optivem: keep one open "SonarCloud: <project>" issue per SonarCloud project key, rewritten when its findings change
+# and closed on a clean analysis; the weekly run also warns when a project's last analysis is stale
+# (optivem/actions file-sonar-findings). /optivem:triage then ranks the issues like any ticket (P3).
+# Install: /optivem:setup writes it as .github/workflows/sonar-findings.yml for a repo with `sonar.enabled`, with the
+# workflows that run the SonarCloud scan under workflow_run.workflows and the project keys they publish to under
+# project-keys, and rewrites it when they change (preflight warns when a watched name or a key no longer matches).
+#
+# The SONAR_TOKEN secret (Browse permission) reads a private project; a public one needs none. A repo with a board
+# adds the issue to it in the intake status; that needs the secret OPTIVEM_PROJECT_TOKEN (or PROJECT_TOKEN)
+# (classic PAT: repo + project), since the default GITHUB_TOKEN can't see projects. In label mode no secret is needed:
+# an issue with no status label counts as backlog.
+name: sonar-findings
+
+on:
+  workflow_run:
+    workflows: ["monolith-dotnet-commit-stage","monolith-java-commit-stage","monolith-typescript-commit-stage","multitier-backend-dotnet-commit-stage","multitier-backend-java-commit-stage","multitier-backend-typescript-commit-stage","multitier-frontend-react-commit-stage"] # the workflows that run the SonarCloud scan
+    types: [completed]
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: sonar-findings
+  cancel-in-progress: false
+
+jobs:
+  file:
+    if: >-
+      github.event_name != 'workflow_run'
+      || (github.event.workflow_run.head_branch == github.event.repository.default_branch
+          && github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: optivem/actions/file-sonar-findings@v1
+        with:
+          project-keys: |
+            optivem_shop-monolith-dotnet
+            optivem_shop-monolith-java
+            optivem_shop-monolith-typescript
+            optivem_shop-multitier-backend-dotnet
+            optivem_shop-multitier-backend-java
+            optivem_shop-multitier-backend-typescript
+            optivem_shop-multitier-frontend-react
+            optivem_shop-tests-dotnet
+            optivem_shop-tests-java
+            optivem_shop-tests-typescript
+          sonar-token: ${{ secrets.SONAR_TOKEN }}
+          labels: P3
+          project: optivem/20
+          project-status: "Backlog"
+          project-token: ${{ secrets.OPTIVEM_PROJECT_TOKEN || secrets.PROJECT_TOKEN }}
