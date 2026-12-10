@@ -257,8 +257,10 @@ export class MyShopUiClient {
     const page = this.requirePage();
     await userLogin.ensureLoggedIn(page, `${CHECKOUT_READY_SELECTOR}, ${CART_READY_SELECTOR}, ${CATALOG_READY_SELECTOR}`);
     // A single-page UI may show its (public) landing page while it still exchanges the login code, and only then
-    // move to the page the visitor came from: wait until the code is gone from the address.
-    await page.waitForURL((url) => !url.searchParams.has('code'), { timeout: PAGE_TIMEOUT_MS });
+    // move to the page the visitor came from: wait until the code is gone from the address. That is a same-document
+    // navigation (replaceState), so wait only for it to commit: the load event may never come again (a request
+    // the page still has open), and waiting for it hangs although the code is already gone.
+    await page.waitForURL((url) => !url.searchParams.has('code'), { timeout: PAGE_TIMEOUT_MS, waitUntil: 'commit' });
     if ((await page.locator(CHECKOUT_READY_SELECTOR).count()) === 0 && page.url().includes(CHECKOUT_PATH)) {
       await page.locator(CHECKOUT_READY_SELECTOR).waitFor({ state: 'visible', timeout: PAGE_TIMEOUT_MS });
     }
@@ -335,8 +337,10 @@ export class MyShopUiClient {
     this.lastResponseStatus = response?.status();
     await userLogin.ensureLoggedIn(page, PROFILE_READY_SELECTOR);
     // A single-page UI may show its (public) landing page while it still exchanges the login code, and only then
-    // move to the page the visitor came from: wait until the code is gone from the address.
-    await page.waitForURL((url) => !url.searchParams.has('code'), { timeout: PAGE_TIMEOUT_MS });
+    // move to the page the visitor came from: wait until the code is gone from the address. That is a same-document
+    // navigation (replaceState), so wait only for it to commit: the load event may never come again (a request
+    // the page still has open), and waiting for it hangs although the code is already gone.
+    await page.waitForURL((url) => !url.searchParams.has('code'), { timeout: PAGE_TIMEOUT_MS, waitUntil: 'commit' });
     const profilePage = new ProfilePage(page);
     await profilePage.waitForLoaded();
     return profilePage;
@@ -366,8 +370,10 @@ export class MyShopUiClient {
     this.lastResponseStatus = response?.status();
     await userLogin.ensureLoggedIn(page, ORDER_DETAILS_READY_SELECTOR);
     // A single-page UI may show its (public) landing page while it still exchanges the login code, and only then
-    // move to the page the visitor came from: wait until the code is gone from the address.
-    await page.waitForURL((url) => !url.searchParams.has('code'), { timeout: PAGE_TIMEOUT_MS });
+    // move to the page the visitor came from: wait until the code is gone from the address. That is a same-document
+    // navigation (replaceState), so wait only for it to commit: the load event may never come again (a request
+    // the page still has open), and waiting for it hangs although the code is already gone.
+    await page.waitForURL((url) => !url.searchParams.has('code'), { timeout: PAGE_TIMEOUT_MS, waitUntil: 'commit' });
     return new OrderDetailsPage(page);
   }
 

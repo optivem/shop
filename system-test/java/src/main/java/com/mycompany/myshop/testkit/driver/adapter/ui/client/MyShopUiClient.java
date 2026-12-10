@@ -1,6 +1,7 @@
 package com.mycompany.myshop.testkit.driver.adapter.ui.client;
 
 import com.microsoft.playwright.*;
+import com.microsoft.playwright.options.WaitUntilState;
 import com.mycompany.myshop.testkit.driver.adapter.ui.client.pages.CartPage;
 import com.mycompany.myshop.testkit.driver.adapter.ui.client.pages.CatalogPage;
 import com.mycompany.myshop.testkit.driver.adapter.ui.client.pages.CheckoutPage;
@@ -255,8 +256,11 @@ public class MyShopUiClient implements AutoCloseable {
         }
         userLogin.ensureLoggedIn(page, CheckoutPage.READY_SELECTOR + ", " + CartPage.READY_SELECTOR + ", " + CatalogPage.READY_SELECTOR);
         // A single-page UI may show its (public) landing page while it still exchanges the login code, and only then
-        // move to the page the visitor came from: wait until the code is gone from the address.
-        page.waitForURL(url -> !url.matches(".*[?&]code=.*"));
+        // move to the page the visitor came from: wait until the code is gone from the address. That is a same-document
+        // navigation (replaceState), so wait only for it to commit: the load event may never come again (a request
+        // the page still has open), and waiting for it hangs although the code is already gone.
+        page.waitForURL(url -> !url.matches(".*[?&]code=.*"),
+                new Page.WaitForURLOptions().setWaitUntil(WaitUntilState.COMMIT));
         if (page.locator(CheckoutPage.READY_SELECTOR).count() == 0 && page.url().contains(CHECKOUT_PATH)) {
             sessionPageClient().waitForVisible(CheckoutPage.READY_SELECTOR);
         }
@@ -344,8 +348,11 @@ public class MyShopUiClient implements AutoCloseable {
         response = page.navigate(baseUrl + PROFILE_PATH);
         userLogin.ensureLoggedIn(page, ProfilePage.READY_SELECTOR);
         // A single-page UI may show its (public) landing page while it still exchanges the login code, and only then
-        // move to the page the visitor came from: wait until the code is gone from the address.
-        page.waitForURL(url -> !url.matches(".*[?&]code=.*"));
+        // move to the page the visitor came from: wait until the code is gone from the address. That is a same-document
+        // navigation (replaceState), so wait only for it to commit: the load event may never come again (a request
+        // the page still has open), and waiting for it hangs although the code is already gone.
+        page.waitForURL(url -> !url.matches(".*[?&]code=.*"),
+                new Page.WaitForURLOptions().setWaitUntil(WaitUntilState.COMMIT));
         var profilePage = new ProfilePage(visitorPageClient);
         profilePage.waitForLoaded();
         return profilePage;
@@ -373,8 +380,11 @@ public class MyShopUiClient implements AutoCloseable {
         response = page.navigate(baseUrl + "/order-details/" + encodedOrderNumber);
         userLogin.ensureLoggedIn(page, OrderDetailsPage.READY_SELECTOR);
         // A single-page UI may show its (public) landing page while it still exchanges the login code, and only then
-        // move to the page the visitor came from: wait until the code is gone from the address.
-        page.waitForURL(url -> !url.matches(".*[?&]code=.*"));
+        // move to the page the visitor came from: wait until the code is gone from the address. That is a same-document
+        // navigation (replaceState), so wait only for it to commit: the load event may never come again (a request
+        // the page still has open), and waiting for it hangs although the code is already gone.
+        page.waitForURL(url -> !url.matches(".*[?&]code=.*"),
+                new Page.WaitForURLOptions().setWaitUntil(WaitUntilState.COMMIT));
         return new OrderDetailsPage(visitorPageClient);
     }
 

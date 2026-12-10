@@ -436,8 +436,11 @@ public class MyShopUiClient : IAsyncDisposable
             ?? throw new InvalidOperationException("Signing in can only be exercised against a system with a login");
         await userLogin.EnsureLoggedInAsync(_page, CheckoutPage.ReadySelector + ", " + CartPage.ReadySelector + ", " + CatalogPage.ReadySelector);
         // A single-page UI may show its (public) landing page while it still exchanges the login code, and only then
-        // move to the page the visitor came from: wait until the code is gone from the address.
-        await _page.WaitForURLAsync(url => !System.Text.RegularExpressions.Regex.IsMatch(url, "[?&]code="));
+        // move to the page the visitor came from: wait until the code is gone from the address. That is a same-document
+        // navigation (replaceState), so wait only for it to commit: the load event may never come again (a request
+        // the page still has open), and waiting for it hangs although the code is already gone.
+        await _page.WaitForURLAsync(url => !System.Text.RegularExpressions.Regex.IsMatch(url, "[?&]code="),
+            new PageWaitForURLOptions { WaitUntil = WaitUntilState.Commit });
         if (await _page.Locator(CheckoutPage.ReadySelector).CountAsync() == 0 && _page.Url.Contains(CheckoutPath))
         {
             await SessionPageClient().WaitForVisibleAsync(CheckoutPage.ReadySelector);
@@ -498,8 +501,11 @@ public class MyShopUiClient : IAsyncDisposable
         _response = await _page.GotoAsync(_baseUrl + ProfilePath);
         await userLogin.EnsureLoggedInAsync(_page, ProfilePage.ReadySelector);
         // A single-page UI may show its (public) landing page while it still exchanges the login code, and only then
-        // move to the page the visitor came from: wait until the code is gone from the address.
-        await _page.WaitForURLAsync(url => !System.Text.RegularExpressions.Regex.IsMatch(url, "[?&]code="));
+        // move to the page the visitor came from: wait until the code is gone from the address. That is a same-document
+        // navigation (replaceState), so wait only for it to commit: the load event may never come again (a request
+        // the page still has open), and waiting for it hangs although the code is already gone.
+        await _page.WaitForURLAsync(url => !System.Text.RegularExpressions.Regex.IsMatch(url, "[?&]code="),
+            new PageWaitForURLOptions { WaitUntil = WaitUntilState.Commit });
         var profilePage = new ProfilePage(_visitorPageClient!);
         await profilePage.WaitForLoadedAsync();
         return profilePage;
@@ -527,8 +533,11 @@ public class MyShopUiClient : IAsyncDisposable
         _response = await _page.GotoAsync($"{_baseUrl}/order-details/{encodedOrderNumber}");
         await userLogin.EnsureLoggedInAsync(_page, OrderDetailsPage.ReadySelector);
         // A single-page UI may show its (public) landing page while it still exchanges the login code, and only then
-        // move to the page the visitor came from: wait until the code is gone from the address.
-        await _page.WaitForURLAsync(url => !System.Text.RegularExpressions.Regex.IsMatch(url, "[?&]code="));
+        // move to the page the visitor came from: wait until the code is gone from the address. That is a same-document
+        // navigation (replaceState), so wait only for it to commit: the load event may never come again (a request
+        // the page still has open), and waiting for it hangs although the code is already gone.
+        await _page.WaitForURLAsync(url => !System.Text.RegularExpressions.Regex.IsMatch(url, "[?&]code="),
+            new PageWaitForURLOptions { WaitUntil = WaitUntilState.Commit });
         return new OrderDetailsPage(_visitorPageClient!);
     }
 
