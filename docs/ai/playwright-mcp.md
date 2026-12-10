@@ -80,6 +80,9 @@ What to watch: Claude checks the page state at the failing step (`browser_snapsh
 `browser_network_requests`) instead of guessing from the code. Typical findings: a locator that matches two
 elements, an assertion that runs before the page has loaded the data, or a real product defect.
 
+To see what the system did behind the page (database rows, application logs), pair it with the shop's own
+[test environment MCP server](test-env-mcp.md).
+
 ## Good practice
 
 - Keep the tests in the DSL: the browser session is for exploring, not for copying selectors into a spec.
