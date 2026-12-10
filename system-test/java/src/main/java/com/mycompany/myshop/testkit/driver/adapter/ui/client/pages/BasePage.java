@@ -74,16 +74,18 @@ public abstract class BasePage {
         return notificationId;
     }
 
+    // The notification is already shown (waitForNewNotification), so its type and field errors are read without
+    // waiting: a waiting check for the type it does not have only ends at the 30 s timeout.
     private boolean isSuccessNotification(String notificationId) {
         var successSelector = withNotificationId(NOTIFICATION_SUCCESS_SELECTOR, notificationId);
-        var isSuccess = pageClient.isVisible(successSelector);
+        var isSuccess = pageClient.isShownNow(successSelector);
 
         if(isSuccess) {
             return true;
         }
 
         var errorSelector = withNotificationId(NOTIFICATION_ERROR_SELECTOR, notificationId);
-        var isError = pageClient.isVisible(errorSelector);
+        var isError = pageClient.isShownNow(errorSelector);
 
         if(isError) {
             return false;
@@ -104,7 +106,7 @@ public abstract class BasePage {
 
     private List<String> readFieldErrors(String notificationId) {
         var selector = withNotificationId(NOTIFICATION_ERROR_FIELD_SELECTOR, notificationId);
-        if (!pageClient.isVisible(selector)) {
+        if (!pageClient.isShownNow(selector)) {
             return List.of();
         }
         return pageClient.readAllTextContents(selector);
