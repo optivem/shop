@@ -668,6 +668,7 @@ jobs:
     permissions:
       contents: read
       packages: write
+      issues: write
     env:
       GH_OPTIVEM_CONFIG: gh-optivem-${{ inputs.architecture }}-${{ inputs.test-language || inputs.language }}.yaml
       # Selects the acceptance environment in every test harness; every URL in it is overridden below.
@@ -681,6 +682,7 @@ jobs:
     outputs:
       version: ${{ steps.rc-version.outputs.version }}
       image-urls: ${{ steps.tag-images.outputs.tagged-image-urls }}
+      since: ${{ steps.tickets-start.outputs.since }}
     steps:
       - name: Resolve System URLs
         run: |
@@ -815,6 +817,20 @@ jobs:
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
+      # gh-optivem owns a ticket's status once its commits are pushed: the tickets named by the
+      # commits since the previous successful run of this workflow move to In Acceptance (main only;
+      # the ticket-status job moves them on). The range start is passed on so both calls read the same range.
+      - name: Move Tickets To In Acceptance
+        id: tickets-start
+        if: needs.check.outputs.on-main == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.WORKFLOW_TOKEN || github.token }}
+        run: |
+          set -euo pipefail
+          since="$(gh run list --workflow "$GITHUB_WORKFLOW" --branch "${GITHUB_REF_NAME}" --status success --limit 1 --json headSha --jq '.[0].headSha // ""')"
+          echo "since=${since}" >> "$GITHUB_OUTPUT"
+          gh optivem tickets acceptance start --run-url "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" ${since:+--since "$since"}
+
       # The system is already deployed by earlier jobs, so no `gh optivem system start`.
       - name: Setup Test Harness
         run: gh optivem system-test setup
@@ -925,6 +941,40 @@ jobs:
           tag: ${{ steps.rc-version.outputs.version }}
           registry-username: ${{ github.repository_owner }}
           token: ${{ secrets.GHCR_TOKEN }}
+
+  # === Move Tickets After Acceptance ===
+  # `pass` moves the tickets to In QA (or Done), `fail` moves them back to ready. The run job already
+  # moved them to In Acceptance. Main only, like the release candidate.
+  ticket-status:
+    needs: [check, run]
+    if: ${{ always() && needs.check.outputs.on-main == 'true' && needs.run.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ secrets.WORKFLOW_TOKEN || github.token }}
+      GH_OPTIVEM_CONFIG: gh-optivem-${{ inputs.architecture }}-${{ inputs.test-language || inputs.language }}.yaml
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          ref: ${{ env.COMMIT_SHA }}
+
+      - name: Install gh-optivem CLI extension
+        uses: optivem/actions/install-gh-optivem@v1
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Move Tickets
+        env:
+          RUN_RESULT: ${{ needs.run.result }}
+          SINCE: ${{ needs.run.outputs.since }}
+        run: |
+          set -euo pipefail
+          verb="$([[ "$RUN_RESULT" == success ]] && echo pass || echo fail)"
+          gh optivem tickets acceptance "$verb" --run-url "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" ${SINCE:+--since "$SINCE"}
 
   # === Publish Git Tag ===
   publish-tag:
