@@ -5,10 +5,8 @@
 # workflows that run the SonarCloud scan under workflow_run.workflows and the project keys they publish to under
 # project-keys, and rewrites it when they change (preflight warns when a watched name or a key no longer matches).
 #
-# The SONAR_TOKEN secret (Browse permission) reads a private project; a public one needs none. A repo with a board
-# adds the issue to it in the intake status; that needs the secret OPTIVEM_PROJECT_TOKEN (or PROJECT_TOKEN)
-# (classic PAT: repo + project), since the default GITHUB_TOKEN can't see projects. In label mode no secret is needed:
-# an issue with no status label counts as backlog.
+# The SONAR_TOKEN secret (Browse permission) reads a private project; a public one needs none. The issue is filed
+# with labels only, never on a project board (optivem/home#55): an issue with no status label counts as backlog.
 name: sonar-findings
 
 on:
@@ -51,6 +49,3 @@ jobs:
             optivem_shop-tests-typescript
           sonar-token: ${{ secrets.SONAR_TOKEN }}
           labels: P3
-          project: optivem/20
-          project-status: "Backlog"
-          project-token: ${{ secrets.OPTIVEM_PROJECT_TOKEN || secrets.PROJECT_TOKEN }}
