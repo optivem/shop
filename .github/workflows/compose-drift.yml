@@ -6,7 +6,8 @@ name: compose-drift
 # `plans/20260513-1530-shop-canonical-db-schema-via-migrations.md` in the
 # gh-optivem repo) so the scaffolder stays a simple `cp`; this check is the
 # enforcement that the duplicates do not drift. The `otel-lgtm` block follows
-# the same rule (see docs/observability.md).
+# the same rule (see docs/observability.md), and so does the `kafka` broker
+# (see docs/events/order-placed.md).
 
 on:
   pull_request:
@@ -118,6 +119,55 @@ jobs:
             exit 1
           fi
           echo "All ${#COMPOSE_FILES[@]} compose files share an identical otel-lgtm block."
+
+  kafka-block:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Assert kafka service is identical across compose files
+        run: |
+          set -euo pipefail
+          mapfile -t COMPOSE_FILES < <(find docker -type f -name 'docker-compose.*.yml' | sort)
+          echo "Comparing ${#COMPOSE_FILES[@]} compose files."
+          if [ "${#COMPOSE_FILES[@]}" -ne 24 ]; then
+            echo "::error::Expected 24 compose files, found ${#COMPOSE_FILES[@]}."
+            exit 1
+          fi
+          # A file missing the block would yield `null` for every such file and
+          # could still collapse to one hash, so assert presence first.
+          MISSING=0
+          for f in "${COMPOSE_FILES[@]}"; do
+            if [ "$(yq '.services | has("kafka")' "$f")" != "true" ]; then
+              echo "::error file=$f::kafka service is missing from $f."
+              MISSING=1
+            fi
+          done
+          if [ "$MISSING" -ne 0 ]; then
+            exit 1
+          fi
+          # Normalise each file's kafka block to canonical YAML, hash it,
+          # then assert there's exactly one unique hash across all files.
+          UNIQUE_HASHES=$(
+            for f in "${COMPOSE_FILES[@]}"; do
+              yq -o=yaml '.services.kafka' "$f" | sha256sum | awk '{print $1}'
+            done | sort -u
+          )
+          UNIQUE_COUNT=$(echo "$UNIQUE_HASHES" | wc -l)
+          if [ "$UNIQUE_COUNT" -ne 1 ]; then
+            echo "::error::kafka service block differs across compose files (found $UNIQUE_COUNT distinct variants)."
+            echo "Per-file hashes:"
+            for f in "${COMPOSE_FILES[@]}"; do
+              h=$(yq -o=yaml '.services.kafka' "$f" | sha256sum | awk '{print $1}')
+              echo "  $h  $f"
+            done
+            echo
+            echo "To inspect a divergence, run:"
+            echo "  diff <(yq -o=yaml .services.kafka <FILE_A>) <(yq -o=yaml .services.kafka <FILE_B>)"
+            exit 1
+          fi
+          echo "All ${#COMPOSE_FILES[@]} compose files share an identical kafka block."
 
   image-tags-match-dockerfiles:
     runs-on: ubuntu-latest

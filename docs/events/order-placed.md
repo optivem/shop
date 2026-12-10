@@ -31,3 +31,7 @@ Example:
 ```
 
 The payload is deliberately minimal: it carries what every consumer needs to look the order up. A field is added when a consumer needs it. Adding an optional field is backward compatible (consumers ignore unknown fields, the schema allows them); renaming or removing a field is a breaking change and needs a new event type.
+
+## Broker
+
+Every Docker Compose stack (`docker/**/docker-compose.*.yml`) runs a single-node Kafka broker in KRaft mode (no ZooKeeper) as the `kafka` service, reachable inside the stack as `kafka:9092`. It has no host port, so the stacks of several languages can run side by side. The block is byte-identical in all 24 compose files, checked by the `kafka-block` job of [`compose-drift.yml`](../../.github/workflows/compose-drift.yml). It is a container in the stack, so the default pipeline stays at $0.
