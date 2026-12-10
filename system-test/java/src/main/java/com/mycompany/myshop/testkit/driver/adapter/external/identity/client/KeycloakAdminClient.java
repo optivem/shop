@@ -46,6 +46,8 @@ public class KeycloakAdminClient {
      */
     private static final int MAX_CONCURRENT_CALLS = 4;
     private static final Semaphore CALL_LIMIT = new Semaphore(MAX_CONCURRENT_CALLS, true);
+    private static final int DELETE_ATTEMPTS = 3;
+    private static final long DELETE_RETRY_DELAY_MILLIS = 1000;
     private static final Map<String, CachedToken> TOKEN_CACHE = new ConcurrentHashMap<>();
     /** One connection pool for every client of this process: each scenario makes its own client. */
     private static final HttpClient HTTP_CLIENT = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build();
@@ -157,11 +159,31 @@ public class KeycloakAdminClient {
         throw new IllegalStateException("Keycloak at " + baseUrl + " has no user " + username + " in realm " + REALM);
     }
 
-    /** Deletes the user; one that is already gone counts as deleted. */
+    /**
+     * Deletes the user; one that is already gone counts as deleted. A server error is tried again a few times: the
+     * shared Keycloak's database runs out of memory under a burst of parallel teardowns and answers HTTP 500 for a
+     * moment, and a delete is safe to repeat.
+     */
     public void deleteUser(String userId) {
-        var response = send(adminRequest("/users/" + encode(userId)).DELETE());
+        HttpResponse<String> response = null;
+        for (var attempt = 1; attempt <= DELETE_ATTEMPTS; attempt++) {
+            response = send(adminRequest("/users/" + encode(userId)).DELETE());
+            if (response.statusCode() < 500 || attempt == DELETE_ATTEMPTS) {
+                break;
+            }
+            pause(DELETE_RETRY_DELAY_MILLIS * attempt);
+        }
         if (response.statusCode() != 404) {
             expectStatus(response, 204, "delete user " + userId);
+        }
+    }
+
+    private static void pause(long millis) {
+        try {
+            Thread.sleep(millis);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Interrupted while waiting to delete a Keycloak user again", e);
         }
     }
 

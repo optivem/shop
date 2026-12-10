@@ -39,6 +39,8 @@ public sealed class KeycloakAdminClient : IDisposable
     /// </summary>
     private const int MaxConcurrentCalls = 4;
     private static readonly SemaphoreSlim CallLimit = new(MaxConcurrentCalls, MaxConcurrentCalls);
+    private const int DeleteAttempts = 3;
+    private static readonly TimeSpan DeleteRetryDelay = TimeSpan.FromSeconds(1);
 
     private readonly string _baseUrl;
     private readonly TokenGrant _tokenGrant;
@@ -163,11 +165,21 @@ public sealed class KeycloakAdminClient : IDisposable
             ?? throw new InvalidOperationException($"Keycloak at {_baseUrl} has no user {username} in realm {Realm}");
     }
 
-    /// <summary>Deletes the user; one that is already gone counts as deleted.</summary>
+    /// <summary>
+    /// Deletes the user; one that is already gone counts as deleted. A server error is tried again a few times: the
+    /// shared Keycloak's database runs out of memory under a burst of parallel teardowns and answers HTTP 500 for a
+    /// moment, and a delete is safe to repeat.
+    /// </summary>
     public async Task DeleteUserAsync(string userId)
     {
         var (response, body) = await SendAsync(
             await AdminRequestAsync(HttpMethod.Delete, "/users/" + Uri.EscapeDataString(userId)));
+        for (var attempt = 2; attempt <= DeleteAttempts && (int)response.StatusCode >= 500; attempt++)
+        {
+            await Task.Delay(DeleteRetryDelay * (attempt - 1));
+            (response, body) = await SendAsync(
+                await AdminRequestAsync(HttpMethod.Delete, "/users/" + Uri.EscapeDataString(userId)));
+        }
         if (response.StatusCode != HttpStatusCode.NotFound)
         {
             ExpectStatus(response, body, HttpStatusCode.NoContent, $"delete user {userId}");

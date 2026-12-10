@@ -28,6 +28,8 @@ const TOKEN_REFRESH_MARGIN_SECONDS = 15;
  * concurrent admin calls makes the local Keycloak reset connections; queueing here lets each call through.
  */
 const MAX_CONCURRENT_CALLS = 4;
+const DELETE_ATTEMPTS = 3;
+const DELETE_RETRY_DELAY_MS = 1000;
 
 /** An admin token and when to fetch a new one. */
 interface CachedToken {
@@ -149,9 +151,17 @@ export class KeycloakAdminClient {
     return user.id;
   }
 
-  /** Deletes the user; one that is already gone counts as deleted. */
+  /**
+   * Deletes the user; one that is already gone counts as deleted. A server error is tried again a few times: the
+   * shared Keycloak's database runs out of memory under a burst of parallel teardowns and answers HTTP 500 for a
+   * moment, and a delete is safe to repeat.
+   */
   async deleteUser(userId: string): Promise<void> {
-    const response = await this.send('DELETE', `/users/${encodeURIComponent(userId)}`);
+    let response = await this.send('DELETE', `/users/${encodeURIComponent(userId)}`);
+    for (let attempt = 2; attempt <= DELETE_ATTEMPTS && response.status >= 500; attempt++) {
+      await new Promise((resolve) => setTimeout(resolve, DELETE_RETRY_DELAY_MS * (attempt - 1)));
+      response = await this.send('DELETE', `/users/${encodeURIComponent(userId)}`);
+    }
     if (response.status !== 404) {
       await this.expectStatus(response, 204, `delete user ${userId}`);
     }
