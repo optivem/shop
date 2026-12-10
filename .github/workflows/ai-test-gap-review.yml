@@ -1,0 +1,97 @@
+name: ai-test-gap-review
+
+# Demo: Claude reads a pull request's diff and comments with the acceptance or E2E
+# tests that are missing or weak for the changed behaviour. See docs/ai/test-gap-review.md.
+#
+# Opt-in only, never on every PR: it runs when someone adds the `ai-test-gap-review`
+# label to a PR, or by hand (Actions > ai-test-gap-review > Run workflow, with the PR
+# number). Any other label event skips the job. There is no push trigger, so a normal
+# push never needs the ANTHROPIC_API_KEY secret.
+#
+# Comment only: the review never fails on its findings and must never be made a
+# required check. It fails only when it cannot run (missing secret, API error), so
+# that a broken setup is visible instead of silently skipped.
+
+on:
+  pull_request:
+    types: [labeled]
+  workflow_dispatch:
+    inputs:
+      pr-number:
+        description: 'Number of the pull request to review'
+        required: true
+        type: number
+
+permissions: {}
+
+# Per PR and per label, so adding some other label to the PR (a skipped run) never
+# cancels a review in progress.
+concurrency:
+  group: ai-test-gap-review-${{ github.event.pull_request.number || inputs.pr-number }}-${{ github.event.label.name || 'dispatch' }}
+  cancel-in-progress: false
+
+jobs:
+  review:
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'ai-test-gap-review'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr-number }}
+    steps:
+      - name: Check the API key secret
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "::error::Secret ANTHROPIC_API_KEY is not set. Add it under Settings > Secrets and variables > Actions (see docs/ai/test-gap-review.md). Pull requests from forks never get secrets."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/pull/${{ env.PR_NUMBER }}/head
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Review the pull request for missing tests
+        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          claude_args: >-
+            --max-turns 25
+            --allowedTools "Read,Glob,Grep,Write,Bash(gh pr diff:*),Bash(gh pr view:*),Bash(gh pr comment:*)"
+          prompt: |
+            You review pull request #${{ env.PR_NUMBER }} in ${{ github.repository }} for missing tests.
+            You only read code and post one comment. Do not change, commit or push any file in the repo,
+            and do not approve or request changes.
+
+            The shop is built with ATDD. Its tests:
+            - Use cases and their acceptance criteria (tagged @UC-NNN.M): docs/shared/specs/use-cases/
+            - Acceptance tests, the same suite in three languages:
+              system-test/java/src/test/java/**/latest/acceptance/,
+              system-test/dotnet/SystemTests/Latest/AcceptanceTests/,
+              system-test/typescript/tests/latest/acceptance/
+            - E2E tests: the matching latest/e2e folders in the same three projects
+            - Unit and component tests next to each system under system/
+
+            Steps:
+            1. Read the change: `gh pr view ${{ env.PR_NUMBER }}` and `gh pr diff ${{ env.PR_NUMBER }}`.
+            2. List each behaviour the change adds or changes (a rule, a validation, an error, a new flow).
+               Ignore refactors, formatting, docs and CI changes that do not change behaviour.
+            3. For each behaviour, look for a test that checks it: in the diff first, then in the test
+               folders above. A test is weak when it runs the code but asserts nothing about the
+               changed behaviour, or covers only one of the three languages of the acceptance suite.
+            4. Write your findings to /tmp/test-gap-review.md and post them with
+               `gh pr comment ${{ env.PR_NUMBER }} --body-file /tmp/test-gap-review.md`.
+
+            The comment, in markdown, at most about 40 lines:
+            - Title: "AI test-gap review (demo, advisory only)"
+            - A table: changed behaviour | covering test (path) or "missing" | missing or weak checks
+            - For each gap, the test you would add: level (acceptance or e2e), file, test name, and the
+              acceptance criterion it checks (a UC-NNN.M tag if one applies)
+            - If every behaviour is covered, say so in one line.
+            Be specific and brief. Name only gaps you can point to in the diff; never invent behaviour.
