@@ -1,18 +1,19 @@
 name: 'Detect Keycloak'
 description: >-
-  Says whether the system has sign-in (Keycloak): true when docker/keycloak/Dockerfile exists in the
-  checkout, the same detection setup-gcp.sh uses (terraform/README.md, "Systems without sign-in
-  (Keycloak)"). The repository variable KEYCLOAK (true or false) overrides it, as KEYCLOAK=true|false
-  does for the setup scripts. Every pipeline reads this one switch; optivem/shop#296 can replace the
-  detection here with the per-environment settings key. Needs the repo checked out.
+  Says whether the system has sign-in (Keycloak): auth.provider in the checkout's cloud.yaml (keycloak or
+  none), read and checked by terraform/cloud-settings.sh as setup-gcp.sh does (an invalid file, or a
+  provider that does not match docker/keycloak/Dockerfile, fails the step); unset or no cloud.yaml: true
+  when docker/keycloak/Dockerfile exists (terraform/README.md, "Systems without sign-in (Keycloak)").
+  The repository variable KEYCLOAK (true or false) still overrides it for one release, with a warning.
+  Every pipeline reads this one switch. Needs the repo checked out at the workspace root (for the reader).
 
 inputs:
   override:
-    description: 'true or false to override the detection (pass vars.KEYCLOAK); empty means detect'
+    description: 'true or false to override cloud.yaml (pass vars.KEYCLOAK; deprecated); empty means cloud.yaml'
     required: false
     default: ''
   path:
-    description: 'Checkout root to look in'
+    description: 'Checkout root holding cloud.yaml and docker/keycloak'
     required: false
     default: '.'
 
@@ -33,10 +34,17 @@ runs:
       run: |
         set -euo pipefail
         case "$OVERRIDE" in
-          true|false) has="$OVERRIDE"; how="overridden by the KEYCLOAK variable" ;;
+          true|false)
+            has="$OVERRIDE"; how="overridden by the KEYCLOAK variable"
+            echo "::warning::The KEYCLOAK repository variable overrides cloud.yaml for this release only and will be removed: set auth.provider in cloud.yaml, then delete the variable." ;;
           "")
-            if [[ -f "${ROOT}/docker/keycloak/Dockerfile" ]]; then has=true; else has=false; fi
-            how="detected from docker/keycloak/Dockerfile" ;;
+            CLOUD_SETTINGS_FILE="$(cd "$ROOT" && pwd)/cloud.yaml"
+            # shellcheck source=/dev/null
+            source "${GITHUB_ACTION_PATH}/../../../terraform/cloud-settings.sh"
+            cloud_settings_load
+            has="$CS_HAS_KEYCLOAK"
+            if [[ -n "$CS_AUTH_PROVIDER" ]]; then how="auth.provider ${CS_AUTH_PROVIDER} in cloud.yaml"
+            else how="detected from docker/keycloak/Dockerfile"; fi ;;
           *) echo "::error::The KEYCLOAK variable must be true or false, not '${OVERRIDE}'. Fix or delete the repository variable KEYCLOAK."; exit 1 ;;
         esac
         echo "Keycloak (sign-in): ${has} (${how})"

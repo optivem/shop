@@ -2,20 +2,21 @@
 set -euo pipefail
 
 # Setup Google Cloud infrastructure using Terraform
-# Prerequisite: gcloud, gh and neonctl authenticated, and a GCP billing account
-# Optional: SYSTEM_NAME=<4-14 chars> overrides the name derived from the repo (prefixes the GCP project, services, secrets, databases).
-#   Keep it to 8 chars or fewer to deploy multitier-typescript to production (12 for multitier-dotnet): Cloud Run caps service names at 49.
-# Optional: BILLING_KILL_SWITCH_AMOUNT=<whole number, default 5> sets the monthly cost at which billing is unlinked (terraform/billing-kill-switch.tf);
-#   after the kill-switch has fired, re-run with a higher amount: the script raises the limit and links billing again before Terraform runs
-# Optional: KEYCLOAK=true|false: whether the system has sign-in (Keycloak). Default: detected, true when
-#   docker/keycloak/Dockerfile exists. false skips the Keycloak database, secrets and GitHub secret.
+# Prerequisite: gcloud, gh, neonctl and yq (to read cloud.yaml) authenticated/installed, and a GCP billing account
+# Settings: cloud.yaml in the repo root (system name, database, sign-in, GCP region, kill-switch amount, Cloud Run
+#   sizes, custom domains); every key and its default: terraform/README.md, "Cloud settings (cloud.yaml)".
+#   Without cloud.yaml every setting takes its default.
+# Optional: BILLING_KILL_SWITCH_AMOUNT=<whole number> overrides defaults.kill-switch-amount for this run; after the
+#   kill-switch has fired, re-run with a higher amount: the script raises the limit and links billing again before
+#   Terraform runs (raise kill-switch-amount in cloud.yaml too, or the next plain run lowers it again)
 # Optional: KC_ADMIN_PASSWORD=<password> sets the Keycloak admin password on first setup (default: generated)
 # Optional: FLAVORS="<architecture>-<language> ..." creates the Neon databases of only these flavors (space or comma
 #   separated; architecture monolith|multitier, language java|dotnet|typescript), e.g. FLAVORS=multitier-java.
 #   Default: all six. Re-running with more flavors adds the missing databases; it never deletes any.
-# Optional: ACC_DOMAIN / E2E_DOMAIN / QA_DOMAIN / PROD_DOMAIN=<domain> map the permanent environments, and
-#   KEYCLOAK_DOMAIN=<domain> the shared Keycloak, to custom domains: this script then runs setup-custom-domains.sh,
-#   whose header lists what you need first (domain verified for your gcloud account, a CNAME to ghs.googlehosted.com)
+# Deprecated, for one release: SYSTEM_NAME, KEYCLOAK=true|false, ACC_DOMAIN / E2E_DOMAIN / QA_DOMAIN / PROD_DOMAIN
+#   and KEYCLOAK_DOMAIN still override cloud.yaml's system, auth.provider, environments.<env>.domain and
+#   auth.domain, with a warning. Custom domains run setup-custom-domains.sh, whose header lists what you need
+#   first (domain verified for your gcloud account, a CNAME to ghs.googlehosted.com)
 # Usage: ./setup-gcp.sh [--yes] [--env <name>]
 #   --yes applies Terraform plans that change/destroy resources without asking.
 #   --env <name> (lowercase, [a-z][a-z0-9-]{0,19}) sets up that environment on its own: its own GCP project, Terraform
@@ -43,14 +44,41 @@ for flavor in "${SELECTED_FLAVORS[@]}"; do
 done
 (( ${#SELECTED_FLAVORS[@]} > 0 )) || { echo "❌ FLAVORS names no flavor." >&2; exit 1; }
 
-# Sign-in (see KEYCLOAK above): detected from the Keycloak image's build context unless set
-if [[ -z "${KEYCLOAK:-}" ]]; then
-  if [[ -f "$(dirname "$0")/docker/keycloak/Dockerfile" ]]; then KEYCLOAK=true; else KEYCLOAK=false; fi
-fi
+# Settings from cloud.yaml (terraform/README.md, "Cloud settings"): the environment's section over defaults.
+# Checked before anything is created.
+# shellcheck source=terraform/cloud-settings.sh
+source "$(dirname "$0")/terraform/cloud-settings.sh"
+cloud_settings_load "$ENVIRONMENT" || exit 1
+cs_warn_deprecated_env SYSTEM_NAME KEYCLOAK ACC_DOMAIN E2E_DOMAIN QA_DOMAIN PROD_DOMAIN KEYCLOAK_DOMAIN
+SYSTEM_NAME="${SYSTEM_NAME:-$CS_SYSTEM}"
+BILLING_KILL_SWITCH_AMOUNT="${BILLING_KILL_SWITCH_AMOUNT:-$CS_KILL_SWITCH_AMOUNT}"
+GCP_REGION="$CS_GCP_REGION"
+
+# Sign-in: KEYCLOAK (deprecated) over auth.provider, which is detected from the Keycloak image when unset
+KEYCLOAK="${KEYCLOAK:-$CS_HAS_KEYCLOAK}"
 case "$KEYCLOAK" in
   true|false) ;;
   *) echo "❌ KEYCLOAK must be true or false, not '$KEYCLOAK'." >&2; exit 1 ;;
 esac
+
+# Custom domains: the *_DOMAIN variables (deprecated) over cloud.yaml. From cloud.yaml, the run maps the domains of
+# the environments it sets up: all without --env; acceptance (with its e2e stack and the Keycloak domain), qa or
+# production with --env.
+cs_map_domain() {   # <variable> <environment whose domain it is>
+  local name="$1"
+  [[ -n "${!name:-}" ]] && return 0
+  case "$ENVIRONMENT" in
+    "") ;;
+    acceptance) [[ "$2" == acceptance || "$2" == e2e || "$2" == auth ]] || return 0 ;;
+    *) [[ "$2" == "$ENVIRONMENT" ]] || return 0 ;;
+  esac
+  if [[ "$2" == auth ]]; then printf -v "$name" '%s' "$CS_AUTH_DOMAIN"; else printf -v "$name" '%s' "$(cs_domain "$2")"; fi
+}
+cs_map_domain ACC_DOMAIN acceptance
+cs_map_domain E2E_DOMAIN e2e
+cs_map_domain QA_DOMAIN qa
+cs_map_domain PROD_DOMAIN production
+cs_map_domain KEYCLOAK_DOMAIN auth
 if [[ "$KEYCLOAK" == false && -n "${KEYCLOAK_DOMAIN:-}" ]]; then
   echo "❌ KEYCLOAK_DOMAIN is set, but the system has no Keycloak (KEYCLOAK=false): unset KEYCLOAK_DOMAIN, or set KEYCLOAK=true." >&2
   exit 1
@@ -71,6 +99,7 @@ echo ""
 
 # shellcheck source=terraform/neon.sh
 source "$(dirname "$0")/terraform/neon.sh"
+NEON_REGION="$CS_DB_REGION"   # database.region in cloud.yaml
 # shellcheck source=terraform/kill-switch.sh
 source "$(dirname "$0")/terraform/kill-switch.sh"
 
@@ -142,7 +171,7 @@ echo ""
 
 # Before Terraform: with billing unlinked, its plan can't even read the project's resources
 echo "Checking the billing kill-switch..."
-restore_billing_if_killed "$BILLING_ACCOUNT" "$STATE_PROJECT" "${BILLING_KILL_SWITCH_AMOUNT:-5}" "$AUTO_APPROVE"
+restore_billing_if_killed "$BILLING_ACCOUNT" "$STATE_PROJECT" "$BILLING_KILL_SWITCH_AMOUNT" "$AUTO_APPROVE"
 echo ""
 
 # Initialize Terraform
@@ -157,7 +186,7 @@ init_state_backend "$STATE_BUCKET" "$STATE_PREFIX"
 echo ""
 echo "Planning infrastructure..."
 terraform plan -var="github_repo=$REPO" -var="billing_account_id=$BILLING_ACCOUNT" -var="system_name=${SYSTEM_NAME:-}" -var="keycloak=$KEYCLOAK" -var="environment=$ENVIRONMENT" \
-  -var="billing_kill_switch_amount=${BILLING_KILL_SWITCH_AMOUNT:-5}" -out=tfplan
+  -var="region=$GCP_REGION" -var="billing_kill_switch_amount=$BILLING_KILL_SWITCH_AMOUNT" -out=tfplan
 
 # Apply: additions go ahead; updates/deletes need confirmation (or --yes)
 plan_json=$(terraform show -json tfplan)
@@ -347,6 +376,7 @@ fi
 # Custom domains of the permanent environments and Keycloak (opt-in; see setup-custom-domains.sh)
 if [[ -n "${ACC_DOMAIN:-}${E2E_DOMAIN:-}${QA_DOMAIN:-}${PROD_DOMAIN:-}${KEYCLOAK_DOMAIN:-}" ]]; then
   echo ""
+  export ACC_DOMAIN E2E_DOMAIN QA_DOMAIN PROD_DOMAIN KEYCLOAK_DOMAIN
   PROJECT_ID="$PROJECT_ID" REGION="$REGION" SYSTEM="$SYSTEM" ../setup-custom-domains.sh   # cwd is terraform/ (see above)
 fi
 
@@ -387,7 +417,7 @@ echo ""
 echo "  GCP Project:  $PROJECT_ID"
 echo "  Region:       $REGION"
 echo "  Cost:         ~\$0/month in normal use (free tier); see terraform/README.md#cost"
-echo "  Kill-switch:  billing is unlinked once this month's cost passes ${BILLING_KILL_SWITCH_AMOUNT:-5} (billing account currency)"
+echo "  Kill-switch:  billing is unlinked once this month's cost passes $BILLING_KILL_SWITCH_AMOUNT (billing account currency)"
 echo ""
 if (( ${#MISSING_GH_SECRETS[@]} > 0 )); then
   echo "  ⚠️  MANUAL STEP before triggering the workflow — set the missing GitHub secrets:"

@@ -241,6 +241,13 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v7
 
+      # Cloud Run sizes of this environment (cloud.yaml, terraform/README.md "Cloud settings")
+      - name: Read Cloud Settings
+        id: cloud
+        uses: ./.github/actions/cloud-settings
+        with:
+          environment: ${{ inputs.stage }}
+
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v3
         with:
@@ -374,8 +381,8 @@ jobs:
           fi
           gcloud run deploy "$SYSTEM_SERVICE" \
             --image "${IMAGE_BASE}/${SYSTEM_IMAGE}:${RC_VERSION}" --region "$REGION" --project "$PROJECT" \
-            --service-account "$SA" --port 8080 --memory 1Gi --cpu 1 --cpu-boost \
-            --min-instances 0 --max-instances 1 --allow-unauthenticated \
+            --service-account "$SA" --port 8080 --memory "${{ steps.cloud.outputs.memory }}" --cpu "${{ steps.cloud.outputs.cpu }}" --cpu-boost \
+            --min-instances "${{ steps.cloud.outputs.min-instances }}" --max-instances 1 --allow-unauthenticated \
             --env-vars-file "$env_file" "${secret_args[@]}"
           rm -f "$env_file"
 
@@ -401,8 +408,8 @@ jobs:
              + (if $stage == "production" then {SPRING_PROFILES_ACTIVE:"prod", APP_PROFILE:"prod"} else {} end)' > "$env_file"
           gcloud run deploy "$BACKEND_NAME" \
             --image "${IMAGE_BASE}/${BACKEND_IMAGE}:${RC_VERSION}" --region "$REGION" --project "$PROJECT" \
-            --service-account "$SA" --port 8081 --memory 1Gi --cpu 1 --cpu-boost \
-            --min-instances 0 --max-instances 2 --allow-unauthenticated \
+            --service-account "$SA" --port 8081 --memory "${{ steps.cloud.outputs.memory }}" --cpu "${{ steps.cloud.outputs.cpu }}" --cpu-boost \
+            --min-instances "${{ steps.cloud.outputs.min-instances }}" --max-instances 2 --allow-unauthenticated \
             --env-vars-file "$env_file"
           rm -f "$env_file"
 
@@ -417,7 +424,7 @@ jobs:
           gcloud run deploy "$FRONTEND_NAME" \
             --image "${IMAGE_BASE}/${FRONTEND_IMAGE}:${RC_VERSION}" --region "$REGION" --project "$PROJECT" \
             --service-account "$SA" --port 3000 \
-            --min-instances 0 --max-instances 2 --allow-unauthenticated \
+            --min-instances "${{ steps.cloud.outputs.min-instances }}" --max-instances 2 --allow-unauthenticated \
             --set-env-vars "$env_vars"
 
       - name: Wait for Systems

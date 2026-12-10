@@ -1,0 +1,49 @@
+name: 'Cloud Settings'
+description: >-
+  Reads one environment's settings from cloud.yaml (terraform/README.md, "Cloud settings (cloud.yaml)")
+  through terraform/cloud-settings.sh, the reader setup-gcp.sh uses, so the pipelines and the setup agree.
+  Fails on an invalid file. Without cloud.yaml every output is its default. Region and custom domains
+  reach the pipelines through the GCP_REGION and *_DOMAIN variables setup-gcp.sh sets from the same file.
+  Needs the repo checked out (yq is preinstalled on GitHub's runners).
+
+inputs:
+  environment:
+    description: 'Environment whose section to read over defaults: acceptance, qa or production'
+    required: true
+  path:
+    description: 'Checkout root holding cloud.yaml'
+    required: false
+    default: '.'
+
+outputs:
+  memory:
+    description: 'Cloud Run memory of the system or backend service (e.g. 1Gi)'
+    value: ${{ steps.read.outputs.memory }}
+  cpu:
+    description: 'Cloud Run CPU of the system or backend service (e.g. 1)'
+    value: ${{ steps.read.outputs.cpu }}
+  min-instances:
+    description: 'Cloud Run minimum instances of the system, backend and frontend services (0: scale to zero)'
+    value: ${{ steps.read.outputs.min-instances }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Read Cloud Settings
+      id: read
+      shell: bash
+      env:
+        ENVIRONMENT: ${{ inputs.environment }}
+        ROOT: ${{ inputs.path }}
+      run: |
+        set -euo pipefail
+        CLOUD_SETTINGS_FILE="$(cd "$ROOT" && pwd)/cloud.yaml"
+        # shellcheck source=/dev/null
+        source "${GITHUB_ACTION_PATH}/../../../terraform/cloud-settings.sh"
+        cloud_settings_load "$ENVIRONMENT"
+        echo "Cloud settings (${ENVIRONMENT}): memory ${CS_RUN_MEMORY}, cpu ${CS_RUN_CPU}, min-instances ${CS_RUN_MIN_INSTANCES}$([[ "$CS_FILE_PRESENT" == true ]] || echo ' (no cloud.yaml: defaults)')"
+        {
+          echo "memory=${CS_RUN_MEMORY}"
+          echo "cpu=${CS_RUN_CPU}"
+          echo "min-instances=${CS_RUN_MIN_INSTANCES}"
+        } >> "$GITHUB_OUTPUT"

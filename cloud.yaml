@@ -1,0 +1,28 @@
+# Cloud settings of this system, read by setup-gcp.sh, teardown-gcp.sh and the cloud pipelines.
+# Every key and its default: terraform/README.md, "Cloud settings (cloud.yaml)".
+
+# One per system, never per environment
+system: shop                 # 4-14 chars; prefixes the GCP project, services, secrets and databases
+database:
+  provider: neon             # neon
+  region: aws-us-east-2      # Neon region of the one Neon project
+auth:
+  provider: keycloak         # keycloak | none; must match docker/keycloak/Dockerfile
+  # domain: shop-auth.example.com   # custom domain of the one shared Keycloak
+
+# What an environment may change
+defaults:
+  gcp-region: us-central1
+  kill-switch-amount: 5      # monthly cost (billing account currency) at which billing is unlinked
+  cloud-run:                 # memory, cpu: the system or backend service; min-instances: the frontend too
+    memory: 1Gi
+    cpu: 1
+    min-instances: 0         # cold everywhere: scale to zero, production too
+
+# Each environment overrides only what differs, in practice its custom domain
+# (none: the Cloud Run URL only)
+environments:
+  acceptance: {}             # e.g. domain: shop-acc.example.com
+  e2e: {}                    # the acceptance stage's real stack; only domain
+  qa: {}
+  production: {}

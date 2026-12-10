@@ -17,7 +17,7 @@ This directory contains the Terraform configuration and helper scripts that set 
 - `gcloud` CLI — [Install](https://cloud.google.com/sdk/docs/install)
 - `gh` CLI — [Install](https://cli.github.com)
 - `neonctl` — pinned by `NEONCTL_VERSION` in [neon.sh](neon.sh); falls back to `npx` if it is not installed
-- `jq` and Node.js
+- `jq`, `yq` ([mikefarah/yq](https://github.com/mikefarah/yq#install) v4, reads `cloud.yaml`) and Node.js
 - GCP account with active billing and a Neon account
 
 The [dev container](../.devcontainer/README.md) has all of these.
@@ -47,11 +47,57 @@ The script will:
 8. Store the Neon credentials and, with sign-in, the Keycloak admin password in Secret Manager (the password is generated unless `KC_ADMIN_PASSWORD` is set)
 9. Report any missing GitHub secrets (`GHCR_TOKEN`, `WORKFLOW_TOKEN`, and with sign-in `KEYCLOAK_TEST_ADMIN_CLIENT_SECRET`: the acceptance realm's system-test admin service account, which the system tests create customers with)
 
+### Cloud settings (`cloud.yaml`)
+
+`cloud.yaml` in the repo root holds the system's cloud settings. `./setup-gcp.sh`, `./teardown-gcp.sh` and the cloud pipelines read it through one reader, [cloud-settings.sh](cloud-settings.sh) (with `yq`), which checks the whole file first and stops on a mistake (an unknown key, an unsupported provider, a value of the wrong form). Without `cloud.yaml` every key takes its default, so a system that has none yet works as before.
+
+```yaml
+system: shop
+database:
+  provider: neon
+  region: aws-us-east-2
+auth:
+  provider: keycloak
+  domain: shop-auth.example.com
+defaults:
+  gcp-region: us-central1
+  kill-switch-amount: 5
+  cloud-run: { memory: 1Gi, cpu: 1, min-instances: 0 }
+environments:
+  acceptance: { domain: shop-acc.example.com }
+  e2e: { domain: shop-e2e.example.com }
+  qa: { domain: shop-qa.example.com }
+  production: { domain: shop.example.com }
+```
+
+The top level is one per system and never changes per environment; `defaults` holds what an environment may change; each section under `environments` overrides only what differs, in practice its `domain`.
+
+| Key | Default | Meaning |
+|-----|---------|---------|
+| `system` | the repo name (lowercase, up to 14 chars) | System name, 4-14 chars: prefixes the GCP project, Cloud Run services, secrets and databases (see [Naming](#naming)). |
+| `database.provider` | `neon` | Where the databases live. Supported: `neon`. Anything else stops the setup and the pipelines. |
+| `database.region` | `aws-us-east-2` | Neon region of the one Neon project (closest to `us-central1`); used when the project is created. |
+| `auth.provider` | detected: `keycloak` when `docker/keycloak/Dockerfile` exists, else `none` | Sign-in: `keycloak` or `none` (see [Systems without sign-in](#systems-without-sign-in-keycloak)). Set, it must match the Dockerfile: `keycloak` without it, or `none` with it, stops the setup and the pipelines. |
+| `auth.domain` | none (run.app) | Custom domain of the one shared Keycloak; `keycloak` only. |
+| `defaults.gcp-region` | `us-central1` | GCP region of the project and its Cloud Run services (Terraform `region`; the pipelines read it as `GCP_REGION`). An environment may override it. |
+| `defaults.kill-switch-amount` | `5` | Monthly cost (billing account currency) at which billing is unlinked (see [Kill-switch](#kill-switch)). One for every environment: an environment may not override it. |
+| `defaults.cloud-run.memory` | `1Gi` | Memory of the system (monolith) or backend (multitier) service. An environment may override it. |
+| `defaults.cloud-run.cpu` | `1` | CPU of the system or backend service. An environment may override it. |
+| `defaults.cloud-run.min-instances` | `0` | Minimum instances of the system, backend and frontend services: 0 scales to zero (cold, $0 when idle), production too. An environment may override it (see [What would start costing money](#what-would-start-costing-money)). |
+| `environments.<env>.domain` | none (run.app) | Custom domain of that environment's frontend: `acceptance` (the acceptance stage's stub stack), `e2e` (its real stack), `qa`, `production`. |
+| `environments.<env>.gcp-region`, `.cloud-run` | `defaults` | That environment's own value. Not for `e2e`, which runs in the acceptance environment's project with its settings: `e2e` takes only `domain`. |
+
+Fail fast: `database` or `auth` under an environment (they are one per system), `kill-switch-amount` under an environment, and any key not in the table.
+
+**Who reads what.** `./setup-gcp.sh --env <env>` uses that environment's section over `defaults` (without `--env`: `defaults`, and the domains of every environment); with `--env` it maps only that environment's domains (`acceptance` also maps `e2e` and `auth.domain`). The setup passes the region to Terraform and the domains to `setup-custom-domains.sh`, which stores them as the `GCP_REGION` and `*_DOMAIN` GitHub variables the pipelines read, so a changed region or domain takes effect after a re-run of the setup. The pipelines read `cloud.yaml` themselves for sign-in (the `detect-keycloak` action) and the Cloud Run sizes (the `cloud-settings` action, in the deploy jobs of `_acceptance-stage.yml` and `_deploy-stage.yml`). `./teardown-gcp.sh` reads `system` when the Terraform state has none.
+
+**Old environment variables**, for one release: `SYSTEM_NAME`, `KEYCLOAK` and `ACC_DOMAIN` / `E2E_DOMAIN` / `QA_DOMAIN` / `PROD_DOMAIN` / `KEYCLOAK_DOMAIN` given to `./setup-gcp.sh` (`SYSTEM_NAME` to `./teardown-gcp.sh` too), and the repository variable `KEYCLOAK` in the pipelines, still override `cloud.yaml`, with a warning; the next release removes them. Move them into `cloud.yaml`, then delete the repository variable `KEYCLOAK` (`gh variable delete KEYCLOAK`). `BILLING_KILL_SWITCH_AMOUNT` stays an override for one run, to restore billing after the kill-switch fired (see [Kill-switch](#kill-switch)). `FLAVORS` is not a setting in `cloud.yaml`: it stays an environment variable of `./setup-gcp.sh`.
+
 ### Systems without sign-in (Keycloak)
 
-Keycloak is optional. `./setup-gcp.sh` detects it: a system has sign-in when `docker/keycloak/Dockerfile` exists. Override the detection with `KEYCLOAK=true` or `KEYCLOAK=false` (Terraform: `-var="keycloak=false"`; unset, Terraform detects it the same way). Without sign-in the setup creates no `<system>_keycloak` database, no `<system>-keycloak-admin-password`, `<system>-monolith-client-secret` or `<system>-monolith-session-secret` secret, and does not ask for `KEYCLOAK_TEST_ADMIN_CLIENT_SECRET`. Leave `KEYCLOAK_DOMAIN` unset for such a system (the setup refuses it with `KEYCLOAK=false`).
+Keycloak is optional: `auth.provider` in `cloud.yaml` (`keycloak` or `none`) says whether a system has sign-in; unset, `./setup-gcp.sh` detects it: a system has sign-in when `docker/keycloak/Dockerfile` exists. (Terraform: `-var="keycloak=false"`; unset, Terraform detects it the same way.) Without sign-in the setup creates no `<system>_keycloak` database, no `<system>-keycloak-admin-password`, `<system>-monolith-client-secret` or `<system>-monolith-session-secret` secret, and does not ask for `KEYCLOAK_TEST_ADMIN_CLIENT_SECRET`. Leave `auth.domain` unset for such a system (the setup refuses it with `auth.provider: none`).
 
-The pipelines follow the same switch, so a system without sign-in runs shop's workflows with no Keycloak. The `detect-keycloak` action (`.github/actions/detect-keycloak`) computes it once per workflow run: true when `docker/keycloak/Dockerfile` exists in the checkout, and the repository variable `KEYCLOAK` (`true` or `false`) overrides it, as `KEYCLOAK=true|false` does for `./setup-gcp.sh`. Keep the two in step: a system that sets `KEYCLOAK=false` for the setup sets the repository variable `KEYCLOAK=false` too. Every workflow reads that one output (`has-keycloak`); optivem/shop#296 can replace the detection with the per-environment settings key in that one action. With it false:
+The pipelines follow the same switch, so a system without sign-in runs shop's workflows with no Keycloak. The `detect-keycloak` action (`.github/actions/detect-keycloak`) computes it once per workflow run from the checkout's `cloud.yaml`, with the same reader and checks as `./setup-gcp.sh` (unset `auth.provider` or no `cloud.yaml`: true when `docker/keycloak/Dockerfile` exists); the repository variable `KEYCLOAK` (`true` or `false`) still overrides it for one release, with a warning. Every workflow reads that one output (`has-keycloak`). With it false:
 
 - no Keycloak image is built (`build-shared-images`, `keycloak: false`), deployed (`deploy-keycloak` jobs and the quick deploy) or scanned (`supply-chain.yml`, `compose-drift.yml`);
 - the deploy and acceptance stages pass no sign-in settings to the system (no `AUTH_*` variables, no `KEYCLOAK_*` frontend variables, no `<system>-monolith-client-secret` or `<system>-monolith-session-secret` via `--set-secrets`), and the smoke and acceptance `systems.yaml` list no Keycloak component;
@@ -60,7 +106,7 @@ The pipelines follow the same switch, so a system without sign-in runs shop's wo
 
 The realm and client names (`shop`, `shop-qa`, `shop-prod`, `shop-frontend`, `shop-monolith`, `shop-system-test-admin`) are still the literal names from `docker/keycloak/shop-realm.json`, its `.jq` filters, the Dockerfile and the system tests and app config in all three languages, so they do not follow `SYSTEM_NAME` yet; deriving them means renaming those files and code, which is a separate change.
 
-Switching an existing system to `KEYCLOAK=false` makes the next plan delete its three Keycloak secrets and their values; `./setup-gcp.sh` lists the deletes and asks before applying them (unless `--yes`).
+Switching an existing system to `auth.provider: none` makes the next plan delete its three Keycloak secrets and their values; `./setup-gcp.sh` lists the deletes and asks before applying them (unless `--yes`).
 
 To preview what a system gets, without changing anything: `terraform plan -var="github_repo=<owner>/<repo>" -var="billing_account_id=<id>"` (add `-var="keycloak=false"` for no sign-in).
 
@@ -76,7 +122,7 @@ By default one GCP project holds every environment of the system (acceptance, QA
 ./teardown-gcp.sh --env my-scratch   # deletes only that environment
 ```
 
-- **Names**: lowercase, `[a-z][a-z0-9-]{0,19}`. The same scripts and Terraform serve every environment; environments differ only in configuration.
+- **Names**: lowercase, `[a-z][a-z0-9-]{0,19}`. The same scripts and Terraform serve every environment; environments differ only in configuration: their section in [`cloud.yaml`](#cloud-settings-cloudyaml).
 - **GCP project**: its own, ID `<system>-<random>` as before (an environment name in the ID would pass GCP's 30-character limit), display name `<system> <env>` and label `environment=<env>`.
 - **Terraform state**: prefix `<owner>/<repo>/<env>` in the shared state bucket (see [State](#state)).
 - **GitHub variables**: `GCP_PROJECT_ID`, `GCP_REGION`, `GCP_WORKLOAD_IDENTITY_PROVIDER` and `GCP_SERVICE_ACCOUNT` go on every GitHub Environment of that stage, which overrides the repo variables of the same name in the jobs that run there: `acceptance` → `acceptance` and `<architecture>-<language>-acceptance`; `qa` → `qa` and `<architecture>-<language>-qa`; `production` → `production`, `production-release` and `<architecture>-<language>-production`; a scratch name → a GitHub Environment of that name. A missing GitHub Environment is created; an existing one keeps its protection rules. `SYSTEM_NAME` and the domains stay repo variables.
@@ -87,7 +133,7 @@ By default one GCP project holds every environment of the system (acceptance, QA
 
 1. Set up each environment next to the old project: `./setup-gcp.sh --env acceptance`, then `qa`, then `production`, each with every flavor the pipelines use (the default `FLAVORS` is all six; step 4 removes the repo-level variables a flavor left out would still need). Each new project gets its own secrets (Neon credentials, and with sign-in the Keycloak ones), created by the script.
 2. Run each stage once (acceptance, QA, production) and check it deploys to its environment's project: the run's GCP project ID is the new one. The pipelines redeploy the Cloud Run services; nothing is copied from the old project.
-3. Custom domains: remove each domain mapping from the old project first (a domain maps to one project at a time), then re-run with the `*_DOMAIN` variables for the environment that owns it, and move the CNAME targets if they change.
+3. Custom domains: remove each domain mapping from the old project first (a domain maps to one project at a time), then re-run `./setup-gcp.sh --env <env>` for the environment that owns it (its `domain` in `cloud.yaml`), and move the CNAME targets if they change.
 4. Delete the old project, but not with `./teardown-gcp.sh` (no `--env`): that also deletes the Neon project, which the environments still use until optivem/shop#295 gives each its own database credentials. Instead: `gcloud projects delete <old-project-id>`, `gh variable delete <name>` for the repo-level `GCP_PROJECT_ID`, `GCP_REGION`, `GCP_WORKLOAD_IDENTITY_PROVIDER` and `GCP_SERVICE_ACCOUNT`, and remove the old state file alone: `gcloud storage rm gs://<state-project>-tfstate/<owner>/<repo>/default.tfstate` (never a recursive delete of `<owner>/<repo>/`: the environments' states live under it; `gcloud projects list --filter=labels.purpose=terraform-state` names `<state-project>`). Deleting the project also discards its Secret Manager values (e.g. a generated Keycloak admin password); the new projects have their own. A deleted project can be restored for 30 days (`gcloud projects undelete`).
 
 ### Manual Terraform Usage
@@ -112,7 +158,7 @@ terraform output
 
 ## Naming
 
-Every name derives from the GitHub repo, or from the `SYSTEM_NAME` environment variable given to `./setup-gcp.sh`, so each system gets its own. For a repo `myorg/my-app`:
+Every name derives from `system` in [`cloud.yaml`](#cloud-settings-cloudyaml), or, unset, from the GitHub repo, so each system gets its own. For a repo `myorg/my-app`:
 
 | What | Name |
 |------|------|
@@ -128,12 +174,12 @@ Hyphens are valid in GCP names but not in unquoted Postgres identifiers, so data
 
 | Variable | Description | Required | Example |
 |----------|-------------|----------|---------|
-| `region` | GCP region | No | `us-central1` |
+| `region` | GCP region; `gcp-region` in `cloud.yaml` for `./setup-gcp.sh` | No | `us-central1` |
 | `github_repo` | GitHub repo in `owner/repo` format | Yes | `myorg/my-app` |
 | `billing_account_id` | GCP billing account ID | Yes | `01ABCD-EFGHIJ-KLMNOP` |
-| `system_name` | Overrides the name derived from the repo (4-14 chars) | No | `my-app` |
-| `keycloak` | Whether the system has sign-in (Keycloak) and gets its secrets; unset: detected from `docker/keycloak/Dockerfile`. `KEYCLOAK` for `./setup-gcp.sh` | No | `false` |
-| `billing_kill_switch_amount` | Monthly cost (billing account currency) at which billing is unlinked; `BILLING_KILL_SWITCH_AMOUNT` for `./setup-gcp.sh` | No | `5` |
+| `system_name` | Overrides the name derived from the repo (4-14 chars); `system` in `cloud.yaml` for `./setup-gcp.sh` | No | `my-app` |
+| `keycloak` | Whether the system has sign-in (Keycloak) and gets its secrets; unset: detected from `docker/keycloak/Dockerfile`. `auth.provider` in `cloud.yaml` for `./setup-gcp.sh` | No | `false` |
+| `billing_kill_switch_amount` | Monthly cost (billing account currency) at which billing is unlinked; `kill-switch-amount` in `cloud.yaml` for `./setup-gcp.sh` | No | `5` |
 
 Find your billing account ID:
 ```bash
@@ -211,13 +257,13 @@ Not on the GCP bill: **Neon Postgres** bills through the Neon account (free plan
 
 - **First setup waits about 8 minutes** before creating the function (`time_sleep.billing_kill_switch_propagation`): on a brand-new project, Google refuses the function's Pub/Sub trigger with a 403 until the new project's permissions have propagated. The wait happens once per project; later runs skip it.
 - **To tell it fired**: `gcloud billing projects describe <project-id>` shows `billingEnabled: False`, gcloud and Terraform calls fail with `BILLING_DISABLED`, and the function's log says `Billing disabled for projects/<project-id>: cost X is over the budget Y`.
-- **To restore billing**, re-run with a higher limit: `BILLING_KILL_SWITCH_AMOUNT=10 ./setup-gcp.sh`. Before Terraform runs, the script (`kill-switch.sh`) raises the budget, links the billing account again and waits until billing is active. Terraform can't do this itself: with billing off, its plan fails reading Secret Manager and Cloud Storage. The limit must go up first because the budget still counts this month's cost, and the next notice (minutes away) would unlink billing again. Keeping the old limit asks for confirmation; it's fine once a new month has started.
+- **To restore billing**, re-run with a higher limit: raise `kill-switch-amount` in `cloud.yaml` and run `./setup-gcp.sh` (or, for one run, `BILLING_KILL_SWITCH_AMOUNT=10 ./setup-gcp.sh`; the next plain run sets `cloud.yaml`'s amount again). Before Terraform runs, the script (`kill-switch.sh`) raises the budget, links the billing account again and waits until billing is active. Terraform can't do this itself: with billing off, its plan fails reading Secret Manager and Cloud Storage. The limit must go up first because the budget still counts this month's cost, and the next notice (minutes away) would unlink billing again. Keeping the old limit asks for confirmation; it's fine once a new month has started.
 - Google may delete resources of a project that stays without billing for a long time; `./setup-gcp.sh` recreates the GCP side.
 - Keep the **budget alert** on the billing account (Billing > Budgets & alerts): one `$10 Monthly Budget Alert` budget, in USD like the billing account. It covers every project on the account and only alerts; the kill-switch budget above is separate and scoped to this project.
 
 ### Scale and limits
 
-- **Scale to zero**: every service is deployed with `--min-instances 0`. The trade-off is a cold start on the first request (Keycloak's is the slowest).
+- **Scale to zero**: every service is deployed with `--min-instances 0` (for the system, backend and frontend services: `cloud-run.min-instances` in `cloud.yaml`, default 0). The trade-off is a cold start on the first request (Keycloak's is the slowest).
 - **Small `max-instances`**: 1–2 per service, so a traffic spike or a runaway test can't fan out.
 
 ### Stages

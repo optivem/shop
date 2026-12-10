@@ -134,7 +134,8 @@ account, and it stays in place across redeploys.
    The script creates the domain mappings (it needs the gcloud `beta` component). It sets each
    variable only once that domain's mapping is ready and its certificate is issued, usually 15 to 60
    minutes after the CNAME resolves. Re-run the script until it reports all of them as ready. `setup-gcp.sh`
-   runs it too when any of the five variables is set.
+   runs it too with the domains in `cloud.yaml` (each environment's `domain`, and `auth.domain` for Keycloak;
+   see terraform/README.md, "Cloud settings"), so you can put them there instead and re-run `./setup-gcp.sh`.
 
 To opt out, delete the variables (e.g. `gh variable delete QA_DOMAIN`).
 The mappings can stay; the `run.app` URLs keep working. `teardown-gcp.sh` removes the variables, and
