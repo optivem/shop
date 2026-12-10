@@ -1,0 +1,109 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: system
+  labels: {{- include "monolith-java.labels" . | nindent 4 }}
+spec:
+  type: NodePort
+  selector:
+    app: system
+  # The UI and the API are the same server; the tests reach them on two host ports.
+  ports:
+    - name: ui
+      port: 3000
+      targetPort: 8080
+      nodePort: {{ .Values.ports.ui.node }}
+    - name: api
+      port: 8080
+      targetPort: 8080
+      nodePort: {{ .Values.ports.api.node }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: system
+  labels: {{- include "monolith-java.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: system
+  template:
+    metadata:
+      labels:
+        app: system
+    spec:
+      # The compose stacks start the system after the migrations, a ready Keycloak and the
+      # external systems; init containers keep that order here.
+      initContainers:
+        - name: db-migrate
+          image: {{ .Values.flyway.image }}
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          args:
+            - -url=jdbc:postgresql://postgres:5432/{{ .Values.postgres.database }}
+            - -user={{ .Values.postgres.user }}
+            - -password={{ .Values.postgres.password }}
+            - -locations=filesystem:/migrations
+            - -connectRetries=60
+            - migrate
+          env:
+            - { name: FLYWAY_CLEAN_DISABLED, value: "true" }
+          volumeMounts:
+            - name: migrations
+              mountPath: /migrations
+              readOnly: true
+        - name: wait-for-dependencies
+          image: {{ .Values.postgres.image }}
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          command:
+            - sh
+            - -c
+            - |
+              until wget -q -O /dev/null http://keycloak:8080/realms/shop/.well-known/openid-configuration; do echo "waiting for keycloak"; sleep 3; done
+              {{- if eq .Values.mode "stub" }}
+              until wget -q -O /dev/null http://external-system-stubs:8080/erp/health; do echo "waiting for external-system-stubs"; sleep 3; done
+              {{- else }}
+              until wget -q -O /dev/null http://external-system-simulators:9000/erp/health; do echo "waiting for external-system-simulators"; sleep 3; done
+              {{- end }}
+      containers:
+        - name: system
+          image: {{ .Values.system.image }}
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          ports:
+            - containerPort: 8080
+          env:
+            - { name: POSTGRES_DB_HOST, value: postgres }
+            - { name: POSTGRES_DB_PORT, value: "5432" }
+            - { name: POSTGRES_DB_NAME, value: {{ .Values.postgres.database | quote }} }
+            - { name: POSTGRES_DB_USER, value: {{ .Values.postgres.user | quote }} }
+            - { name: POSTGRES_DB_PASSWORD, value: {{ .Values.postgres.password | quote }} }
+            - { name: ERP_API_URL, value: "{{ include "monolith-java.externalUrl" . }}/erp" }
+            - { name: CLOCK_API_URL, value: "{{ include "monolith-java.externalUrl" . }}/clock" }
+            - { name: TAX_API_URL, value: "{{ include "monolith-java.externalUrl" . }}/tax" }
+            - { name: EXTERNAL_SYSTEM_MODE, value: {{ .Values.mode | quote }} }
+            {{- if eq .Values.mode "stub" }}
+            # Stub only: a short breaker open time, and a breaker that opens only when every recent
+            # ERP call failed, so an ERP-outage test doesn't leak 503s into the next test.
+            - { name: RESILIENCE_CIRCUITBREAKER_WAITINOPENSTATE, value: 100ms }
+            - { name: RESILIENCE_CIRCUITBREAKER_FAILURERATETHRESHOLD, value: "100" }
+            - { name: RESILIENCE_CIRCUITBREAKER_PERMITTEDCALLSINHALFOPENSTATE, value: "20" }
+            {{- end }}
+            - { name: AUTH_ISSUER_URI, value: "{{ include "monolith-java.keycloakPublicUrl" . }}/realms/shop" }
+            - { name: AUTH_TOKEN_URI, value: http://keycloak:8080/realms/shop/protocol/openid-connect/token }
+            - { name: AUTH_JWK_SET_URI, value: http://keycloak:8080/realms/shop/protocol/openid-connect/certs }
+            - { name: AUTH_AUDIENCE, value: shop-backend }
+            - { name: AUTH_CLIENT_SECRET, value: {{ .Values.keycloak.clientSecret | quote }} }
+            - { name: OTEL_SERVICE_NAME, value: shop-java-monolith }
+            - { name: OTEL_EXPORTER_OTLP_PROTOCOL, value: http/protobuf }
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            failureThreshold: 60
+      volumes:
+        - name: migrations
+          hostPath:
+            path: {{ .Values.repoPath }}/system/db/migrations
+            type: Directory

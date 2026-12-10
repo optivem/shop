@@ -46,6 +46,11 @@ on:
         required: false
         type: string
         default: 'latest'
+      deploy-target:
+        description: 'Where the two stacks (real + stub) run: docker-compose (default) or kind (opt-in: the Helm chart helm/<architecture>-<language> in a kind cluster on the runner; monolith-java only).'
+        required: false
+        type: string
+        default: 'docker-compose'
 
 permissions: {}
 
@@ -78,6 +83,7 @@ jobs:
       - name: Check Inputs Are Supported
         env:
           SUITE_SET: ${{ inputs.suite-set }}
+          DEPLOY_TARGET: ${{ inputs.deploy-target }}
         run: |
           if [[ "$ARCHITECTURE" != multitier && "$ARCHITECTURE" != monolith ]]; then
             echo "::error::Unknown architecture '$ARCHITECTURE'."
@@ -89,6 +95,15 @@ jobs:
           fi
           if [[ "$SUITE_SET" != latest && "$SUITE_SET" != legacy ]]; then
             echo "::error::Unknown suite-set '$SUITE_SET' (expected latest or legacy)."
+            exit 1
+          fi
+          if [[ "$DEPLOY_TARGET" != docker-compose && "$DEPLOY_TARGET" != kind ]]; then
+            echo "::error::Unknown deploy-target '$DEPLOY_TARGET' (expected docker-compose or kind)."
+            exit 1
+          fi
+          # The kind path needs a Helm chart; only monolith-java has one so far.
+          if [[ "$DEPLOY_TARGET" == kind && "$ARCHITECTURE-$TEST_LANGUAGE" != monolith-java ]]; then
+            echo "::error::deploy-target kind has no Helm chart for $ARCHITECTURE-$TEST_LANGUAGE yet (only helm/monolith-java)."
             exit 1
           fi
 
@@ -232,7 +247,7 @@ jobs:
           skip-conditions: |
             [
               {"when": ${{ steps.check-tag.outputs.exists == 'true' }}, "reason": "Release in progress — version already tagged, awaiting post-release VERSION bump."},
-              {"when": ${{ inputs.commit-sha == '' && steps.artifacts-changed.outputs.newer != 'true' && steps.test-changes.outputs.changed != 'true' }}, "reason": "No new artifacts since last run AND no test/workflow changes since last RC tag." }
+              {"when": ${{ inputs.commit-sha == '' && inputs.deploy-target != 'kind' && steps.artifacts-changed.outputs.newer != 'true' && steps.test-changes.outputs.changed != 'true' }}, "reason": "No new artifacts since last run AND no test/workflow changes since last RC tag." }
             ]
 
   run:
@@ -298,6 +313,7 @@ jobs:
 
       # === Deploy: Real External Systems ===
       - name: Simulate Deployment (Real External Systems)
+        if: inputs.deploy-target == 'docker-compose'
         uses: optivem/actions/deploy-docker-compose@v1
         with:
           environment: acceptance
@@ -308,6 +324,7 @@ jobs:
           working-directory: ${{ env.COMPOSE_DIR }}
 
       - name: Wait for Systems (Simulate Deployment (Real External Systems))
+        if: inputs.deploy-target == 'docker-compose'
         uses: optivem/actions/wait-for-endpoints@v1
         with:
           endpoints: |
@@ -322,6 +339,7 @@ jobs:
 
       # === Deploy: Stub External Systems ===
       - name: Simulate Deployment (Stub External Systems)
+        if: inputs.deploy-target == 'docker-compose'
         uses: optivem/actions/deploy-docker-compose@v1
         with:
           environment: acceptance
@@ -332,6 +350,7 @@ jobs:
           working-directory: ${{ env.COMPOSE_DIR }}
 
       - name: Wait for Systems (Simulate Deployment (Stub External Systems))
+        if: inputs.deploy-target == 'docker-compose'
         uses: optivem/actions/wait-for-endpoints@v1
         with:
           endpoints: |
@@ -343,6 +362,80 @@ jobs:
             ]
           compose-file: docker-compose.pipeline.stub.yml
           working-directory: ${{ env.COMPOSE_DIR }}
+
+      # === Deploy: kind (opt-in) ===
+      # The same two stacks (real + stub) as Helm releases of helm/<architecture>-<language> in a
+      # throwaway kind cluster on the runner. The cluster maps the NodePorts to the compose host
+      # ports, so the suites below run unchanged.
+      - name: Write kind Cluster Config
+        if: inputs.deploy-target == 'kind'
+        run: sed "s|__WORKSPACE__|$GITHUB_WORKSPACE|" "helm/$PREFIX/ci/kind-cluster.yaml" > "$RUNNER_TEMP/kind-cluster.yaml"
+
+      - name: Create kind Cluster
+        if: inputs.deploy-target == 'kind'
+        uses: helm/kind-action@v1
+        with:
+          cluster_name: shop
+          config: ${{ runner.temp }}/kind-cluster.yaml
+
+      - name: Setup Helm
+        if: inputs.deploy-target == 'kind'
+        uses: azure/setup-helm@v4
+
+      # The runner pulls (through the registry mirror and the logins above) and loads every image
+      # into the cluster, so the kind node pulls nothing itself.
+      - name: Load Images into kind
+        if: inputs.deploy-target == 'kind'
+        env:
+          DIGEST_URLS: ${{ needs.check.outputs.image-digest-urls }}
+        run: |
+          set -euo pipefail
+          chart="helm/$PREFIX"
+          system_url=$(jq -r '.[0]' <<<"$DIGEST_URLS")
+          docker pull --platform linux/amd64 "$system_url"
+          docker tag "$system_url" "shop.local/$PREFIX:under-test"
+          docker build -t shop.local/external-system-simulators:under-test -f external-systems/simulators/Dockerfile external-systems
+          mapfile -t deps < <(yq -r '.postgres.image, .flyway.image, .keycloak.image, .externalSystems.wiremockImage' "$chart/values.yaml")
+          for image in "${deps[@]}"; do docker pull --platform linux/amd64 "$image"; done
+          docker save --platform linux/amd64 -o "$RUNNER_TEMP/images.tar" "shop.local/$PREFIX:under-test" shop.local/external-system-simulators:under-test "${deps[@]}"
+          kind load image-archive --name shop "$RUNNER_TEMP/images.tar"
+
+      - name: Deploy to kind (Real + Stub External Systems)
+        if: inputs.deploy-target == 'kind'
+        run: |
+          set -uo pipefail
+          chart="helm/$PREFIX"
+          pids=()
+          for target in real stub; do
+            helm upgrade --install "shop-$target" "$chart" \
+              --namespace "shop-$target" --create-namespace \
+              -f "$chart/ci/kind-$target-values.yaml" \
+              --set system.image="shop.local/$PREFIX:under-test" \
+              --wait --timeout 10m &
+            pids+=($!)
+          done
+          failed=0
+          for pid in "${pids[@]}"; do wait "$pid" || failed=1; done
+          kubectl get pods -A -o wide
+          exit "$failed"
+
+      - name: Wait for Systems (kind)
+        if: inputs.deploy-target == 'kind'
+        run: |
+          set -euo pipefail
+          for stack in 1 2; do
+            for url in "http://localhost:3${PORT_DIGIT}1${stack}${UI_HEALTH_PATH}" \
+                       "http://localhost:8${PORT_DIGIT}1${stack}/health" \
+                       "http://localhost:9${PORT_DIGIT}1${stack}/erp/health" \
+                       "http://localhost:9${PORT_DIGIT}1${stack}/clock/health"; do
+              for attempt in $(seq 1 60); do
+                curl -fsS -o /dev/null "$url" && break
+                if [[ "$attempt" == 60 ]]; then echo "::error::$url is not up after 5 minutes."; exit 1; fi
+                sleep 5
+              done
+              echo "$url is up"
+            done
+          done
 
       # === Setup Test Harness ===
       - name: Setup Java
@@ -554,7 +647,7 @@ jobs:
       # diagnosed after the runner (and its throwaway stacks) is gone. Diagnostic only: never
       # changes the job's verdict.
       - name: Collect Failure Evidence
-        if: failure()
+        if: failure() && inputs.deploy-target == 'docker-compose'
         continue-on-error: true
         uses: ./.github/actions/collect-failure-evidence
         with:
@@ -564,6 +657,20 @@ jobs:
           compose-files: |
             docker-compose.pipeline.real.yml
             docker-compose.pipeline.stub.yml
+
+      - name: Collect Failure Evidence (kind)
+        if: failure() && inputs.deploy-target == 'kind'
+        continue-on-error: true
+        run: |
+          kubectl get all -A -o wide
+          for ns in shop-real shop-stub; do
+            kubectl describe pods -n "$ns"
+            for pod in $(kubectl get pods -n "$ns" -o name); do
+              echo "::group::$ns $pod"
+              kubectl logs -n "$ns" "$pod" --all-containers --tail=500
+              echo "::endgroup::"
+            done
+          done
 
   # === Run Static Code Analysis ===
   # Latest only. It does not depend on the deploy target, so the cloud stage runs it too.
