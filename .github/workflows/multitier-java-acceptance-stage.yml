@@ -34,6 +34,7 @@ jobs:
       actions: write
       contents: read
       id-token: write
+      issues: write
       packages: write
     uses: ./.github/workflows/_acceptance-stage.yml
     secrets: inherit
