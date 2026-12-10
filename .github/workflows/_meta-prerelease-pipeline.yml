@@ -567,7 +567,60 @@ jobs:
       contents: read
       actions: write
     steps:
-      - if: ${{ inputs.variant == 'all' || inputs.variant == matrix.variant }}
+      - name: Checkout Pinned Commit
+        if: ${{ inputs.variant == 'all' || inputs.variant == matrix.variant }}
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.check.outputs.commit_sha }}
+          sparse-checkout: system
+          fetch-depth: 1
+
+      # The `check` job probed the per-flavor final tags at the start of the run, but
+      # a per-flavor `*-prod-stage.yml` can release this flavor while the run waits for
+      # a slot here (max-parallel). The pinned VERSION is then already released and the
+      # child's check-version fails on purpose. Re-check just before the dispatch: at
+      # level=acceptance (no meta-rc is minted) skip the flavor as superseded; at
+      # level=qa keep failing, since meta-release needs an unreleased QA-approved RC
+      # for every flavor at the pinned SHA.
+      - name: Re-Check Flavor Not Released Mid-Run
+        id: recheck
+        if: ${{ inputs.variant == 'all' || inputs.variant == matrix.variant }}
+        shell: bash
+        env:
+          VARIANT: ${{ matrix.variant }}
+          LEVEL: ${{ inputs.level }}
+          COMMIT_SHA: ${{ needs.check.outputs.commit_sha }}
+        run: |
+          set -euo pipefail
+          version_file="system/${VARIANT%%-*}/${VARIANT#*-}/VERSION"
+          if [[ ! -f "$version_file" ]]; then
+            echo "::error::Cannot read ${version_file} at ${COMMIT_SHA} to re-check the ${VARIANT} release tag."
+            exit 1
+          fi
+          version=$(tr -d '[:space:]' < "$version_file")
+          tag="${VARIANT}-v${version}"
+          # ls-remote exits non-zero on an auth or network failure, so an indeterminate
+          # answer fails the job instead of reading as "not released".
+          remote=$(git ls-remote --tags origin "refs/tags/${tag}")
+          if [[ -z "$remote" ]]; then
+            echo "${tag} is not released. Dispatching."
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [[ "$LEVEL" == "acceptance" ]]; then
+            echo "::notice::${tag} was released mid-run (after the check job probed it), so ${VARIANT} is superseded at ${COMMIT_SHA}. Skipping its pipeline at level=acceptance."
+            {
+              echo "## ${VARIANT}: released mid-run, skipped"
+              echo ""
+              echo "\`${tag}\` was released while this run was in flight, so the pinned VERSION is no longer unreleased. Skipped at level=acceptance (no meta-rc is minted at this level)."
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "::error::${tag} was released mid-run (after the check job probed it). At level=${LEVEL} every flavor needs an unreleased RC at the pinned SHA ${COMMIT_SHA}; rerun meta-prerelease-stage on current main."
+          exit 1
+
+      - if: ${{ (inputs.variant == 'all' || inputs.variant == matrix.variant) && steps.recheck.outputs.skip != 'true' }}
         uses: optivem/actions/trigger-and-wait-for-workflow@v1
         with:
           workflow: prerelease-pipeline-${{ matrix.variant }}.yml
