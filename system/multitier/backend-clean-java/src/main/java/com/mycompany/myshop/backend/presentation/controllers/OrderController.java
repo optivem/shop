@@ -48,12 +48,13 @@ public class OrderController {
 
     @GetMapping("/api/orders")
     public ResponseEntity<Object> browseOrderHistory(@RequestParam(required = false) String orderNumber,
+                                                     @RequestParam(required = false) String customer,
                                                      @RequestParam(required = false) Integer page,
                                                      @RequestParam(required = false) Integer size,
                                                      Authentication authentication,
                                                      @AuthenticationPrincipal Jwt jwt) {
         var result = browseOrderHistory.execute(new BrowseOrderHistoryRequest(
-                orderNumber, page, size, CurrentUserResolver.resolve(authentication, jwt)));
+                orderNumber, customer, page, size, CurrentUserResolver.resolve(authentication, jwt)));
         return responder.respond(result, response ->
                 ResponseEntity.ok(response));
     }

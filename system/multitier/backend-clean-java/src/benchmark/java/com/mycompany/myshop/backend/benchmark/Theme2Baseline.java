@@ -158,8 +158,8 @@ class Theme2Baseline {
     }
 
     private void warmUp() {
-        browseOrderHistory.execute(new BrowseOrderHistoryRequest(null, null, null, ADMIN));
-        browseOrderHistory.execute(new BrowseOrderHistoryRequest(ORDER_FILTER, null, null, ADMIN));
+        browseOrderHistory.execute(new BrowseOrderHistoryRequest(null, null, null, null, ADMIN));
+        browseOrderHistory.execute(new BrowseOrderHistoryRequest(ORDER_FILTER, null, null, null, ADMIN));
         browseCoupons.execute(new BrowseCouponsRequest(null, null));
         viewOrderDetails.execute(new ViewOrderDetailsRequest(ORDER_UNDER_TEST, ADMIN));
         couponRepository.findByCode(CouponCode.of("DEMO-CPN-0001"));
@@ -170,7 +170,7 @@ class Theme2Baseline {
     // request that can be expressed any more. The row counts below are therefore page sizes, and the
     // comparison against the pre-Chunk-C numbers is the demonstration rather than a discrepancy.
     private void measureBrowseOrderHistory() {
-        var timed = probe.measure(() -> browseOrderHistory.execute(new BrowseOrderHistoryRequest(null, null, null, ADMIN)));
+        var timed = probe.measure(() -> browseOrderHistory.execute(new BrowseOrderHistoryRequest(null, null, null, null, ADMIN)));
         var items = timed.value().value().orders();
         report.add(new BenchmarkReport.Row(CAP_FILTER,
                 "`BrowseOrderHistory` with no filter, first page",
@@ -179,7 +179,7 @@ class Theme2Baseline {
     }
 
     private void measureBrowseOrderHistoryFiltered() {
-        var timed = probe.measure(() -> browseOrderHistory.execute(new BrowseOrderHistoryRequest(ORDER_FILTER, null, null, ADMIN)));
+        var timed = probe.measure(() -> browseOrderHistory.execute(new BrowseOrderHistoryRequest(ORDER_FILTER, null, null, null, ADMIN)));
         var items = timed.value().value().orders();
         report.add(new BenchmarkReport.Row(CAP_FILTER,
                 "`BrowseOrderHistory` filtered on `" + ORDER_FILTER + "`, first page",

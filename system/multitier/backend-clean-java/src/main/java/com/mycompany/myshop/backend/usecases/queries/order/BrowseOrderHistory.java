@@ -46,12 +46,21 @@ public class BrowseOrderHistory implements UseCase<BrowseOrderHistoryRequest, Br
             return Result.ok(new BrowseOrderHistoryResponse(List.of(), pageSpec.page(), pageSpec.size(), 0, 0));
         }
 
+        // The customer filter is an admin's alone: a customer is already limited to their own orders,
+        // and must not be able to name someone else's.
+        var customer = caller.admin() ? trimToNull(request.customerFilter()) : null;
+
         var page = orderReader.listOrders(
                 caller.ownerScope(),
+                customer,
                 request.orderNumberFilter(),
                 pageSpec);
 
         return Result.ok(new BrowseOrderHistoryResponse(
                 page.items(), page.page(), page.size(), page.totalElements(), page.totalPages()));
+    }
+
+    private static String trimToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
     }
 }

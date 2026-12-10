@@ -158,7 +158,7 @@ class OrderControllerIntegrationTest {
     @Test
     void browseOrderHistoryReturnsOk() throws Exception {
         var response = new BrowseOrderHistoryResponse(List.of(), 1, 50, 0, 0);
-        when(browseOrderHistory.execute(new BrowseOrderHistoryRequest(null, null, null, CALLER)))
+        when(browseOrderHistory.execute(new BrowseOrderHistoryRequest(null, null, null, null, CALLER)))
             .thenReturn(Result.ok(response));
 
         mockMvc.perform(get("/api/orders"))
@@ -188,11 +188,22 @@ class OrderControllerIntegrationTest {
     @Test
     void browseOrderHistoryPassesThePageThrough() throws Exception {
         var response = new BrowseOrderHistoryResponse(List.of(), 0, 0, 0, 0);
-        when(browseOrderHistory.execute(new BrowseOrderHistoryRequest(null, 2, 25, CALLER)))
+        when(browseOrderHistory.execute(new BrowseOrderHistoryRequest(null, null, 2, 25, CALLER)))
             .thenReturn(Result.ok(response));
 
         mockMvc.perform(get("/api/orders").param("page", "2").param("size", "25"))
             .andExpect(status().isOk());
+    }
+
+    @Test
+    void browseOrderHistoryPassesTheCustomerFilterThrough() throws Exception {
+        var response = new BrowseOrderHistoryResponse(List.of(), 1, 50, 0, 0);
+        when(browseOrderHistory.execute(new BrowseOrderHistoryRequest(null, "alice", null, null, CALLER)))
+            .thenReturn(Result.ok(response));
+
+        mockMvc.perform(get("/api/orders").param("customer", "alice"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.page").value(1));
     }
 
     @Test

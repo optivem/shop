@@ -35,7 +35,7 @@ public class JpaOrderReader implements OrderReader {
 
     private static final String LIST_SELECT = """
             SELECT o.order_number, o.order_timestamp, o.sku, o.country, o.quantity,
-                   o.total_price, o.status, o.applied_coupon_code
+                   o.total_price, o.status, o.applied_coupon_code, o.owner_name
             FROM orders o
             """;
 
@@ -45,6 +45,9 @@ public class JpaOrderReader implements OrderReader {
             """;
 
     private static final String OWNER_PREDICATE = "o.owner = :owner";
+
+    // The admin's customer filter matches the customer name exactly.
+    private static final String CUSTOMER_PREDICATE = "o.owner_name = :customer";
 
     private static final String FILTER_PREDICATE =
             "LOWER(o.order_number) LIKE LOWER('%' || :orderNumber || '%')";
@@ -85,6 +88,7 @@ public class JpaOrderReader implements OrderReader {
             """;
 
     private static final String OWNER = "owner";
+    private static final String CUSTOMER = "customer";
     private static final String ORDER_NUMBER = "orderNumber";
     private static final String LIMIT = "limit";
     private static final String OFFSET = "offset";
@@ -100,13 +104,18 @@ public class JpaOrderReader implements OrderReader {
     // as the SELECT -- a total that ignored the filter would number pages that the filtered list
     // does not have.
     @Override
-    public Page<BrowseOrderHistoryItemResponse> listOrders(String owner, String orderNumberFilter, PageSpec page) {
+    public Page<BrowseOrderHistoryItemResponse> listOrders(String owner, String customerName, String orderNumberFilter,
+                                                           PageSpec page) {
         var filter = orderNumberFilter == null ? null : orderNumberFilter.trim();
         var filtered = filter != null && !filter.isEmpty();
         var owned = owner != null;
+        var forCustomer = customerName != null;
         var predicates = new ArrayList<String>();
         if (owned) {
             predicates.add(OWNER_PREDICATE);
+        }
+        if (forCustomer) {
+            predicates.add(CUSTOMER_PREDICATE);
         }
         if (filtered) {
             predicates.add(FILTER_PREDICATE);
@@ -120,6 +129,10 @@ public class JpaOrderReader implements OrderReader {
         if (owned) {
             query.setParameter(OWNER, owner);
             countQuery.setParameter(OWNER, owner);
+        }
+        if (forCustomer) {
+            query.setParameter(CUSTOMER, customerName);
+            countQuery.setParameter(CUSTOMER, customerName);
         }
         if (filtered) {
             query.setParameter(ORDER_NUMBER, filter);
@@ -168,7 +181,8 @@ public class JpaOrderReader implements OrderReader {
                 (Integer) row[4],
                 (BigDecimal) row[5],
                 (String) row[6],
-                (String) row[7]);
+                (String) row[7],
+                (String) row[8]);
     }
 
     private static ViewOrderDetailsResponse toDetail(Object[] row) {

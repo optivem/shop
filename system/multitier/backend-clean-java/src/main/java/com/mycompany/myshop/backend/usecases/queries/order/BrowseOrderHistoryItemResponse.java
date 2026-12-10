@@ -9,7 +9,8 @@ import java.time.Instant;
 // Money, Country and CouponCode only to call .amount() and
 // .value() on the way out is the cost this side exists to avoid — and a read path must not be
 // able to fail on a write-side invariant. status is the stored string rather than the domain
-// enum for the same reason.
+// enum for the same reason. customer is the name of the customer who placed the order, or null for
+// an order with no customer.
 public record BrowseOrderHistoryItemResponse(
         String orderNumber,
         Instant orderTimestamp,
@@ -18,4 +19,5 @@ public record BrowseOrderHistoryItemResponse(
         int quantity,
         BigDecimal totalPrice,
         String status,
-        String appliedCouponCode) { }
+        String appliedCouponCode,
+        String customer) { }

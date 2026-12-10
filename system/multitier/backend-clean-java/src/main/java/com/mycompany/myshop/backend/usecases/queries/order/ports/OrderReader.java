@@ -27,8 +27,11 @@ public interface OrderReader {
     // Newest first, one page at a time. A null owner means "every owner"; anything else lists only
     // the orders whose owner is that token subject. A blank or null filter means "no filter"; anything
     // else is matched case-insensitively as a substring of the order number. The returned page
-    // carries the total row count matching the owner and the filter, not just the rows on this page.
-    Page<BrowseOrderHistoryItemResponse> listOrders(String owner, String orderNumberFilter, PageSpec page);
+    // carries the total row count matching the owner and the filters, not just the rows on this page.
+    // A null customerName means "every customer"; anything else lists only the orders whose customer
+    // name is exactly that.
+    Page<BrowseOrderHistoryItemResponse> listOrders(String owner, String customerName, String orderNumberFilter,
+                                                    PageSpec page);
 
     // A null owner means "any owner"; anything else finds the order only if that token subject owns it.
     Optional<ViewOrderDetailsResponse> findOrderDetail(String orderNumber, String owner);

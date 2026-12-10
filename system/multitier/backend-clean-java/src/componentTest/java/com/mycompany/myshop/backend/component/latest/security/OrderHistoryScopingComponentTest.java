@@ -65,8 +65,46 @@ class OrderHistoryScopingComponentTest extends BaseComponentTest {
         assertThat(history.get("totalElements").asLong()).isEqualTo(2);
     }
 
+    @Test
+    void adminHistoryShowsTheCustomerOnEachOrder() {
+        var history = browse(TestTokens.ADMIN_TOKEN);
+
+        var customers = new ArrayList<String>();
+        history.get("orders").forEach(order -> customers.add(
+            order.get("orderNumber").asString() + "=" + (order.get("customer").isNull() ? null : order.get("customer").asString())));
+        assertThat(customers).containsExactlyInAnyOrder(
+            OTHER_CUSTOMERS_ORDER + "=" + TestTokens.OTHER_CUSTOMER_SUBJECT, UNOWNED_ORDER + "=null");
+    }
+
+    @Test
+    void adminCustomerFilterListsOnlyThatCustomersOrders() {
+        scenario.when().placeOrder()
+            .then().shouldSucceed();
+
+        var history = browse(TestTokens.ADMIN_TOKEN, "/api/orders?customer=" + TestTokens.OTHER_CUSTOMER_SUBJECT);
+
+        assertThat(orderNumbers(history)).containsExactly(OTHER_CUSTOMERS_ORDER);
+        assertThat(history.get("totalElements").asLong()).isEqualTo(1);
+    }
+
+    @Test
+    void customerCannotSeeAnotherCustomersOrdersThroughTheCustomerFilter() {
+        scenario.when().placeOrder()
+            .then().shouldSucceed();
+
+        var history = browse(TestTokens.CUSTOMER_TOKEN, "/api/orders?customer=" + TestTokens.OTHER_CUSTOMER_SUBJECT);
+
+        assertThat(orderNumbers(history))
+            .hasSize(1)
+            .doesNotContain(OTHER_CUSTOMERS_ORDER, UNOWNED_ORDER);
+    }
+
     private JsonNode browse(String token) {
-        var response = rawClient().get().uri("/api/orders")
+        return browse(token, "/api/orders");
+    }
+
+    private JsonNode browse(String token, String uri) {
+        var response = rawClient().get().uri(uri)
             .headers(headers -> headers.setBearerAuth(token))
             .retrieve()
             .toEntity(String.class);
