@@ -824,9 +824,10 @@ jobs:
         id: tickets-start
         if: needs.check.outputs.on-main == 'true'
         env:
-          GH_TOKEN: ${{ secrets.WORKFLOW_TOKEN || github.token }}
+          GH_TOKEN: ${{ secrets.WORKFLOW_TOKEN }}
         run: |
           set -euo pipefail
+          [[ -n "${GH_TOKEN:-}" ]] || { echo "::error::The WORKFLOW_TOKEN secret is not set: gh optivem tickets needs a token that can read workflow runs and see the org project board (github.token can't). Set WORKFLOW_TOKEN (the prod stage needs it too)."; exit 1; }
           since="$(gh run list --workflow "$GITHUB_WORKFLOW" --branch "${GITHUB_REF_NAME}" --status success --limit 1 --json headSha --jq '.[0].headSha // ""')"
           echo "since=${since}" >> "$GITHUB_OUTPUT"
           gh optivem tickets acceptance start --run-url "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" ${since:+--since "$since"}
@@ -953,7 +954,7 @@ jobs:
       contents: read
       issues: write
     env:
-      GH_TOKEN: ${{ secrets.WORKFLOW_TOKEN || github.token }}
+      GH_TOKEN: ${{ secrets.WORKFLOW_TOKEN }}
       GH_OPTIVEM_CONFIG: gh-optivem-${{ inputs.architecture }}-${{ inputs.test-language || inputs.language }}.yaml
     steps:
       - name: Checkout Repository
@@ -973,6 +974,7 @@ jobs:
           SINCE: ${{ needs.run.outputs.since }}
         run: |
           set -euo pipefail
+          [[ -n "${GH_TOKEN:-}" ]] || { echo "::error::The WORKFLOW_TOKEN secret is not set: gh optivem tickets needs a token that can read workflow runs and see the org project board (github.token can't). Set WORKFLOW_TOKEN (the prod stage needs it too)."; exit 1; }
           verb="$([[ "$RUN_RESULT" == success ]] && echo pass || echo fail)"
           gh optivem tickets acceptance "$verb" --run-url "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" ${SINCE:+--since "$SINCE"}
 
