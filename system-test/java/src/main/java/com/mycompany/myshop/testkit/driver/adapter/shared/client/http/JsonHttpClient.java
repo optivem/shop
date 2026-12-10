@@ -26,6 +26,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicReference;
 
 public class JsonHttpClient<E> implements AutoCloseable {
     private static final String CONTENT_TYPE = "Content-Type";
@@ -43,7 +44,7 @@ public class JsonHttpClient<E> implements AutoCloseable {
     private final HttpClient httpClient;
     private final String baseUrl;
     private final Class<E> errorType;
-    private volatile BearerTokenSource bearerTokenSource;
+    private final AtomicReference<BearerTokenSource> bearerTokenSource = new AtomicReference<>();
 
     public JsonHttpClient(HttpClient httpClient, String baseUrl, Class<E> errorType, ObjectMapper objectMapper) {
         this.httpClient = httpClient;
@@ -68,7 +69,7 @@ public class JsonHttpClient<E> implements AutoCloseable {
     }
 
     public void setBearerTokenSource(BearerTokenSource bearerTokenSource) {
-        this.bearerTokenSource = bearerTokenSource;
+        this.bearerTokenSource.set(bearerTokenSource);
     }
 
     @Override
@@ -181,7 +182,7 @@ public class JsonHttpClient<E> implements AutoCloseable {
 
     private HttpRequest.Builder requestBuilder(URI uri) {
         var builder = HttpRequest.newBuilder().uri(uri);
-        var source = bearerTokenSource;
+        var source = bearerTokenSource.get();
         var token = source == null ? null : source.tokenFor();
         if (token != null) {
             builder.header("Authorization", "Bearer " + token);
@@ -293,20 +294,28 @@ public class JsonHttpClient<E> implements AutoCloseable {
     private static Duration retryDelay(String retryAfter, int retryNumber) {
         var delay = PLATFORM_RETRY_BACKOFF.multipliedBy(retryNumber);
         if (retryAfter != null && !retryAfter.isBlank()) {
-            try {
-                delay = Duration.ofSeconds(Long.parseLong(retryAfter.trim()));
-            } catch (NumberFormatException e) {
-                try {
-                    delay = Duration.between(Instant.now(), ZonedDateTime.parse(retryAfter.trim(), DateTimeFormatter.RFC_1123_DATE_TIME));
-                } catch (DateTimeParseException ignored) {
-                    // unparseable Retry-After: keep the backoff
-                }
-            }
+            delay = parseRetryAfter(retryAfter.trim(), delay);
         }
         if (delay.isNegative()) {
             return Duration.ZERO;
         }
         return delay.compareTo(MAX_RETRY_DELAY) > 0 ? MAX_RETRY_DELAY : delay;
+    }
+
+    private static Duration parseRetryAfter(String retryAfter, Duration fallback) {
+        try {
+            return Duration.ofSeconds(Long.parseLong(retryAfter));
+        } catch (NumberFormatException e) {
+            return parseHttpDate(retryAfter, fallback);
+        }
+    }
+
+    private static Duration parseHttpDate(String retryAfter, Duration fallback) {
+        try {
+            return Duration.between(Instant.now(), ZonedDateTime.parse(retryAfter, DateTimeFormatter.RFC_1123_DATE_TIME));
+        } catch (DateTimeParseException ignored) {
+            return fallback; // unparseable Retry-After: keep the backoff
+        }
     }
 
     private static boolean isPlatformError(HttpResponse<?> httpResponse) {
