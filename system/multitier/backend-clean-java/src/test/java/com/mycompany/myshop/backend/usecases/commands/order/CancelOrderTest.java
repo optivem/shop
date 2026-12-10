@@ -11,6 +11,7 @@ import com.mycompany.myshop.backend.domain.values.OrderPricing;
 import com.mycompany.myshop.backend.domain.values.OrderStatus;
 import com.mycompany.myshop.backend.domain.values.Rate;
 import com.mycompany.myshop.backend.domain.values.Sku;
+import com.mycompany.myshop.backend.usecases.CurrentUser;
 import com.mycompany.myshop.backend.usecases.UseCaseError;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -35,6 +36,9 @@ class CancelOrderTest {
     private static final Instant NORMAL_TIME = Instant.parse("2025-06-15T10:00:00Z");
     private static final Instant DEC_31_CANCEL_BLACKOUT = Instant.parse("2025-12-31T22:15:00Z");
 
+    private static final CurrentUser ADMIN = new CurrentUser("admin-user", "admin", true);
+    private static final CurrentUser CUSTOMER = new CurrentUser("customer-user", "customer", false);
+
     @Mock
     private OrderRepository orderRepository;
     @Mock
@@ -49,7 +53,7 @@ class CancelOrderTest {
         var order = orderWith(OrderStatus.PLACED);
         when(orderRepository.findByOrderNumber(OrderNumber.of("ORD-001"))).thenReturn(Optional.of(order));
 
-        var result = cancelOrder.execute(new CancelOrderRequest("ORD-001"));
+        var result = cancelOrder.execute(new CancelOrderRequest("ORD-001", ADMIN));
 
         assertThat(result.isOk()).isTrue();
         assertThat(order.getStatus()).isEqualTo(OrderStatus.CANCELLED);
@@ -62,7 +66,7 @@ class CancelOrderTest {
     void cancelOrderRefusesDuringDecember31CancellationBlackout() {
         when(clockGateway.getCurrentTime()).thenReturn(DEC_31_CANCEL_BLACKOUT);
 
-        assertThatThrownBy(() -> cancelOrder.execute(new CancelOrderRequest("ORD-001")))
+        assertThatThrownBy(() -> cancelOrder.execute(new CancelOrderRequest("ORD-001", ADMIN)))
                 .isInstanceOf(ValidationException.class)
                 .hasMessageContaining("December 31");
         verifyNoInteractions(orderRepository);
@@ -74,7 +78,7 @@ class CancelOrderTest {
         var order = orderWith(OrderStatus.CANCELLED);
         when(orderRepository.findByOrderNumber(OrderNumber.of("ORD-001"))).thenReturn(Optional.of(order));
 
-        assertThatThrownBy(() -> cancelOrder.execute(new CancelOrderRequest("ORD-001")))
+        assertThatThrownBy(() -> cancelOrder.execute(new CancelOrderRequest("ORD-001", ADMIN)))
                 .isInstanceOf(ValidationException.class)
                 .hasMessageContaining("already been cancelled");
         verify(orderRepository, never()).update(any());
@@ -86,7 +90,7 @@ class CancelOrderTest {
     void cancelOrderReportsNotFoundWhenOrderNumberIsMalformed() {
         givenNormalTime();
 
-        var result = cancelOrder.execute(new CancelOrderRequest(" "));
+        var result = cancelOrder.execute(new CancelOrderRequest(" ", ADMIN));
 
         assertThat(result.error()).isEqualTo(new UseCaseError.NotFound("Order", " "));
     }
@@ -96,9 +100,53 @@ class CancelOrderTest {
         givenNormalTime();
         when(orderRepository.findByOrderNumber(OrderNumber.of("ORD-999"))).thenReturn(Optional.empty());
 
-        var result = cancelOrder.execute(new CancelOrderRequest("ORD-999"));
+        var result = cancelOrder.execute(new CancelOrderRequest("ORD-999", ADMIN));
 
         assertThat(result.error()).isEqualTo(new UseCaseError.NotFound("Order", "ORD-999"));
+    }
+
+    @Test
+    void cancelOrderLetsACustomerCancelTheirOwnOrder() {
+        givenNormalTime();
+        var order = orderOwnedBy(CUSTOMER.subject());
+        when(orderRepository.findByOrderNumber(OrderNumber.of("ORD-001"))).thenReturn(Optional.of(order));
+
+        var result = cancelOrder.execute(new CancelOrderRequest("ORD-001", CUSTOMER));
+
+        assertThat(result.isOk()).isTrue();
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.CANCELLED);
+    }
+
+    // Another customer's order is reported exactly like a missing one, so its existence is not revealed.
+    @Test
+    void cancelOrderReportsNotFoundForAnotherCustomersOrder() {
+        givenNormalTime();
+        var order = orderOwnedBy("other-customer-user");
+        when(orderRepository.findByOrderNumber(OrderNumber.of("ORD-001"))).thenReturn(Optional.of(order));
+
+        var result = cancelOrder.execute(new CancelOrderRequest("ORD-001", CUSTOMER));
+
+        assertThat(result.error()).isEqualTo(new UseCaseError.NotFound("Order", "ORD-001"));
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.PLACED);
+        verify(orderRepository, never()).update(any());
+    }
+
+    @Test
+    void cancelOrderReportsNotFoundForACustomerWithNoSubject() {
+        givenNormalTime();
+        var order = orderWith(OrderStatus.PLACED);
+        when(orderRepository.findByOrderNumber(OrderNumber.of("ORD-001"))).thenReturn(Optional.of(order));
+
+        var result = cancelOrder.execute(new CancelOrderRequest("ORD-001", new CurrentUser(null, null, false)));
+
+        assertThat(result.error()).isEqualTo(new UseCaseError.NotFound("Order", "ORD-001"));
+        verify(orderRepository, never()).update(any());
+    }
+
+    private Order orderOwnedBy(String owner) {
+        var pricing = OrderPricing.price(Money.of("10.00"), 1, Rate.ONE, Rate.ZERO, Rate.of("0.10"));
+        return Order.restore(OrderNumber.of("ORD-001"), NORMAL_TIME, Country.of("US"), Sku.of("BOOK-123"),
+                pricing, OrderStatus.PLACED, null, owner, owner);
     }
 
     private void givenNormalTime() {

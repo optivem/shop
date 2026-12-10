@@ -30,7 +30,8 @@ public interface OrderReader {
     // carries the total row count matching the owner and the filter, not just the rows on this page.
     Page<BrowseOrderHistoryItemResponse> listOrders(String owner, String orderNumberFilter, PageSpec page);
 
-    Optional<ViewOrderDetailsResponse> findOrderDetail(String orderNumber);
+    // A null owner means "any owner"; anything else finds the order only if that token subject owns it.
+    Optional<ViewOrderDetailsResponse> findOrderDetail(String orderNumber, String owner);
 
     // Every customer that has placed an order, once each, A to Z. Orders with no customer are left
     // out rather than listed as a blank.

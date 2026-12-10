@@ -32,7 +32,9 @@ public class CancelOrder implements UseCase<CancelOrderRequest, Void> {
         // throwing like the rest -- one refusal, two callers who answer it differently.
         var found = OrderNumber.parse(request.orderNumber())
                 .toOptional()
-                .flatMap(orderRepository::findByOrderNumber);
+                .flatMap(orderRepository::findByOrderNumber)
+                // Another customer's order is reported as not found, so its existence is not revealed.
+                .filter(order -> request.caller().mayAccess(order.getOwner()));
         if (found.isEmpty()) {
             return Result.err(new UseCaseError.NotFound(ORDER_ENTITY, request.orderNumber()));
         }

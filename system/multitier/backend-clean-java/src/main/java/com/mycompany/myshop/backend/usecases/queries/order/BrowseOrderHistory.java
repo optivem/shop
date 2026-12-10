@@ -6,6 +6,8 @@ import com.mycompany.myshop.backend.usecases.UseCaseError;
 import com.mycompany.myshop.backend.usecases.queries.common.PageSpec;
 import com.mycompany.myshop.backend.usecases.queries.order.ports.OrderReader;
 
+import java.util.List;
+
 // A pure query. The optional order-number filter and the page both go to the port instead of
 // branching here, so the LIKE and the OFFSET stay in SQL and this use case has
 // nothing left to decide but which pages it is willing to ask for.
@@ -37,13 +39,17 @@ public class BrowseOrderHistory implements UseCase<BrowseOrderHistoryRequest, Br
         }
 
         // A customer sees only the orders they placed; an admin sees every order, owned or not.
+        // A customer with no subject sees nothing: the reader takes a null owner as "every owner".
         var caller = request.caller();
-        var owner = caller.admin() ? null : caller.subject();
+        var pageSpec = new PageSpec(PageSpec.pageOrFirst(request.page()), PageSpec.sizeOrDefault(request.size()));
+        if (!caller.canSeeOwnedOrders()) {
+            return Result.ok(new BrowseOrderHistoryResponse(List.of(), pageSpec.page(), pageSpec.size(), 0, 0));
+        }
 
         var page = orderReader.listOrders(
-                owner,
+                caller.ownerScope(),
                 request.orderNumberFilter(),
-                new PageSpec(PageSpec.pageOrFirst(request.page()), PageSpec.sizeOrDefault(request.size())));
+                pageSpec);
 
         return Result.ok(new BrowseOrderHistoryResponse(
                 page.items(), page.page(), page.size(), page.totalElements(), page.totalPages()));

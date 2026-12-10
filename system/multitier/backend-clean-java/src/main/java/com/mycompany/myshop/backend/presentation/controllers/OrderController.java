@@ -70,14 +70,20 @@ public class OrderController {
     }
 
     @GetMapping("/api/orders/{orderNumber}")
-    public ResponseEntity<Object> getOrder(@PathVariable String orderNumber) {
-        var result = viewOrderDetails.execute(new ViewOrderDetailsRequest(orderNumber));
+    public ResponseEntity<Object> getOrder(@PathVariable String orderNumber,
+                                           Authentication authentication,
+                                           @AuthenticationPrincipal Jwt jwt) {
+        var result = viewOrderDetails.execute(new ViewOrderDetailsRequest(
+                orderNumber, CurrentUserResolver.resolve(authentication, jwt)));
         return responder.respond(result, ResponseEntity::ok);
     }
 
     @PostMapping("/api/orders/{orderNumber}/cancel")
-    public ResponseEntity<Object> cancelOrder(@PathVariable String orderNumber) {
-        var result = cancelOrder.execute(new CancelOrderRequest(orderNumber));
+    public ResponseEntity<Object> cancelOrder(@PathVariable String orderNumber,
+                                              Authentication authentication,
+                                              @AuthenticationPrincipal Jwt jwt) {
+        var result = cancelOrder.execute(new CancelOrderRequest(
+                orderNumber, CurrentUserResolver.resolve(authentication, jwt)));
         return responder.respond(result, ignored -> ResponseEntity.noContent().build());
     }
 

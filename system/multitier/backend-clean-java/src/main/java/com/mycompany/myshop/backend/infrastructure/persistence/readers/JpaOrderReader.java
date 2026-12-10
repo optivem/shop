@@ -74,6 +74,8 @@ public class JpaOrderReader implements OrderReader {
             WHERE o.orderNumber = :orderNumber
             """;
 
+    private static final String DETAIL_OWNER_PREDICATE = "AND o.owner = :owner\n";
+
     // Native, like the list: a DISTINCT over one column needs nothing from the mapping.
     private static final String CUSTOMERS_SELECT = """
             SELECT DISTINCT o.owner_name
@@ -131,10 +133,15 @@ public class JpaOrderReader implements OrderReader {
     }
 
     @Override
-    public Optional<ViewOrderDetailsResponse> findOrderDetail(String orderNumber) {
-        return entityManager.createQuery(DETAIL_SELECT, Object[].class)
-                .setParameter(ORDER_NUMBER, orderNumber)
-                .getResultList().stream()
+    public Optional<ViewOrderDetailsResponse> findOrderDetail(String orderNumber, String owner) {
+        var owned = owner != null;
+        var query = entityManager.createQuery(
+                        owned ? DETAIL_SELECT + DETAIL_OWNER_PREDICATE : DETAIL_SELECT, Object[].class)
+                .setParameter(ORDER_NUMBER, orderNumber);
+        if (owned) {
+            query.setParameter(OWNER, owner);
+        }
+        return query.getResultList().stream()
                 .findFirst()
                 .map(JpaOrderReader::toDetail);
     }

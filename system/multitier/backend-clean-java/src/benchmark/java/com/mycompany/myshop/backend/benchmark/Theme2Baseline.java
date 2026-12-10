@@ -161,7 +161,7 @@ class Theme2Baseline {
         browseOrderHistory.execute(new BrowseOrderHistoryRequest(null, null, null, ADMIN));
         browseOrderHistory.execute(new BrowseOrderHistoryRequest(ORDER_FILTER, null, null, ADMIN));
         browseCoupons.execute(new BrowseCouponsRequest(null, null));
-        viewOrderDetails.execute(new ViewOrderDetailsRequest(ORDER_UNDER_TEST));
+        viewOrderDetails.execute(new ViewOrderDetailsRequest(ORDER_UNDER_TEST, ADMIN));
         couponRepository.findByCode(CouponCode.of("DEMO-CPN-0001"));
     }
 
@@ -198,7 +198,7 @@ class Theme2Baseline {
 
     private void measureViewOrderDetails() {
         var timed = probe.measure(() -> {
-            var request = new ViewOrderDetailsRequest(ORDER_UNDER_TEST);
+            var request = new ViewOrderDetailsRequest(ORDER_UNDER_TEST, ADMIN);
             for (var i = 0; i < SINGLE_ROW_REPETITIONS - 1; i++) {
                 viewOrderDetails.execute(request);
             }

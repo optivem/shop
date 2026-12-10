@@ -213,7 +213,7 @@ class OrderControllerIntegrationTest {
             "PLACED",
             "US",
             null);
-        when(viewOrderDetails.execute(new ViewOrderDetailsRequest("ORD-001"))).thenReturn(Result.ok(response));
+        when(viewOrderDetails.execute(new ViewOrderDetailsRequest("ORD-001", CALLER))).thenReturn(Result.ok(response));
 
         mockMvc.perform(get("/api/orders/ORD-001"))
             .andExpect(status().isOk())
@@ -222,7 +222,7 @@ class OrderControllerIntegrationTest {
 
     @Test
     void getOrderNotFoundReturnsNotFound() throws Exception {
-        when(viewOrderDetails.execute(new ViewOrderDetailsRequest("UNKNOWN")))
+        when(viewOrderDetails.execute(new ViewOrderDetailsRequest("UNKNOWN", CALLER)))
             .thenReturn(Result.err(new UseCaseError.NotFound("Order", "UNKNOWN")));
 
         mockMvc.perform(get("/api/orders/UNKNOWN"))
@@ -232,7 +232,7 @@ class OrderControllerIntegrationTest {
 
     @Test
     void getOrderInvalidReturnsUnprocessableEntityWithFieldErrors() throws Exception {
-        when(viewOrderDetails.execute(new ViewOrderDetailsRequest("ORD-001")))
+        when(viewOrderDetails.execute(new ViewOrderDetailsRequest("ORD-001", CALLER)))
             .thenReturn(Result.err(new UseCaseError.Invalid("orderNumber", "Order number must not be empty")));
 
         mockMvc.perform(get("/api/orders/ORD-001"))
@@ -243,7 +243,7 @@ class OrderControllerIntegrationTest {
 
     @Test
     void cancelOrderReturnsNoContent() throws Exception {
-        when(cancelOrder.execute(new CancelOrderRequest("ORD-001"))).thenReturn(Result.ok());
+        when(cancelOrder.execute(new CancelOrderRequest("ORD-001", CALLER))).thenReturn(Result.ok());
 
         mockMvc.perform(post("/api/orders/ORD-001/cancel"))
             .andExpect(status().isNoContent());
