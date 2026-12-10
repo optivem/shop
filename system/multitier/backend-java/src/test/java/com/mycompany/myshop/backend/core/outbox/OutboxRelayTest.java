@@ -147,6 +147,36 @@ class OutboxRelayTest {
     }
 
     @Test
+    void claimsAndDeliversInsideOneTransactionAndReturnsItsResult() {
+        var inTransaction = new boolean[]{false};
+        var duringClaim = new boolean[]{false};
+        TransactionOperations transactional = new TransactionOperations() {
+            @Override
+            public <T> T execute(org.springframework.transaction.support.TransactionCallback<T> action) {
+                inTransaction[0] = true;
+                try {
+                    return action.doInTransaction(new org.springframework.transaction.support.SimpleTransactionStatus());
+                } finally {
+                    inTransaction[0] = false;
+                }
+            }
+        };
+        var transactionalRelay = new OutboxRelay(store, List.of(handler), transactional, ObservationRegistry.create(),
+                SETTINGS, Clock.fixed(NOW, ZoneOffset.UTC));
+        var event = event(OrderPlaced.EVENT_TYPE, 0);
+        when(store.claimBatch(50, 5, NOW)).thenAnswer(invocation -> {
+            duringClaim[0] = inTransaction[0];
+            return List.of(event);
+        });
+
+        var claimed = transactionalRelay.relayBatch();
+
+        assertThat(duringClaim[0]).isTrue();
+        assertThat(claimed).isEqualTo(1);
+        verify(store).markSent(event.id(), NOW);
+    }
+
+    @Test
     void backoffGrowsGeometricallyFromTheInitialDelay() {
         assertThat(SETTINGS.backoff(1)).isEqualTo(Duration.ofSeconds(1));
         assertThat(SETTINGS.backoff(2)).isEqualTo(Duration.ofSeconds(2));
