@@ -31,6 +31,17 @@ variable "environment" {
   }
 }
 
+variable "database_provider" {
+  description = "Database provider of the system (database.provider in cloud.yaml): none creates no <system>-db secret"
+  type        = string
+  default     = "neon"
+
+  validation {
+    condition     = can(regex("^[a-z][a-z0-9-]*$", var.database_provider))
+    error_message = "database_provider must be a provider name such as neon or none."
+  }
+}
+
 variable "keycloak" {
   description = "Whether the system has sign-in (Keycloak): creates its secrets. null = detected, true when docker/keycloak/Dockerfile exists"
   type        = bool

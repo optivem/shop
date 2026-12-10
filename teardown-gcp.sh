@@ -43,9 +43,11 @@ if ! command -v gcloud &> /dev/null; then
   exit 1
 fi
 
-# shellcheck source=terraform/neon.sh
-source "$(dirname "$0")/terraform/neon.sh"
-neon_check_auth || exit 1
+# The database provider of cloud.yaml (database.provider): neon, or none (nothing to delete)
+# shellcheck source=terraform/database.sh
+source "$(dirname "$0")/terraform/database.sh"
+db_load_provider "$CS_DB_PROVIDER"
+db_check_auth || exit 1
 
 # Terraform credentials: ADC if present, else the 'gcloud auth login' session token
 if ! gcloud auth application-default print-access-token &> /dev/null; then
@@ -103,29 +105,28 @@ else
 fi
 
 if [[ -z "$ENVIRONMENT" ]]; then
-  neon_resolve_org || exit 1
-  NEON_PROJECT_ID=$(neon_find_project "$SYSTEM") || exit 1
+  db_find || exit 1
 else
-  NEON_PROJECT_ID=""   # one Neon project per system, shared by every environment: kept
+  DB_TEARDOWN=""   # the databases belong to the whole system, shared by every environment: kept
 fi
 
 echo "  GCP Project: ${PROJECT_ID:-(none in the Terraform state)}"
 if [[ -n "$ENVIRONMENT" ]]; then
-  echo "  Neon project: (kept: shared by every environment)"
+  echo "  Databases: (kept: shared by every environment)"
 else
-  echo "  Neon project: ${NEON_PROJECT_ID:-(none named '$SYSTEM')}"
+  echo "  Databases ($CS_DB_PROVIDER): ${DB_TEARDOWN:-(none)}"
 fi
 echo "  GitHub ${ENVIRONMENT:+Environment }${ENVIRONMENT:-repo }variables: ${LEFTOVER_VARIABLES[*]:-(none)}"
 echo ""
 
-if [[ -z "$PROJECT_ID" && -z "$NEON_PROJECT_ID" && ${#LEFTOVER_VARIABLES[@]} -eq 0 ]]; then
+if [[ -z "$PROJECT_ID" && -z "$DB_TEARDOWN" && ${#LEFTOVER_VARIABLES[@]} -eq 0 ]]; then
   echo "✅ Nothing to tear down — already clean."
   exit 0
 fi
 
 echo "⚠️  This will permanently delete:"
 [[ -n "$PROJECT_ID" ]] && echo "     - GCP project '$PROJECT_ID' and ALL its resources"
-[[ -n "$NEON_PROJECT_ID" ]] && echo "     - Neon project '$SYSTEM' ($NEON_PROJECT_ID) and ALL its databases"
+[[ -n "$DB_TEARDOWN" ]] && echo "     - $DB_TEARDOWN"
 [[ ${#LEFTOVER_VARIABLES[@]} -gt 0 ]] && echo "     - GitHub ${ENVIRONMENT:+Environment }${ENVIRONMENT:-repo }variables: ${LEFTOVER_VARIABLES[*]}"
 echo ""
 CONFIRM_VALUE="${PROJECT_ID:-$SYSTEM}"
@@ -170,6 +171,7 @@ if [[ -n "$PROJECT_ID" ]]; then
     -var="system_name=$SYSTEM" \
     -var="environment=$ENVIRONMENT" \
     -var="region=$CS_GCP_REGION" \
+    -var="database_provider=$CS_DB_PROVIDER" \
     -auto-approve
 
   echo "  ✅ GCP infrastructure destroyed"
@@ -179,14 +181,13 @@ else
 fi
 echo ""
 
-echo "Step 2/3: Deleting the Neon project..."
+echo "Step 2/3: Deleting the databases ($CS_DB_PROVIDER)..."
 if [[ -n "$ENVIRONMENT" ]]; then
-  echo "  (skipped: the Neon project is shared by every environment; run without --env to remove it)"
-elif [[ -n "$NEON_PROJECT_ID" ]]; then
-  neon_cli projects delete "$NEON_PROJECT_ID" > /dev/null
-  echo "  ✅ Neon project $NEON_PROJECT_ID deleted"
+  echo "  (skipped: the databases are shared by every environment; run without --env to remove them)"
+elif [[ -n "$DB_TEARDOWN" ]]; then
+  db_delete
 else
-  echo "  (skipped: no Neon project named '$SYSTEM')"
+  echo "  (skipped: nothing to delete)"
 fi
 echo ""
 

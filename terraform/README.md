@@ -6,7 +6,7 @@ This directory contains the Terraform configuration and helper scripts that set 
 - **Workload Identity Federation** for GitHub Actions authentication
 - **Secret Manager** for the database credentials and, with sign-in, the Keycloak admin password and the production monolith's client and session secrets
 - **IAM bindings** for GitHub Actions deployment
-- **Neon Postgres** project with one database per variant (created by `neonctl`, not Terraform)
+- **Neon Postgres** project with one database per variant (created by `neonctl`, not Terraform; none with `database.provider: none`, see [Database providers](#database-providers))
 - **Billing kill-switch**: a budget, a Pub/Sub topic and a Cloud Function that unlinks billing at about $5 (see [Cost](#cost))
 
 ## Quick Start
@@ -75,8 +75,8 @@ The top level is one per system and never changes per environment; `defaults` ho
 | Key | Default | Meaning |
 |-----|---------|---------|
 | `system` | the repo name (lowercase, up to 14 chars) | System name, 4-14 chars: prefixes the GCP project, Cloud Run services, secrets and databases (see [Naming](#naming)). |
-| `database.provider` | `neon` | Where the databases live. Supported: `neon`. Anything else stops the setup and the pipelines. |
-| `database.region` | `aws-us-east-2` | Neon region of the one Neon project (closest to `us-central1`); used when the project is created. |
+| `database.provider` | `neon` | Where the databases live: `neon`, or `none` for a system without a database (see [Database providers](#database-providers)). One per system, not per environment. Anything else stops the setup and the pipelines. |
+| `database.region` | `aws-us-east-2` | Neon region of the one Neon project (closest to `us-central1`); used when the project is created. Not used with `none`. |
 | `auth.provider` | detected: `keycloak` when `docker/keycloak/Dockerfile` exists, else `none` | Sign-in: `keycloak` or `none` (see [Systems without sign-in](#systems-without-sign-in-keycloak)). Set, it must match the Dockerfile: `keycloak` without it, or `none` with it, stops the setup and the pipelines. |
 | `auth.domain` | none (run.app) | Custom domain of the one shared Keycloak; `keycloak` only. |
 | `defaults.gcp-region` | `us-central1` | GCP region of the project and its Cloud Run services (Terraform `region`; the pipelines read it as `GCP_REGION`). An environment may override it. |
@@ -92,6 +92,17 @@ Fail fast: `database` or `auth` under an environment (they are one per system), 
 **Who reads what.** `./setup-gcp.sh --env <env>` uses that environment's section over `defaults` (without `--env`: `defaults`, and the domains of every environment); with `--env` it maps only that environment's domains (`acceptance` also maps `e2e` and `auth.domain`). The setup passes the region to Terraform and the domains to `setup-custom-domains.sh`, which stores them as the `GCP_REGION` and `*_DOMAIN` GitHub variables the pipelines read, so a changed region or domain takes effect after a re-run of the setup. The pipelines read `cloud.yaml` themselves for sign-in (the `detect-keycloak` action) and the Cloud Run sizes (the `cloud-settings` action, in the deploy jobs of `_acceptance-stage.yml` and `_deploy-stage.yml`). `./teardown-gcp.sh` reads `system` when the Terraform state has none.
 
 **Old environment variables**, for one release: `SYSTEM_NAME`, `KEYCLOAK` and `ACC_DOMAIN` / `E2E_DOMAIN` / `QA_DOMAIN` / `PROD_DOMAIN` / `KEYCLOAK_DOMAIN` given to `./setup-gcp.sh` (`SYSTEM_NAME` to `./teardown-gcp.sh` too), and the repository variable `KEYCLOAK` in the pipelines, still override `cloud.yaml`, with a warning; the next release removes them. Move them into `cloud.yaml`, then delete the repository variable `KEYCLOAK` (`gh variable delete KEYCLOAK`). `BILLING_KILL_SWITCH_AMOUNT` stays an override for one run, to restore billing after the kill-switch fired (see [Kill-switch](#kill-switch)). `FLAVORS` is not a setting in `cloud.yaml`: it stays an environment variable of `./setup-gcp.sh`.
+
+### Database providers
+
+`database.provider` in `cloud.yaml` picks where the system's databases live, once for the whole system:
+
+- **`neon`** (the default, $0 on Neon's free plan): one Neon project named after the system, one database per stack (see [Naming](#naming)), credentials in the `<system>-db` secret. [neon.sh](neon.sh).
+- **`none`**: a system without a database. The setup creates no Neon project, no databases and no `<system>-db` secret (Terraform: `-var="database_provider=none"`), and needs no Neon login; the teardown has no databases to delete. In the pipelines (`_acceptance-stage.yml`, `_deploy-stage.yml`) the deploy jobs skip reading the credentials and the migrations, and the services get no `POSTGRES_*` or `PGSSLMODE` settings. Keycloak keeps its realms in the system's database, so `none` needs `auth.provider: none` (the setup and the pipelines stop otherwise).
+
+Adding a provider (e.g. Cloud SQL) means one new file, `terraform/<provider>.sh`, defining the four functions [database.sh](database.sh) lists (`db_check_auth`, `db_provision`, `db_find`, `db_delete`), and its name in `CS_DB_PROVIDERS` in [cloud-settings.sh](cloud-settings.sh). The scripts call only those functions; the pipelines read the same `<system>-db` secret (`{host, port, user, password}`), so they need no change for another Postgres provider.
+
+Switching an existing system from `neon` to `none` makes the next plan delete its `<system>-db` secret; `./setup-gcp.sh` lists the delete and asks before applying it (unless `--yes`). The Neon project stays: delete it in the Neon console once nothing needs its data.
 
 ### Systems without sign-in (Keycloak)
 

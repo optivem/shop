@@ -4,7 +4,7 @@
 # One per system, never per environment
 system: shop                 # 4-14 chars; prefixes the GCP project, services, secrets and databases
 database:
-  provider: neon             # neon
+  provider: neon             # neon | none (no databases)
   region: aws-us-east-2      # Neon region of the one Neon project
 auth:
   provider: keycloak         # keycloak | none; must match docker/keycloak/Dockerfile

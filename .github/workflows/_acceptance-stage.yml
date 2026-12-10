@@ -520,7 +520,9 @@ jobs:
             --service-account "$SA" --port "$EXT_PORT" --memory 1Gi \
             --min-instances 0 --max-instances 1 --concurrency 250 --allow-unauthenticated
 
+      # No database (database.provider none in cloud.yaml): no credentials, no migrations, no DB settings.
       - name: Read DB Credentials
+        if: steps.cloud.outputs.database-provider != 'none'
         run: |
           set -euo pipefail
           db="$(gcloud secrets versions access latest --secret="${SYSTEM}-db")"
@@ -535,6 +537,7 @@ jobs:
 
       # Flyway reads its settings from FLYWAY_* env vars (avoids comma-splitting of --args).
       - name: Run DB Migrations
+        if: steps.cloud.outputs.database-provider != 'none'
         run: |
           set -euo pipefail
           env_file="${RUNNER_TEMP}/migrate-env.json"
@@ -558,12 +561,12 @@ jobs:
           set -euo pipefail
           env_file="${RUNNER_TEMP}/system-env.json"
           jq -n \
-            --arg host "$DB_HOST" --arg port "$DB_PORT" --arg name "$DB_NAME" \
-            --arg user "$DB_USER" --arg pass "$DB_PASSWORD" \
+            --arg host "${DB_HOST:-}" --arg port "${DB_PORT:-}" --arg name "${DB_NAME:-}" \
+            --arg user "${DB_USER:-}" --arg pass "${DB_PASSWORD:-}" \
             --arg ext "$EXT_URL" --arg mode "$STACK" --arg kc "${KEYCLOAK_URL:-}" --argjson auth "$HAS_KEYCLOAK" \
-            '{POSTGRES_DB_HOST:$host, POSTGRES_DB_PORT:$port, POSTGRES_DB_NAME:$name,
-              POSTGRES_DB_USER:$user, POSTGRES_DB_PASSWORD:$pass, PGSSLMODE:"require",
-              ERP_API_URL:($ext + "/erp"), CLOCK_API_URL:($ext + "/clock"), TAX_API_URL:($ext + "/tax"),
+            '(if $host == "" then {} else {POSTGRES_DB_HOST:$host, POSTGRES_DB_PORT:$port, POSTGRES_DB_NAME:$name,
+              POSTGRES_DB_USER:$user, POSTGRES_DB_PASSWORD:$pass, PGSSLMODE:"require"} end)
+             + {ERP_API_URL:($ext + "/erp"), CLOCK_API_URL:($ext + "/clock"), TAX_API_URL:($ext + "/tax"),
               EXTERNAL_SYSTEM_MODE:$mode,
               SERVER_FORWARDHEADERSSTRATEGY:"native", ASPNETCORE_FORWARDEDHEADERS_ENABLED:"true"}
              + (if $auth then {AUTH_ISSUER_URI:($kc + "/realms/shop"),
@@ -586,13 +589,13 @@ jobs:
           set -euo pipefail
           env_file="${RUNNER_TEMP}/backend-env.json"
           jq -n \
-            --arg host "$DB_HOST" --arg port "$DB_PORT" --arg name "$DB_NAME" \
-            --arg user "$DB_USER" --arg pass "$DB_PASSWORD" \
+            --arg host "${DB_HOST:-}" --arg port "${DB_PORT:-}" --arg name "${DB_NAME:-}" \
+            --arg user "${DB_USER:-}" --arg pass "${DB_PASSWORD:-}" \
             --arg ext "$EXT_URL" --arg mode "$STACK" \
             --arg origin "$ALLOWED_ORIGINS" --arg kc "${KEYCLOAK_URL:-}" --argjson auth "$HAS_KEYCLOAK" \
-            '{POSTGRES_DB_HOST:$host, POSTGRES_DB_PORT:$port, POSTGRES_DB_NAME:$name,
-              POSTGRES_DB_USER:$user, POSTGRES_DB_PASSWORD:$pass, PGSSLMODE:"require",
-              ERP_API_URL:($ext + "/erp"), CLOCK_API_URL:($ext + "/clock"), TAX_API_URL:($ext + "/tax"),
+            '(if $host == "" then {} else {POSTGRES_DB_HOST:$host, POSTGRES_DB_PORT:$port, POSTGRES_DB_NAME:$name,
+              POSTGRES_DB_USER:$user, POSTGRES_DB_PASSWORD:$pass, PGSSLMODE:"require"} end)
+             + {ERP_API_URL:($ext + "/erp"), CLOCK_API_URL:($ext + "/clock"), TAX_API_URL:($ext + "/tax"),
               EXTERNAL_SYSTEM_MODE:$mode, ALLOWED_ORIGINS:$origin}
              + (if $auth then {AUTH_ISSUER_URI:($kc + "/realms/shop"),
               AUTH_JWK_SET_URI:($kc + "/realms/shop/protocol/openid-connect/certs"),

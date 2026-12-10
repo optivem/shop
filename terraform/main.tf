@@ -142,12 +142,12 @@ resource "google_service_account" "runtime" {
   depends_on = [google_project_service.required_apis]
 }
 
-# Shared DB credentials (database names come from convention) and, with sign-in (local.keycloak), the
+# Shared DB credentials (database names come from convention; none with database_provider none) and, with sign-in (local.keycloak), the
 # Keycloak admin password, the production monolith's OIDC client secret (production realm; deploy-keycloak
 # sets it in Keycloak) and the production TypeScript monolith's session secret (seals its session and login cookies).
 # Secret versions are added out of band (gcloud secrets versions add) so values stay out of state
 resource "google_secret_manager_secret" "runtime" {
-  for_each  = toset([for s in concat(["db"], local.keycloak_names) : "${local.system_name}-${s}"])
+  for_each  = toset([for s in concat(var.database_provider == "none" ? [] : ["db"], local.keycloak_names) : "${local.system_name}-${s}"])
   project   = google_project.this.project_id
   secret_id = each.value
 

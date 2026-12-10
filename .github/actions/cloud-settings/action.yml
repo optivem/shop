@@ -16,6 +16,9 @@ inputs:
     default: '.'
 
 outputs:
+  database-provider:
+    description: "database.provider: neon, or none (no databases: skip the migrations and the DB settings)"
+    value: ${{ steps.read.outputs.database-provider }}
   memory:
     description: 'Cloud Run memory of the system or backend service (e.g. 1Gi)'
     value: ${{ steps.read.outputs.memory }}
@@ -41,8 +44,9 @@ runs:
         # shellcheck source=/dev/null
         source "${GITHUB_ACTION_PATH}/../../../terraform/cloud-settings.sh"
         cloud_settings_load "$ENVIRONMENT"
-        echo "Cloud settings (${ENVIRONMENT}): memory ${CS_RUN_MEMORY}, cpu ${CS_RUN_CPU}, min-instances ${CS_RUN_MIN_INSTANCES}$([[ "$CS_FILE_PRESENT" == true ]] || echo ' (no cloud.yaml: defaults)')"
+        echo "Cloud settings (${ENVIRONMENT}): database ${CS_DB_PROVIDER}, memory ${CS_RUN_MEMORY}, cpu ${CS_RUN_CPU}, min-instances ${CS_RUN_MIN_INSTANCES}$([[ "$CS_FILE_PRESENT" == true ]] || echo ' (no cloud.yaml: defaults)')"
         {
+          echo "database-provider=${CS_DB_PROVIDER}"
           echo "memory=${CS_RUN_MEMORY}"
           echo "cpu=${CS_RUN_CPU}"
           echo "min-instances=${CS_RUN_MIN_INSTANCES}"

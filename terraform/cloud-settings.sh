@@ -8,6 +8,8 @@
 CLOUD_SETTINGS_FILE="${CLOUD_SETTINGS_FILE:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/cloud.yaml}"
 
 CS_DEFAULT_DB_PROVIDER=neon
+# Database providers: each but none is terraform/<provider>.sh (contract: terraform/database.sh)
+CS_DB_PROVIDERS="neon none"
 CS_DEFAULT_DB_REGION=aws-us-east-2   # closest Neon region to us-central1
 CS_DEFAULT_GCP_REGION=us-central1
 CS_DEFAULT_KILL_SWITCH_AMOUNT=5
@@ -108,10 +110,10 @@ cloud_settings_load() {
 
   CS_DB_PROVIDER=$(cs_read '.database.provider')
   CS_DB_PROVIDER="${CS_DB_PROVIDER:-$CS_DEFAULT_DB_PROVIDER}"
-  case "$CS_DB_PROVIDER" in
-    neon) ;;
-    *) cs_fail "cloud.yaml: database.provider '$CS_DB_PROVIDER' is not supported (supported: neon)."; return 1 ;;
-  esac
+  if [[ " $CS_DB_PROVIDERS " != *" $CS_DB_PROVIDER "* ]]; then
+    cs_fail "cloud.yaml: database.provider '$CS_DB_PROVIDER' is not supported (supported: ${CS_DB_PROVIDERS// /, })."
+    return 1
+  fi
   CS_DB_REGION=$(cs_read '.database.region')
   CS_DB_REGION="${CS_DB_REGION:-$CS_DEFAULT_DB_REGION}"
 
@@ -130,6 +132,10 @@ cloud_settings_load() {
     "") CS_HAS_KEYCLOAK="$dockerfile_keycloak" ;;
     *) cs_fail "cloud.yaml: auth.provider '$CS_AUTH_PROVIDER' is not supported (supported: keycloak, none)."; return 1 ;;
   esac
+  if [[ "$CS_HAS_KEYCLOAK" == true && "$CS_DB_PROVIDER" == none ]]; then
+    cs_fail "cloud.yaml: database.provider is none, but the system has Keycloak, which keeps its realms in the system's database: set a database provider, or auth.provider: none."
+    return 1
+  fi
   if [[ -n "$CS_AUTH_DOMAIN" && "$CS_HAS_KEYCLOAK" != true ]]; then
     cs_fail "cloud.yaml: auth.domain is set, but the system has no Keycloak: remove auth.domain."
     return 1

@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # Setup Google Cloud infrastructure using Terraform
-# Prerequisite: gcloud, gh, neonctl and yq (to read cloud.yaml) authenticated/installed, and a GCP billing account
+# Prerequisite: gcloud, gh, neonctl (database.provider neon) and yq (to read cloud.yaml) authenticated/installed, and a GCP billing account
 # Settings: cloud.yaml in the repo root (system name, database, sign-in, GCP region, kill-switch amount, Cloud Run
 #   sizes, custom domains); every key and its default: terraform/README.md, "Cloud settings (cloud.yaml)".
 #   Without cloud.yaml every setting takes its default.
@@ -60,6 +60,10 @@ case "$KEYCLOAK" in
   true|false) ;;
   *) echo "❌ KEYCLOAK must be true or false, not '$KEYCLOAK'." >&2; exit 1 ;;
 esac
+if [[ "$KEYCLOAK" == true && "$CS_DB_PROVIDER" == none ]]; then
+  echo "❌ KEYCLOAK=true needs a database for Keycloak's realms, but database.provider is none in cloud.yaml." >&2
+  exit 1
+fi
 
 # Custom domains: the *_DOMAIN variables (deprecated) over cloud.yaml. From cloud.yaml, the run maps the domains of
 # the environments it sets up: all without --env; acceptance (with its e2e stack and the Keycloak domain), qa or
@@ -97,9 +101,10 @@ echo " GCP Infrastructure Setup (Terraform)"
 echo "========================================="
 echo ""
 
-# shellcheck source=terraform/neon.sh
-source "$(dirname "$0")/terraform/neon.sh"
-NEON_REGION="$CS_DB_REGION"   # database.region in cloud.yaml
+# The database provider of cloud.yaml (database.provider); terraform/database.sh lists what each provides
+# shellcheck source=terraform/database.sh
+source "$(dirname "$0")/terraform/database.sh"
+db_load_provider "$CS_DB_PROVIDER"
 # shellcheck source=terraform/kill-switch.sh
 source "$(dirname "$0")/terraform/kill-switch.sh"
 
@@ -112,7 +117,7 @@ PREREQ_OK=true
 GCP_ACCOUNT=$(gcloud auth list --filter=status:ACTIVE --format="value(account)" 2> /dev/null | head -1) || GCP_ACCOUNT=""
 [[ -n "$GCP_ACCOUNT" ]] && echo "  ✅ Google Cloud account: $GCP_ACCOUNT"
 
-neon_check_auth || PREREQ_OK=false
+db_check_auth || PREREQ_OK=false
 
 # Terraform's google provider prefers Application Default Credentials; without them, hand it a token from
 # the 'gcloud auth login' session (valid ~1h, enough for one apply). Avoids the separate ADC login, which
@@ -185,7 +190,7 @@ init_state_backend "$STATE_BUCKET" "$STATE_PREFIX"
 # Plan
 echo ""
 echo "Planning infrastructure..."
-terraform plan -var="github_repo=$REPO" -var="billing_account_id=$BILLING_ACCOUNT" -var="system_name=${SYSTEM_NAME:-}" -var="keycloak=$KEYCLOAK" -var="environment=$ENVIRONMENT" \
+terraform plan -var="github_repo=$REPO" -var="billing_account_id=$BILLING_ACCOUNT" -var="system_name=${SYSTEM_NAME:-}" -var="keycloak=$KEYCLOAK" -var="database_provider=$CS_DB_PROVIDER" -var="environment=$ENVIRONMENT" \
   -var="region=$GCP_REGION" -var="billing_kill_switch_amount=$BILLING_KILL_SWITCH_AMOUNT" -out=tfplan
 
 # Apply: additions go ahead; updates/deletes need confirmation (or --yes)
@@ -268,54 +273,6 @@ echo "  ✅ GCP_WORKLOAD_IDENTITY_PROVIDER"
 echo "  ✅ GCP_SERVICE_ACCOUNT = $SA_EMAIL"
 echo "  ✅ SYSTEM_NAME = $SYSTEM"
 
-# Neon: one project named after the system, one database per stack (+ Keycloak's), all owned by the default role.
-# Runs on every setup, so a variant added later gets its databases even though the credentials already exist.
-# Sets NEON_PROJECT_ID
-ensure_neon() {
-  neon_resolve_org || exit 1
-  NEON_PROJECT_ID=$(neon_find_project "$SYSTEM") || exit 1
-  if [[ -z "$NEON_PROJECT_ID" ]]; then
-    echo "  Creating Neon project '$SYSTEM' ($NEON_REGION)..."
-    NEON_PROJECT_ID=$(neon_cli projects create --name "$SYSTEM" --region-id "$NEON_REGION" ${NEON_ORG_ARGS[@]+"${NEON_ORG_ARGS[@]}"} \
-      --no-secrets -o json | jq -r '.project.id // .id')
-  fi
-  echo "  ✅ Neon project: $SYSTEM ($NEON_PROJECT_ID)"
-
-  local existing db
-  existing=$(neon_cli databases list --project-id "$NEON_PROJECT_ID" -o json | neon_items databases | jq -r '.[].name')
-  # Acceptance has a real and a stub stack per flavor; QA and production one each. Legacy suites run on
-  # Docker Compose only, so they need no databases here. Only the selected flavors (FLAVORS) get theirs.
-  local dbs=() flavor
-  for flavor in "${SELECTED_FLAVORS[@]}"; do
-    dbs+=("${DB_PREFIX}_${flavor//-/_}"_{real,stub,qa,production})
-  done
-  [[ "$KEYCLOAK" == true ]] && dbs+=("${DB_PREFIX}_keycloak")
-  for db in "${dbs[@]}"; do
-    if grep -qx "$db" <<< "$existing"; then
-      echo "  ✅ Database $db exists"
-    else
-      neon_cli databases create --project-id "$NEON_PROJECT_ID" --name "$db" --owner-name "$NEON_ROLE" -o json > /dev/null
-      echo "  ✅ Created database $db"
-    fi
-  done
-}
-
-# Sets db_json ({host, port, user, password}) for the direct (non-pooler) endpoint
-read_neon_credentials() {
-  # Direct endpoint (Flyway and Keycloak need session features the pooler lacks); parse with node so
-  # percent-encoded password characters are decoded. Host, user and password are the same for every
-  # database of the project, so any one of them serves.
-  local conn
-  conn=$(neon_cli connection-string --project-id "$NEON_PROJECT_ID" --role-name "$NEON_ROLE" \
-    --database-name "${DB_PREFIX}_${SELECTED_FLAVORS[0]//-/_}_real" | grep -E '^postgres(ql)?://' | tail -1)
-  if [[ -z "$conn" ]]; then
-    echo "❌ Could not read the Neon connection string for project $NEON_PROJECT_ID."
-    exit 1
-  fi
-  db_json=$(node -e 'const u = new URL(process.argv[1]); console.log(JSON.stringify({host: u.hostname, port: u.port || "5432",
-    user: decodeURIComponent(u.username), password: decodeURIComponent(u.password)}))' "$conn")
-}
-
 # Secret Manager values (created empty by Terraform; values never go through Terraform state)
 secret_has_version() {
   # stderr dropped: gcloud warns "filter keys were not present" whenever a secret has no versions yet
@@ -323,16 +280,8 @@ secret_has_version() {
 }
 
 echo ""
-echo "Provisioning Neon (neonctl)..."
-ensure_neon
-
-if secret_has_version "$SYSTEM-db"; then
-  echo "  ✅ Neon credentials already stored ($SYSTEM-db)"
-else
-  read_neon_credentials
-  echo -n "$db_json" | gcloud secrets versions add "$SYSTEM-db" --data-file=- --project="$PROJECT_ID" --quiet > /dev/null
-  echo "  ✅ Stored $SYSTEM-db"
-fi
+echo "Provisioning the database ($CS_DB_PROVIDER)..."
+db_provision
 
 if [[ "$KEYCLOAK" != true ]]; then
   echo "  (skipped the Keycloak and production monolith sign-in secrets: KEYCLOAK=false)"
