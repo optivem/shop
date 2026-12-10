@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using MyCompany.MyShop.Backend.Api;
 using MyCompany.MyShop.Backend.Api.OpenApi;
@@ -92,9 +93,20 @@ builder.Services.AddShopOpenApi();
 // Public /livez and /readyz probes (the Docker HEALTHCHECK uses /livez).
 builder.Services.AddShopHealthProbes();
 
+// TLS ends at the Cloud Run front, so the app only sees http: take the scheme from X-Forwarded-Proto so
+// Request.IsHttps (and with it the Secure cookie flags) reflects the original request. Cloud Run's proxy
+// addresses are not fixed, so the known proxies and networks are cleared.
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedProto;
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
+app.UseForwardedHeaders();
 app.UseShopSecurityHeaders();
 
 app.Use(async (context, next) =>
