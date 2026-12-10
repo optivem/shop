@@ -1,13 +1,18 @@
 {
   "$schema": "https://raw.githubusercontent.com/optivem/claude-skills/main/config/schema.json",
-  "statuses": { "inAcceptance": "In Acceptance", "inQa": "In QA" },
   "atdd": true,
-  "allowedBranches": ["rehearsal/*", "dependabot/**"],
+  "allowedBranches": [
+    "rehearsal/*",
+    "dependabot/**"
+  ],
   "acceptanceTestPaths": [
     "system-test/java/src/test/java/**/latest/acceptance/**",
     "system-test/dotnet/SystemTests/Latest/AcceptanceTests/**",
     "system-test/typescript/tests/latest/acceptance/**"
   ],
   "reviewGate": "code+security",
-  "sonar": { "enabled": true, "minSeverity": "INFO" }
+  "sonar": {
+    "enabled": true,
+    "minSeverity": "INFO"
+  }
 }
