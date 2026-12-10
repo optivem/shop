@@ -1,0 +1,58 @@
+{
+  "description": "Eval cases for AI-generated E2E tests: each acceptance criterion lists the checks a good test for it must contain. Patterns are JavaScript regular expressions matched against the generated spec file.",
+  "forbidden": [
+    { "name": "no raw page locators (use the DSL)", "pattern": "page\\.(locator|getBy\\w+|click|fill|goto)\\(" },
+    { "name": "no fixed waits", "pattern": "waitForTimeout\\(" },
+    { "name": "no focused or skipped tests", "pattern": "test\\.(only|skip)\\(" }
+  ],
+  "common": [
+    { "name": "uses the e2e fixtures", "pattern": "from\\s+'\\./base/fixtures\\.js'" },
+    { "name": "covers the UI and API channels", "pattern": "forChannels\\(\\s*ChannelType\\.UI\\s*,\\s*ChannelType\\.API\\s*\\)" },
+    { "name": "checks the outcome", "pattern": "\\.shouldSucceed\\(\\)" }
+  ],
+  "cases": [
+    {
+      "id": "place-order",
+      "useCase": "UC-001 Place Order",
+      "criterion": "A customer can place an order for a product in stock, and the order is accepted.",
+      "reference": "system-test/typescript/tests/latest/e2e/place-order-positive-test.spec.ts",
+      "expectedChecks": [
+        { "name": "places an order", "pattern": "\\.when\\(\\)\\s*\\.placeOrder\\(\\)" }
+      ]
+    },
+    {
+      "id": "view-order",
+      "useCase": "UC-002 View Order",
+      "criterion": "A customer can open the details of an order they placed; it shows an order number starting with ORD- and the status PLACED.",
+      "reference": "system-test/typescript/tests/latest/e2e/view-order-positive-test.spec.ts",
+      "expectedChecks": [
+        { "name": "has a placed order as the given", "pattern": "\\.given\\(\\)\\s*\\.order\\(\\)" },
+        { "name": "views the order", "pattern": "\\.when\\(\\)\\s*\\.viewOrder\\(\\)" },
+        { "name": "checks the order number prefix", "pattern": "\\.hasOrderNumberPrefix\\(\\s*'ORD-'\\s*\\)" },
+        { "name": "checks the PLACED status", "pattern": "\\.hasStatus\\(\\s*OrderStatus\\.PLACED\\s*\\)" }
+      ]
+    },
+    {
+      "id": "cancel-order",
+      "useCase": "UC-003 Cancel Order",
+      "criterion": "A customer can cancel an order they placed, and the order then has the status CANCELLED.",
+      "reference": "system-test/typescript/tests/latest/acceptance/cancel-order-positive-test.spec.ts",
+      "expectedChecks": [
+        { "name": "has a placed order as the given", "pattern": "\\.given\\(\\)\\s*\\.order\\(\\)" },
+        { "name": "cancels the order", "pattern": "\\.when\\(\\)\\s*\\.cancelOrder\\(\\)" },
+        { "name": "checks the CANCELLED status", "pattern": "\\.hasStatus\\(\\s*OrderStatus\\.CANCELLED\\s*\\)" }
+      ]
+    },
+    {
+      "id": "publish-coupon",
+      "useCase": "UC-004 Publish Coupon",
+      "criterion": "An admin can publish a coupon with a code and a discount rate, and the coupon is accepted.",
+      "reference": "system-test/typescript/tests/latest/acceptance/publish-coupon-positive-test.spec.ts",
+      "expectedChecks": [
+        { "name": "publishes a coupon", "pattern": "\\.when\\(\\)\\s*\\.publishCoupon\\(\\)" },
+        { "name": "sets the coupon code", "pattern": "\\.withCouponCode\\(" },
+        { "name": "sets the discount rate", "pattern": "\\.withDiscountRate\\(" }
+      ]
+    }
+  ]
+}
