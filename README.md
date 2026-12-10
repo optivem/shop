@@ -40,6 +40,13 @@ curl -fsSL https://dot.net/v1/dotnet-install.sh | bash -s -- --channel 11.0 --in
 
 The full environment then looks like this: allowed hosts `dot.net`, `builds.dotnet.microsoft.com`, `quay.io`, `cdn01.quay.io`, `cdn02.quay.io`, `cdn03.quay.io` (package registries stay allowed), and the setup script ends with the .NET line above.
 
+## AI testing demos
+
+- [Playwright MCP with Claude Code](docs/ai/playwright-mcp.md): Claude Code drives a real browser to write the shop's E2E tests and triage failing or flaky ones. Setup is in `.mcp.json`; start Claude Code in the repo root and approve the `playwright` server. Cost: Playwright MCP is free and runs locally; Claude Code usage counts against your own plan; the tests it writes run in the normal CI at no extra cost.
+- [LLM eval for AI-generated tests](docs/ai/llm-eval.md): scores the E2E tests Claude Code writes from acceptance criteria (deterministic checks: expected DSL steps present, typecheck, runs green). Run `node evals/e2e-test-generation/run-eval.mjs`; each case counts against your Claude plan, `--reference` is free. Not part of CI.
+- [AI test-gap review on pull requests](docs/ai/test-gap-review.md): opt-in workflow (add the `ai-test-gap-review` label to a PR from a branch of this repo, or run it by hand) where Claude comments with the acceptance or E2E tests missing for the change. Comment only, never blocks a merge. Needs the `ANTHROPIC_API_KEY` secret; each run is billed to that API key.
+- [Test environment MCP server](docs/ai/test-env-mcp.md): read-only database queries and container logs of the local Docker stack for Claude Code (`tools/test-env-mcp`, registered in `.mcp.json`; build once with `npm ci && npm run build`). Local only, no secrets, free.
+
 ## Test Users
 
 Local Docker, acceptance and QA sign in through Keycloak, which is seeded from [`docker/keycloak/shop-realm.json`](docker/keycloak/shop-realm.json) with these demo test accounts (not real credentials):
