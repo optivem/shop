@@ -113,7 +113,7 @@ neon_restrict_database() {
     # One transaction: the shared role joins the new role only for the move (ALTER ... OWNER needs that membership),
     # gives it the database and every object it owns there (not REASSIGN OWNED, which would also move the shared
     # role's other databases), then leaves it again.
-    neon_psql "$owner_conn" --single-transaction <<SQL
+    neon_psql "$owner_conn" --single-transaction -f - <<SQL
 GRANT "$role" TO "$NEON_ROLE";
 ALTER DATABASE "$db" OWNER TO "$role";
 DO \$\$
@@ -156,7 +156,7 @@ SQL
     exit 1
   fi
   # As the owner: the grants all carry its name since the move, so it can revoke them
-  neon_psql "$role_conn" --single-transaction <<SQL
+  neon_psql "$role_conn" --single-transaction -f - <<SQL
 REVOKE CONNECT ON DATABASE "$db" FROM PUBLIC;
 REVOKE CONNECT ON DATABASE "$db" FROM "$NEON_ROLE";
 REVOKE CONNECT ON DATABASE "$db" FROM neon_superuser;
