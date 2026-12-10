@@ -424,11 +424,14 @@ jobs:
       # Stub stack only (mirrors docker/*/*/docker-compose.*.stub.yml): a short breaker open time, and a breaker that
       # opens only when every recent call failed, for every external system (ERP, Clock, Tax), so an outage test or one
       # slow burst at the single stubs instance doesn't leak errors into the tests after it. Names per language: Java (Resilience4j), .NET (Polly), TypeScript.
+      # .NET also gets a 2 s connect timeout (the whole attempt budget; default 1 s): the parallel API suite's first
+      # Clock calls open a dozen new TLS connections to the stubs service at once, and at 1 s every one of them timed
+      # out, which opened the Clock breaker and failed every order placed in that burst.
       STUB_BREAKER_ENV: >-
         {"RESILIENCE_CIRCUITBREAKER_WAITINOPENSTATE":"100ms","RESILIENCE_CIRCUITBREAKER_FAILURERATETHRESHOLD":"100",
-        "Resilience__Erp__BreakDurationMilliseconds":"500","Resilience__Erp__FailureRatio":"1.0",
-        "Resilience__Clock__BreakDurationMilliseconds":"500","Resilience__Clock__FailureRatio":"1.0",
-        "Resilience__Tax__BreakDurationMilliseconds":"500","Resilience__Tax__FailureRatio":"1.0",
+        "Resilience__Erp__BreakDurationMilliseconds":"500","Resilience__Erp__FailureRatio":"1.0","Resilience__Erp__ConnectTimeoutMilliseconds":"2000",
+        "Resilience__Clock__BreakDurationMilliseconds":"500","Resilience__Clock__FailureRatio":"1.0","Resilience__Clock__ConnectTimeoutMilliseconds":"2000",
+        "Resilience__Tax__BreakDurationMilliseconds":"500","Resilience__Tax__FailureRatio":"1.0","Resilience__Tax__ConnectTimeoutMilliseconds":"2000",
         "EXTERNAL_BREAKER_HALF_OPEN_AFTER_MS":"100"}
       EXT_SERVICE: ${{ matrix.ext-service }}
       EXT_IMAGE: ${{ matrix.stack == 'real' && needs.shared-images.outputs.simulators-image || needs.shared-images.outputs.stubs-image }}
@@ -874,6 +877,20 @@ jobs:
             system_entry stub "$MYSHOP_UI_BASE_URL_STUB" "$MYSHOP_API_BASE_URL_STUB" "$ERP_API_BASE_URL_STUB" "$CLOCK_API_BASE_URL_STUB"
             system_entry real "$MYSHOP_UI_BASE_URL_REAL" "$MYSHOP_API_BASE_URL_REAL" "$ERP_API_BASE_URL_REAL" "$CLOCK_API_BASE_URL_REAL"
           } > "docker/${TEST_LANGUAGE}/${ARCHITECTURE}/systems.yaml"
+
+      # The shared Keycloak scales to zero, and its cold start (about 40 s) outlasts the test kits' 30 s
+      # Keycloak timeout, so a scheduled run that finds it asleep failed its first sign-in test. Wake it here.
+      - name: Wake Keycloak (cold start)
+        if: env.HAS_KEYCLOAK == 'true'
+        uses: optivem/actions/wait-for-endpoints@v1
+        with:
+          endpoints: |
+            [
+              { "name": "Keycloak shop", "url": "${{ env.KEYCLOAK_URL }}/realms/shop/.well-known/openid-configuration" }
+            ]
+          max-attempts: '60'
+          wait-seconds: '10'
+          timeout-seconds: '900'
 
       # === Run Smoke Tests ===
       - name: smoke-stub
