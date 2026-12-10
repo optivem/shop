@@ -756,7 +756,7 @@ jobs:
 
       # The local actions come from the workflow's own commit, not the commit under test: an older RC may lack them.
       - name: Restore Local Actions From Workflow Commit
-        run: git checkout ${{ github.sha }} -- .github/actions
+        run: git checkout ${{ github.sha }} -- .github/actions terraform/cloud-settings.sh   # the actions source this cloud.yaml reader
 
       - name: Log in to GHCR
         uses: optivem/actions/docker-login@v1
@@ -1070,7 +1070,7 @@ jobs:
 
       # The local actions come from the workflow's own commit, not the commit under test: an older RC may lack them.
       - name: Restore Local Actions From Workflow Commit
-        run: git checkout ${{ github.sha }} -- .github/actions
+        run: git checkout ${{ github.sha }} -- .github/actions terraform/cloud-settings.sh   # the actions source this cloud.yaml reader
 
       - name: Setup Java
         if: env.TEST_LANGUAGE == 'java'
