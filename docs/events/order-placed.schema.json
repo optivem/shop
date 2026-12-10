@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/optivem/shop/docs/events/order-placed.schema.json",
+  "title": "OrderPlaced",
+  "description": "Published on the Kafka topic order-placed, message key = orderNumber, when an order has been placed. See order-placed.md.",
+  "type": "object",
+  "properties": {
+    "eventId": {
+      "description": "Unique id of this event (a UUID). Consumers deduplicate on it: delivery is at least once.",
+      "type": "string",
+      "format": "uuid"
+    },
+    "eventType": {
+      "description": "Always OrderPlaced.",
+      "const": "OrderPlaced"
+    },
+    "occurredAt": {
+      "description": "When the order was placed, ISO-8601 in UTC (e.g. 2026-12-10T09:30:00Z).",
+      "type": "string",
+      "format": "date-time"
+    },
+    "orderNumber": {
+      "description": "The placed order's number, as returned by place order. Also the message key.",
+      "type": "string"
+    }
+  },
+  "required": ["eventId", "eventType", "occurredAt", "orderNumber"],
+  "additionalProperties": true
+}
