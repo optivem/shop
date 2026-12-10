@@ -7,6 +7,14 @@ multitier tiers:
   tests, verified by the backend's provider Pact verification. The
   tech-agnostic name comes from the Pact consumer/provider ids (`frontend`,
   `backend`).
+- `notification-shop.json`: the Pact **message** contract for the OrderPlaced
+  event ([docs/events/order-placed.md](../docs/events/order-placed.md)),
+  written by the consumer-side tests of the Notification system in each
+  system-test language (`system-test/java`, `system-test/dotnet`,
+  `system-test/typescript`, under `latest/contract/orderplaced`, run in the
+  stub contract suite). The Pact message mock stands in for the Kafka broker,
+  so these tests need no running stack. Ids: consumer `notification`, provider
+  `shop`.
 
 It exists to support the **optional, opt-in** in-process component & contract
 test layer in the canonical multitier projects. It is **not** part of the

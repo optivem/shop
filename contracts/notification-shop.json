@@ -1,0 +1,64 @@
+{
+  "consumer": {
+    "name": "notification"
+  },
+  "messages": [
+    {
+      "contents": {
+        "eventId": "6f1c2b9e-3d4a-4c5b-9e8f-1a2b3c4d5e6f",
+        "eventType": "OrderPlaced",
+        "occurredAt": "2026-12-10T09:30:00Z",
+        "orderNumber": "ORD-1001"
+      },
+      "description": "an OrderPlaced event",
+      "matchingRules": {
+        "body": {
+          "$.eventId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.occurredAt": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.orderNumber": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          }
+        },
+        "metadata": {}
+      },
+      "metadata": {
+        "contentType": "application/json",
+        "topic": "order-placed"
+      }
+    }
+  ],
+  "metadata": {
+    "pact-js": {
+      "version": "13.2.0"
+    },
+    "pactRust": {
+      "ffi": "0.4.22",
+      "models": "1.2.3"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    }
+  },
+  "provider": {
+    "name": "shop"
+  }
+}

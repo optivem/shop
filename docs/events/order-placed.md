@@ -35,3 +35,13 @@ The payload is deliberately minimal: it carries what every consumer needs to loo
 ## Broker
 
 Every Docker Compose stack (`docker/**/docker-compose.*.yml`) runs a single-node Kafka broker in KRaft mode (no ZooKeeper) as the `kafka` service, reachable inside the stack as `kafka:9092`. It has no host port, so the stacks of several languages can run side by side. The block is byte-identical in all 24 compose files, checked by the `kafka-block` job of [`compose-drift.yml`](../../.github/workflows/compose-drift.yml). It is a container in the stack, so the default pipeline stays at $0.
+
+## Contract
+
+The Notification system's expectations are a Pact message contract, [`contracts/notification-shop.json`](../../contracts/notification-shop.json) (consumer `notification`, provider `shop`). The consumer-side test runs in each system-test language, in the stub contract suite, with the Pact message mock standing in for the broker:
+
+- Java: `system-test/java/.../latest/contract/orderplaced/OrderPlacedStubContractTest.java`
+- .NET: `system-test/dotnet/SystemTests/Latest/ExternalSystemContractTests/OrderPlaced/OrderPlacedStubContractTest.cs`
+- TypeScript: `system-test/typescript/tests/latest/contract/orderplaced/order-placed-stub-contract-test.spec.ts`
+
+The contract fixes the field names and types and that `eventType` is `OrderPlaced`; the example values are only examples.

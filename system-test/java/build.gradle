@@ -66,6 +66,9 @@ dependencies {
 	// ArchUnit: structural rule checks over the test-kit (tagged "architecture")
 	testImplementation 'com.tngtech.archunit:archunit-junit5:1.5.1'
 
+	// Pact: consumer-side message contract for the OrderPlaced event (contracts/notification-shop.json)
+	testImplementation 'au.com.dius.pact.consumer:junit5:4.7.7'
+
 	testCompileOnly 'org.projectlombok:lombok'
 	testAnnotationProcessor 'org.projectlombok:lombok'
 }
