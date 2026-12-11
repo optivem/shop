@@ -33,6 +33,15 @@ jobs:
           - architecture: monolith
             language: typescript
             images: '{"system":"monolith-system-typescript"}'
+          - architecture: multitier
+            language: java
+            images: '{"frontend":"multitier-frontend-react","backend":"multitier-backend-java"}'
+          - architecture: multitier
+            language: dotnet
+            images: '{"frontend":"multitier-frontend-react","backend":"multitier-backend-dotnet"}'
+          - architecture: multitier
+            language: typescript
+            images: '{"frontend":"multitier-frontend-react","backend":"multitier-backend-typescript"}'
     permissions:
       actions: write
       contents: read

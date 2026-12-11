@@ -1,0 +1,6 @@
+mode: stub
+ports:
+  ui: { host: 3212, node: 30322 }
+  api: { host: 8212, node: 30822 }
+  keycloak: { host: 8292, node: 30892 }
+  external: { host: 9212, node: 30922 }

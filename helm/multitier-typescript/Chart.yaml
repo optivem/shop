@@ -1,0 +1,6 @@
+apiVersion: v2
+name: multitier-typescript
+description: Reference chart for the multitier-typescript system and the dependencies its acceptance stage needs (PostgreSQL, Keycloak, external systems). Used by the opt-in kind deploy of the acceptance stage.
+type: application
+version: 0.1.0
+appVersion: "latest"

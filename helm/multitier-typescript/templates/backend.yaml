@@ -1,0 +1,111 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend
+  labels: {{- include "multitier-typescript.labels" . | nindent 4 }}
+spec:
+  type: NodePort
+  selector:
+    app: backend
+  ports:
+    - name: api
+      port: 8081
+      targetPort: 8081
+      nodePort: {{ .Values.ports.api.node }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  labels: {{- include "multitier-typescript.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: backend
+  template:
+    metadata:
+      labels:
+        app: backend
+    spec:
+      # The compose stacks start the backend after the migrations, a ready Keycloak and the
+      # external systems; init containers keep that order here.
+      initContainers:
+        - name: db-migrate
+          image: {{ .Values.flyway.image }}
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          args:
+            - -url=jdbc:postgresql://postgres:5432/{{ .Values.postgres.database }}
+            - -user={{ .Values.postgres.user }}
+            - -password={{ .Values.postgres.password }}
+            - -locations=filesystem:/migrations
+            - -connectRetries=60
+            - migrate
+          env:
+            - { name: FLYWAY_CLEAN_DISABLED, value: "true" }
+          volumeMounts:
+            - name: migrations
+              mountPath: /migrations
+              readOnly: true
+        - name: wait-for-dependencies
+          image: {{ .Values.postgres.image }}
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          command:
+            - sh
+            - -c
+            - |
+              until wget -q -O /dev/null http://keycloak:8080/realms/shop/.well-known/openid-configuration; do echo "waiting for keycloak"; sleep 3; done
+              {{- if eq .Values.mode "stub" }}
+              until wget -q -O /dev/null http://external-system-stubs:8080/erp/health; do echo "waiting for external-system-stubs"; sleep 3; done
+              {{- else }}
+              until wget -q -O /dev/null http://external-system-simulators:9000/erp/health; do echo "waiting for external-system-simulators"; sleep 3; done
+              {{- end }}
+      containers:
+        - name: backend
+          image: {{ .Values.backend.image }}
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          ports:
+            - containerPort: 8081
+          env:
+            - { name: POSTGRES_DB_HOST, value: postgres }
+            - { name: POSTGRES_DB_PORT, value: "5432" }
+            - { name: POSTGRES_DB_NAME, value: {{ .Values.postgres.database | quote }} }
+            - { name: POSTGRES_DB_USER, value: {{ .Values.postgres.user | quote }} }
+            - { name: POSTGRES_DB_PASSWORD, value: {{ .Values.postgres.password | quote }} }
+            - { name: ALLOWED_ORIGINS, value: "http://localhost:{{ .Values.ports.ui.host }},http://frontend:3000" }
+            - { name: ERP_API_URL, value: "{{ include "multitier-typescript.externalUrl" . }}/erp" }
+            - { name: CLOCK_API_URL, value: "{{ include "multitier-typescript.externalUrl" . }}/clock" }
+            - { name: TAX_API_URL, value: "{{ include "multitier-typescript.externalUrl" . }}/tax" }
+            - { name: EXTERNAL_SYSTEM_MODE, value: {{ .Values.mode | quote }} }
+            {{- if eq .Values.mode "stub" }}
+            # Stub only: a short breaker open time, and a breaker that opens only when every recent
+            # ERP call failed, so an ERP-outage test doesn't leak 503s into the next test. The same
+            # settings as the stub compose stack, for every backend (each ignores the others' variables).
+            - { name: Resilience__Erp__BreakDurationMilliseconds, value: "500" }
+            - { name: Resilience__Erp__FailureRatio, value: "1.0" }
+            - { name: Resilience__Clock__BreakDurationMilliseconds, value: "500" }
+            - { name: Resilience__Clock__FailureRatio, value: "1.0" }
+            - { name: Resilience__Tax__BreakDurationMilliseconds, value: "500" }
+            - { name: Resilience__Tax__FailureRatio, value: "1.0" }
+            - { name: RESILIENCE_CIRCUITBREAKER_WAITINOPENSTATE, value: 100ms }
+            - { name: RESILIENCE_CIRCUITBREAKER_FAILURERATETHRESHOLD, value: "100" }
+            - { name: RESILIENCE_CIRCUITBREAKER_PERMITTEDCALLSINHALFOPENSTATE, value: "20" }
+            - { name: EXTERNAL_BREAKER_HALF_OPEN_AFTER_MS, value: "100" }
+            {{- end }}
+            - { name: AUTH_ISSUER_URI, value: "{{ include "multitier-typescript.keycloakPublicUrl" . }}/realms/shop" }
+            - { name: AUTH_JWK_SET_URI, value: http://keycloak:8080/realms/shop/protocol/openid-connect/certs }
+            - { name: AUTH_AUDIENCE, value: shop-backend }
+            - { name: OTEL_SERVICE_NAME, value: shop-typescript-multitier-backend }
+            - { name: OTEL_EXPORTER_OTLP_PROTOCOL, value: http/protobuf }
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8081
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            failureThreshold: 60
+      volumes:
+        - name: migrations
+          hostPath:
+            path: {{ .Values.repoPath }}/system/db/migrations
+            type: Directory

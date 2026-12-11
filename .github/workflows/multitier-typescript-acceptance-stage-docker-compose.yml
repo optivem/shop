@@ -16,6 +16,11 @@ on:
         description: 'Git SHA to test (leave empty for latest image)'
         required: false
         type: string
+      kind:
+        description: 'Deploy to a kind cluster on the runner with the Helm chart helm/multitier-typescript instead of Docker Compose'
+        required: false
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -39,3 +44,4 @@ jobs:
       images: '{"frontend":"multitier-frontend-react","backend":"multitier-backend-typescript"}'
       commit-sha: ${{ inputs.commit-sha }}
       suite-set: latest
+      deploy-target: ${{ inputs.kind && 'kind' || 'docker-compose' }}

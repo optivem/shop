@@ -1,0 +1,20 @@
+# kind cluster for the acceptance stage. __WORKSPACE__ is replaced by the runner's checkout
+# path before the cluster is created. The port mappings expose the NodePorts of
+# kind-real-values.yaml and kind-stub-values.yaml on the host ports the system tests use.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+nodes:
+  - role: control-plane
+    extraMounts:
+      - hostPath: __WORKSPACE__
+        containerPath: /shop
+        readOnly: true
+    extraPortMappings:
+      - { containerPort: 30311, hostPort: 3111 }
+      - { containerPort: 30811, hostPort: 8111 }
+      - { containerPort: 30891, hostPort: 8191 }
+      - { containerPort: 30911, hostPort: 9111 }
+      - { containerPort: 30312, hostPort: 3112 }
+      - { containerPort: 30812, hostPort: 8112 }
+      - { containerPort: 30892, hostPort: 8192 }
+      - { containerPort: 30912, hostPort: 9112 }

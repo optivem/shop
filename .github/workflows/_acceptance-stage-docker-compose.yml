@@ -47,7 +47,7 @@ on:
         type: string
         default: 'latest'
       deploy-target:
-        description: 'Where the two stacks (real + stub) run: docker-compose (default) or kind (opt-in: the Helm chart helm/<architecture>-<language> in a kind cluster on the runner; monolith only).'
+        description: 'Where the two stacks (real + stub) run: docker-compose (default) or kind (opt-in: the Helm chart helm/<architecture>-<language> in a kind cluster on the runner).'
         required: false
         type: string
         default: 'docker-compose'
@@ -99,11 +99,6 @@ jobs:
           fi
           if [[ "$DEPLOY_TARGET" != docker-compose && "$DEPLOY_TARGET" != kind ]]; then
             echo "::error::Unknown deploy-target '$DEPLOY_TARGET' (expected docker-compose or kind)."
-            exit 1
-          fi
-          # The kind path needs a Helm chart; only the monolith stacks have one so far.
-          if [[ "$DEPLOY_TARGET" == kind && "$ARCHITECTURE" != monolith ]]; then
-            echo "::error::deploy-target kind has no Helm chart for $ARCHITECTURE-$TEST_LANGUAGE yet (only helm/monolith-<language>)."
             exit 1
           fi
 
@@ -367,7 +362,12 @@ jobs:
       # ports, so the suites below run unchanged.
       - name: Write kind Cluster Config
         if: inputs.deploy-target == 'kind'
-        run: sed "s|__WORKSPACE__|$GITHUB_WORKSPACE|" "helm/$PREFIX/ci/kind-cluster.yaml" > "$RUNNER_TEMP/kind-cluster.yaml"
+        run: |
+          if [[ ! -f "helm/$PREFIX/ci/kind-cluster.yaml" ]]; then
+            echo "::error::deploy-target kind has no Helm chart helm/$PREFIX."
+            exit 1
+          fi
+          sed "s|__WORKSPACE__|$GITHUB_WORKSPACE|" "helm/$PREFIX/ci/kind-cluster.yaml" > "$RUNNER_TEMP/kind-cluster.yaml"
 
       - name: Create kind Cluster
         if: inputs.deploy-target == 'kind'
@@ -381,34 +381,49 @@ jobs:
         uses: azure/setup-helm@v4
 
       # The runner pulls (through the registry mirror and the logins above) and loads every image
-      # into the cluster, so the kind node pulls nothing itself.
+      # into the cluster, so the kind node pulls nothing itself. Each image under test is tagged
+      # shop.local/<prefix>-<role>:under-test, where the role (system, or frontend and backend) is
+      # also the chart's values key of that image.
       - name: Load Images into kind
         if: inputs.deploy-target == 'kind'
         env:
           DIGEST_URLS: ${{ needs.check.outputs.image-digest-urls }}
+          SERVICE_NAMES: ${{ needs.preflight.outputs.service-names }}
         run: |
           set -euo pipefail
           chart="helm/$PREFIX"
-          system_url=$(jq -r '.[0]' <<<"$DIGEST_URLS")
-          docker pull --platform linux/amd64 "$system_url"
-          docker tag "$system_url" "shop.local/$PREFIX:under-test"
+          mapfile -t roles < <(grep . <<<"$SERVICE_NAMES")
+          mapfile -t urls < <(jq -r '.[]' <<<"$DIGEST_URLS")
+          under_test=()
+          for i in "${!roles[@]}"; do
+            tag="shop.local/$PREFIX-${roles[$i]}:under-test"
+            docker pull --platform linux/amd64 "${urls[$i]}"
+            docker tag "${urls[$i]}" "$tag"
+            under_test+=("$tag")
+          done
           docker build -t shop.local/external-system-simulators:under-test -f external-systems/simulators/Dockerfile external-systems
           mapfile -t deps < <(yq -r '.postgres.image, .flyway.image, .keycloak.image, .externalSystems.wiremockImage' "$chart/values.yaml")
           for image in "${deps[@]}"; do docker pull --platform linux/amd64 "$image"; done
-          docker save --platform linux/amd64 -o "$RUNNER_TEMP/images.tar" "shop.local/$PREFIX:under-test" shop.local/external-system-simulators:under-test "${deps[@]}"
+          docker save --platform linux/amd64 -o "$RUNNER_TEMP/images.tar" "${under_test[@]}" shop.local/external-system-simulators:under-test "${deps[@]}"
           kind load image-archive --name shop "$RUNNER_TEMP/images.tar"
 
       - name: Deploy to kind (Real + Stub External Systems)
         if: inputs.deploy-target == 'kind'
+        env:
+          SERVICE_NAMES: ${{ needs.preflight.outputs.service-names }}
         run: |
           set -uo pipefail
           chart="helm/$PREFIX"
+          images=()
+          while read -r role; do
+            [[ -n "$role" ]] && images+=(--set "$role.image=shop.local/$PREFIX-$role:under-test")
+          done <<<"$SERVICE_NAMES"
           pids=()
           for target in real stub; do
             helm upgrade --install "shop-$target" "$chart" \
               --namespace "shop-$target" --create-namespace \
               -f "$chart/ci/kind-$target-values.yaml" \
-              --set system.image="shop.local/$PREFIX:under-test" \
+              "${images[@]}" \
               --wait --timeout 10m &
             pids+=($!)
           done
