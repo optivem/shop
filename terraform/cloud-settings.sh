@@ -86,7 +86,13 @@ cloud_settings_load() {
   if [[ -f "$CLOUD_SETTINGS_FILE" ]]; then
     CS_FILE_PRESENT=true
     if ! command -v yq &> /dev/null; then
-      cs_fail "yq is needed to read $CLOUD_SETTINGS_FILE. Install it (https://github.com/mikefarah/yq#install; GitHub's runners have it)."
+      local install
+      case "$(uname -s)" in
+        MINGW* | MSYS* | CYGWIN*) install="winget install --id MikeFarah.yq, then reopen Git Bash" ;;
+        Darwin) install="brew install yq" ;;
+        *) install="see https://github.com/mikefarah/yq#install (the Go binary v4, not the Python yq)" ;;
+      esac
+      cs_fail "yq is needed to read $CLOUD_SETTINGS_FILE. Install it: $install. (GitHub's runners have it.)"
       return 1
     fi
     yq -r '.' "$CLOUD_SETTINGS_FILE" > /dev/null || { cs_fail "cloud.yaml is not valid YAML (see the error above)."; return 1; }
