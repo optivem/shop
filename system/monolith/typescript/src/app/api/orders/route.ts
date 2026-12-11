@@ -125,6 +125,62 @@ function isNewYearsEveBlackout(now: Date): boolean {
   return now.getUTCMonth() === 11 && now.getUTCDate() === 31 && now.getUTCHours() === 23 && now.getUTCMinutes() >= 59;
 }
 
+type PricedOrder =
+  | {
+    ok: true;
+    unitPrice: Decimal;
+    basePrice: Decimal;
+    discountRate: Decimal;
+    discountAmount: Decimal;
+    subtotalPrice: Decimal;
+    taxRate: Decimal;
+    taxAmount: Decimal;
+    totalPrice: Decimal;
+    appliedCouponCode: string | null;
+  }
+  | { ok: false; response: NextResponse };
+
+// Looks up the product, promotion, coupon and tax; money stays exact (Decimal) through the whole
+// computation and is rounded once, on persist.
+async function priceOrder(input: {
+  sku: string;
+  quantity: number;
+  country: string;
+  countryField: string;
+  couponCode: string | null;
+  now: Date;
+}): Promise<PricedOrder> {
+  const { sku, quantity, country, countryField, couponCode, now } = input;
+  const product = await getProductDetails(sku);
+  if (!product) {
+    return { ok: false, response: validationErrorResponse([{ field: 'sku', message: `Product does not exist for SKU: ${sku}` }]) };
+  }
+
+  const unitPrice = new Decimal(product.price);
+  const promotion = await getPromotionDetails();
+  const promotionFactor = new Decimal(promotion.promotionActive ? promotion.discount : 1);
+  const basePrice = unitPrice.mul(quantity);
+  const promotedPrice = basePrice.mul(promotionFactor);
+
+  const couponResolution = await resolveCoupon(couponCode, now);
+  if (!couponResolution.ok) {
+    return couponResolution;
+  }
+  const { discountRate, appliedCouponCode } = couponResolution;
+  const discountAmount = promotedPrice.mul(discountRate);
+  const subtotalPrice = promotedPrice.sub(discountAmount);
+
+  const taxDetails = await getTaxDetails(country);
+  if (!taxDetails) {
+    return { ok: false, response: validationErrorResponse([{ field: countryField, message: `Country does not exist: ${country}` }]) };
+  }
+  const taxRate = new Decimal(taxDetails.taxRate);
+  const taxAmount = subtotalPrice.mul(taxRate);
+  const totalPrice = subtotalPrice.add(taxAmount);
+
+  return { ok: true, unitPrice, basePrice, discountRate, discountAmount, subtotalPrice, taxRate, taxAmount, totalPrice, appliedCouponCode };
+}
+
 export async function POST(request: NextRequest) {
   try {
     const caller = await resolveCaller(request);
@@ -174,37 +230,11 @@ export async function POST(request: NextRequest) {
       return generalValidationErrorResponse('Orders cannot be placed between 23:59 and 00:00 on December 31st');
     }
 
-    const product = await getProductDetails(sku);
-    if (!product) {
-      return validationErrorResponse([
-        { field: 'sku', message: `Product does not exist for SKU: ${sku}` },
-      ]);
+    const priced = await priceOrder({ sku, quantity, country, countryField, couponCode, now });
+    if (!priced.ok) {
+      return priced.response;
     }
-
-    // Money stays exact (Decimal) through the whole computation; it is rounded once, on persist.
-    const unitPrice = new Decimal(product.price);
-    const promotion = await getPromotionDetails();
-    const promotionFactor = new Decimal(promotion.promotionActive ? promotion.discount : 1);
-    const basePrice = unitPrice.mul(quantity);
-    const promotedPrice = basePrice.mul(promotionFactor);
-
-    const couponResolution = await resolveCoupon(couponCode, now);
-    if (!couponResolution.ok) {
-      return couponResolution.response;
-    }
-    const { discountRate, appliedCouponCode } = couponResolution;
-    const discountAmount = promotedPrice.mul(discountRate);
-    const subtotalPrice = promotedPrice.sub(discountAmount);
-
-    const taxDetails = await getTaxDetails(country);
-    if (!taxDetails) {
-      return validationErrorResponse([
-        { field: countryField, message: `Country does not exist: ${country}` },
-      ]);
-    }
-    const taxRate = new Decimal(taxDetails.taxRate);
-    const taxAmount = subtotalPrice.mul(taxRate);
-    const totalPrice = subtotalPrice.add(taxAmount);
+    const { unitPrice, basePrice, discountRate, discountAmount, subtotalPrice, taxRate, taxAmount, totalPrice, appliedCouponCode } = priced;
 
     const orderNumber = `ORD-${crypto.randomUUID().toUpperCase()}`;
     const orderTimestamp = now;
