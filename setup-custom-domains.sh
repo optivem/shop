@@ -3,7 +3,7 @@ set -euo pipefail
 
 # Maps the permanent environments of the reference variant (multitier-typescript) to custom domains:
 # acceptance (stub), E2E (real), QA and production. With sign-in, also maps the one Keycloak every
-# variant and stage shares (KEYCLOAK_DOMAIN; leave it unset for a system without Keycloak). Sets the repo variables the acceptance, QA and production stages
+# variant and stage of the project shares (KEYCLOAK_DOMAIN; leave it unset for a system without Keycloak). Sets the repo variables the acceptance, QA and production stages
 # read. Only the frontend is mapped; the backend stays on run.app (the frontend proxies /api to it).
 #
 # What a set variable does: the stage workflow passes it on, and the stage makes https://<domain> the
@@ -38,6 +38,15 @@ set -euo pipefail
 # stage never targets a domain that doesn't serve yet. Optional overrides: PROJECT_ID,
 # REGION, SYSTEM (default: the GCP_PROJECT_ID, GCP_REGION and SYSTEM_NAME repo variables).
 #
+# GH_ENVS (optional, a newline-separated list of GitHub Environments): an environment in its own GCP project
+# (setup-gcp.sh --env <env> passes the environment's GitHub Environments). KEYCLOAK_DOMAIN is then that project's
+# Keycloak domain, and is set on each of these GitHub Environments (gh variable set KEYCLOAK_DOMAIN --env <name>),
+# where it wins over the repo variable, which stays for the environments of the main project (MAIN_PROJECT_ID,
+# default: the GCP_PROJECT_ID repo variable). ACC_DOMAIN, E2E_DOMAIN, QA_DOMAIN and PROD_DOMAIN stay repo variables.
+# A domain is mapped in one project only: when PROJECT_ID is not the main project and the domain is still mapped
+# there, the script stops and names the delete command for it (the domain stops serving until the new mapping's
+# certificate is issued).
+#
 # REMAP=1 moves a domain that is mapped to another service (e.g. after the reference variant
 # changed): it deletes that mapping and creates the new one. Google then issues a new certificate,
 # so the domain doesn't serve for the 15-60 minutes that takes.
@@ -48,7 +57,42 @@ SYSTEM="${SYSTEM:-$(gh variable get SYSTEM_NAME)}"
 # The reference variant; its stage workflows read the *_DOMAIN variables.
 FLAVOR=multitier-typescript
 REMAP="${REMAP:-}"
+GH_ENVS="${GH_ENVS:-}"
+MAIN_PROJECT_ID="${MAIN_PROJECT_ID:-$(gh variable get GCP_PROJECT_ID 2> /dev/null || true)}"
 PENDING=0
+
+# Sets the GitHub variable $1 to $2: on each GitHub Environment of GH_ENVS for KEYCLOAK_DOMAIN when it is set,
+# else on the repo
+set_variable() {
+  local var="$1" value="$2" gh_env
+  if [[ "$var" == KEYCLOAK_DOMAIN && -n "$GH_ENVS" ]]; then
+    while IFS= read -r gh_env <&3; do   # fd 3: gh must not read the list
+      [[ -n "$gh_env" ]] || continue
+      gh variable set "$var" --env "$gh_env" --body "$value"
+    done 3<<< "$GH_ENVS"
+    echo "     $var set on the GitHub Environments: ${GH_ENVS//$'\n'/, }"
+  else
+    gh variable set "$var" --body "$value"
+  fi
+}
+
+# Stops when $1 is still mapped in the main project while this run maps it in another one: a domain maps in one
+# project only, so the create would fail
+check_not_mapped_elsewhere() {   # <domain> <variable>
+  local domain="$1" var="$2" other
+  [[ -n "$MAIN_PROJECT_ID" && "$MAIN_PROJECT_ID" != "$PROJECT_ID" ]] || return 0
+  other=$(gcloud beta run domain-mappings describe --domain "$domain" --region "$REGION" --project "$MAIN_PROJECT_ID" \
+    --format='value(spec.routeName)' 2> /dev/null || true)
+  [[ -n "$other" ]] || return 0
+  echo "  ❌ $domain is mapped in project $MAIN_PROJECT_ID (to $other), so it can't be mapped in $PROJECT_ID."
+  echo "     Delete that mapping first (the domain stops serving until the new certificate is issued), then re-run this script:"
+  echo "       gcloud beta run domain-mappings delete --domain $domain --region $REGION --project $MAIN_PROJECT_ID"
+  if [[ "$var" == KEYCLOAK_DOMAIN ]]; then
+    echo "     Or, while the main project's environments still sign in on it, give this environment a Keycloak domain of"
+    echo "     its own: environments.<env>.auth-domain in cloud.yaml (terraform/README.md, \"Cloud settings\")."
+  fi
+  exit 1
+}
 
 # Service names must match _acceptance-stage.yml / _deploy-stage.yml (deploy-stack):
 # <system>-<architecture>-<language>-<stack or stage>-frontend, and <system>-keycloak (deploy-keycloak)
@@ -67,10 +111,13 @@ ensure_mapping() {
   mapped=$(gcloud beta run domain-mappings describe --domain "$domain" --region "$REGION" --project "$PROJECT_ID" \
     --format='value(spec.routeName)' 2> /dev/null || true)
   if [[ -z "$mapped" ]]; then
+    check_not_mapped_elsewhere "$domain" "$var"
     echo "  Creating domain mapping $domain -> $service..."
     if ! gcloud beta run domain-mappings create --domain "$domain" --service "$service" \
         --region "$REGION" --project "$PROJECT_ID" --quiet > /dev/null; then
-      echo "  ❌ Could not map $domain. Cloud Run needs you to be a verified owner of the domain:"
+      echo "  ❌ Could not map $domain. If it is mapped in another project, delete that mapping first"
+      echo "     (gcloud beta run domain-mappings delete --domain $domain --region $REGION --project <that project>)."
+      echo "     Else Cloud Run needs you to be a verified owner of the domain:"
       echo "     verify its parent domain at https://search.google.com/search-console for $(gcloud config get-value account 2> /dev/null),"
       echo "     check with 'gcloud domains list-user-verified --project=$PROJECT_ID', then re-run this script."
       exit 1
@@ -89,7 +136,7 @@ ensure_mapping() {
   ready=$(gcloud beta run domain-mappings describe --domain "$domain" --region "$REGION" --project "$PROJECT_ID" \
     --format=json 2> /dev/null | jq -r '.status.conditions[]? | select(.type == "Ready") | .status' || true)
   if [[ "$ready" == "True" ]]; then
-    gh variable set "$var" --body "$domain"
+    set_variable "$var" "$domain"
     echo "  ✅ $domain -> $service (ready); $var = $domain"
   else
     echo "  ⏳ $domain -> $service: certificate not issued yet (usually 15-60 min after the CNAME resolves)."

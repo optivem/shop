@@ -14,8 +14,10 @@ set -euo pipefail
 # Optional: FLAVORS="<architecture>-<language> ..." creates the Neon databases of only these flavors (space or comma
 #   separated; architecture monolith|multitier, language java|dotnet|typescript), e.g. FLAVORS=multitier-java.
 #   Default: all six. Re-running with more flavors adds the missing databases; it never deletes any.
-# Custom domains (environments.<env>.domain and auth.domain in cloud.yaml) run setup-custom-domains.sh, whose header
-#   lists what you need first (domain verified for your gcloud account, a CNAME to ghs.googlehosted.com)
+# Custom domains (environments.<env>.domain, environments.<env>.auth-domain and auth.domain in cloud.yaml) run
+#   setup-custom-domains.sh, whose header lists what you need first (domain verified for your gcloud account, a CNAME
+#   to ghs.googlehosted.com). With --env, KEYCLOAK_DOMAIN (the environment's Keycloak domain) goes on the
+#   environment's GitHub Environments, not the repo variable
 # Usage: ./setup-gcp.sh [--yes] [--env <name>]
 #   --yes applies Terraform plans that change/destroy resources without asking.
 #   --env <name> (lowercase, [a-z][a-z0-9-]{0,19}) sets up that environment on its own: its own GCP project, Terraform
@@ -60,16 +62,17 @@ GCP_REGION="$CS_GCP_REGION"
 KEYCLOAK="$CS_HAS_KEYCLOAK"
 
 # Custom domains from cloud.yaml: the run maps the domains of the environments it sets up: all without --env;
-# acceptance (with its e2e stack and the Keycloak domain), qa or production with --env.
+# acceptance (with its e2e stack), qa or production with --env, each with its Keycloak domain (cs_auth_domain: the
+# environment's auth-domain, else auth.domain), since the environment's own project runs its own Keycloak.
 ACC_DOMAIN="" E2E_DOMAIN="" QA_DOMAIN="" PROD_DOMAIN="" KEYCLOAK_DOMAIN=""   # never taken from the caller's environment
 cs_map_domain() {   # <variable> <environment whose domain it is>
   local name="$1"
   case "$ENVIRONMENT" in
     "") ;;
     acceptance) [[ "$2" == acceptance || "$2" == e2e || "$2" == auth ]] || return 0 ;;
-    *) [[ "$2" == "$ENVIRONMENT" ]] || return 0 ;;
+    *) [[ "$2" == "$ENVIRONMENT" || "$2" == auth ]] || return 0 ;;
   esac
-  if [[ "$2" == auth ]]; then printf -v "$name" '%s' "$CS_AUTH_DOMAIN"; else printf -v "$name" '%s' "$(cs_domain "$2")"; fi
+  if [[ "$2" == auth ]]; then printf -v "$name" '%s' "$(cs_auth_domain "$ENVIRONMENT")"; else printf -v "$name" '%s' "$(cs_domain "$2")"; fi
 }
 cs_map_domain ACC_DOMAIN acceptance
 cs_map_domain E2E_DOMAIN e2e
@@ -327,7 +330,10 @@ fi
 if [[ -n "${ACC_DOMAIN:-}${E2E_DOMAIN:-}${QA_DOMAIN:-}${PROD_DOMAIN:-}${KEYCLOAK_DOMAIN:-}" ]]; then
   echo ""
   export ACC_DOMAIN E2E_DOMAIN QA_DOMAIN PROD_DOMAIN KEYCLOAK_DOMAIN
-  PROJECT_ID="$PROJECT_ID" REGION="$REGION" SYSTEM="$SYSTEM" ../setup-custom-domains.sh   # cwd is terraform/ (see above)
+  # With --env, KEYCLOAK_DOMAIN goes on the environment's GitHub Environments (GH_ENVS, set above), so the stage's
+  # jobs there sign in against this project's Keycloak; the repo variable stays for the main project's environments
+  PROJECT_ID="$PROJECT_ID" REGION="$REGION" SYSTEM="$SYSTEM" GH_ENVS="${GH_ENVS:-}" \
+    ../setup-custom-domains.sh   # cwd is terraform/ (see above)
 fi
 
 # GitHub secrets the cloud workflows need (not created by this script)
