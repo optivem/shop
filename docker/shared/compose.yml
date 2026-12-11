@@ -44,7 +44,7 @@ services:
       - app-network
 
   postgres:
-    image: postgres:16-alpine
+    image: postgres:16.16-alpine
     environment:
       - POSTGRES_DB=${POSTGRES_DB_NAME:-app}
       - POSTGRES_USER=${POSTGRES_DB_USER:-app}
