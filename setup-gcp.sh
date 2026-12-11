@@ -14,10 +14,8 @@ set -euo pipefail
 # Optional: FLAVORS="<architecture>-<language> ..." creates the Neon databases of only these flavors (space or comma
 #   separated; architecture monolith|multitier, language java|dotnet|typescript), e.g. FLAVORS=multitier-java.
 #   Default: all six. Re-running with more flavors adds the missing databases; it never deletes any.
-# Deprecated, for one release: SYSTEM_NAME, KEYCLOAK=true|false, ACC_DOMAIN / E2E_DOMAIN / QA_DOMAIN / PROD_DOMAIN
-#   and KEYCLOAK_DOMAIN still override cloud.yaml's system, auth.provider, environments.<env>.domain and
-#   auth.domain, with a warning. Custom domains run setup-custom-domains.sh, whose header lists what you need
-#   first (domain verified for your gcloud account, a CNAME to ghs.googlehosted.com)
+# Custom domains (environments.<env>.domain and auth.domain in cloud.yaml) run setup-custom-domains.sh, whose header
+#   lists what you need first (domain verified for your gcloud account, a CNAME to ghs.googlehosted.com)
 # Usage: ./setup-gcp.sh [--yes] [--env <name>]
 #   --yes applies Terraform plans that change/destroy resources without asking.
 #   --env <name> (lowercase, [a-z][a-z0-9-]{0,19}) sets up that environment on its own: its own GCP project, Terraform
@@ -52,28 +50,18 @@ done
 # shellcheck source=terraform/cloud-settings.sh
 source "$(dirname "$0")/terraform/cloud-settings.sh"
 cloud_settings_load "$ENVIRONMENT" || exit 1
-cs_warn_deprecated_env SYSTEM_NAME KEYCLOAK ACC_DOMAIN E2E_DOMAIN QA_DOMAIN PROD_DOMAIN KEYCLOAK_DOMAIN
-SYSTEM_NAME="${SYSTEM_NAME:-$CS_SYSTEM}"
+SYSTEM_NAME="$CS_SYSTEM"
 BILLING_KILL_SWITCH_AMOUNT="${BILLING_KILL_SWITCH_AMOUNT:-$CS_KILL_SWITCH_AMOUNT}"
 GCP_REGION="$CS_GCP_REGION"
 
-# Sign-in: KEYCLOAK (deprecated) over auth.provider, which is detected from the Keycloak image when unset
-KEYCLOAK="${KEYCLOAK:-$CS_HAS_KEYCLOAK}"
-case "$KEYCLOAK" in
-  true|false) ;;
-  *) echo "❌ KEYCLOAK must be true or false, not '$KEYCLOAK'." >&2; exit 1 ;;
-esac
-if [[ "$KEYCLOAK" == true && "$CS_DB_PROVIDER" == none ]]; then
-  echo "❌ KEYCLOAK=true needs a database for Keycloak's realms, but database.provider is none in cloud.yaml." >&2
-  exit 1
-fi
+# Sign-in: auth.provider, detected from the Keycloak image when unset (cloud_settings_load checked it against the database)
+KEYCLOAK="$CS_HAS_KEYCLOAK"
 
-# Custom domains: the *_DOMAIN variables (deprecated) over cloud.yaml. From cloud.yaml, the run maps the domains of
-# the environments it sets up: all without --env; acceptance (with its e2e stack and the Keycloak domain), qa or
-# production with --env.
+# Custom domains from cloud.yaml: the run maps the domains of the environments it sets up: all without --env;
+# acceptance (with its e2e stack and the Keycloak domain), qa or production with --env.
+ACC_DOMAIN="" E2E_DOMAIN="" QA_DOMAIN="" PROD_DOMAIN="" KEYCLOAK_DOMAIN=""   # never taken from the caller's environment
 cs_map_domain() {   # <variable> <environment whose domain it is>
   local name="$1"
-  [[ -n "${!name:-}" ]] && return 0
   case "$ENVIRONMENT" in
     "") ;;
     acceptance) [[ "$2" == acceptance || "$2" == e2e || "$2" == auth ]] || return 0 ;;
@@ -86,10 +74,6 @@ cs_map_domain E2E_DOMAIN e2e
 cs_map_domain QA_DOMAIN qa
 cs_map_domain PROD_DOMAIN production
 cs_map_domain KEYCLOAK_DOMAIN auth
-if [[ "$KEYCLOAK" == false && -n "${KEYCLOAK_DOMAIN:-}" ]]; then
-  echo "❌ KEYCLOAK_DOMAIN is set, but the system has no Keycloak (KEYCLOAK=false): unset KEYCLOAK_DOMAIN, or set KEYCLOAK=true." >&2
-  exit 1
-fi
 
 # Mirror everything (stdout and stderr, prompts included) to a log file, so a run can be followed
 # or reviewed later (newest: ls -t .tmp/logs/setup-gcp-*.log | head -1); .tmp/ is gitignored.

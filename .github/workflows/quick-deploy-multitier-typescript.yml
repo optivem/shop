@@ -123,8 +123,6 @@ jobs:
       - name: Detect Keycloak
         id: sign-in
         uses: ./.github/actions/detect-keycloak
-        with:
-          override: ${{ vars.KEYCLOAK }}
 
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v3

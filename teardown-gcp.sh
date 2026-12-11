@@ -10,7 +10,7 @@ set -euo pipefail
 #   Environments themselves stay: they may hold protection rules and secrets). The Neon project and the repo-level
 #   variables belong to the whole system, so they stay. Other environments are left alone.
 # Settings: the system name comes from the Terraform state, else from cloud.yaml's system (terraform/README.md,
-#   "Cloud settings"), else from the repo name. SYSTEM_NAME (deprecated, for one release) overrides cloud.yaml.
+#   "Cloud settings"), else from the repo name.
 
 # shellcheck source=terraform/state-backend.sh
 source "$(dirname "$0")/terraform/state-backend.sh"
@@ -20,7 +20,6 @@ parse_script_args false "$@" || exit 1
 # shellcheck source=terraform/cloud-settings.sh
 source "$(dirname "$0")/terraform/cloud-settings.sh"
 cloud_settings_load "$ENVIRONMENT" || exit 1
-cs_warn_deprecated_env SYSTEM_NAME
 
 echo "========================================="
 echo " GCP Infrastructure Teardown${ENVIRONMENT:+ ($ENVIRONMENT environment)}"
@@ -75,7 +74,7 @@ cd - > /dev/null
 # Re-runs are idempotent: with no project in the state (already torn down), still clean
 # up whatever is left in Neon and GitHub. Derive the name the way terraform/main.tf does.
 if [[ -z "$SYSTEM" ]]; then
-  SYSTEM="${SYSTEM_NAME:-${CS_SYSTEM:-$(echo "${REPO#*/}" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9-]/-/g' | cut -c1-14 | sed 's/^-*//; s/-*$//')}}"
+  SYSTEM="${CS_SYSTEM:-$(echo "${REPO#*/}" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9-]/-/g' | cut -c1-14 | sed 's/^-*//; s/-*$//')}"
 fi
 
 # Each entry is "<github-environment>:<variable>" (--env) or "<variable>" (repo level)

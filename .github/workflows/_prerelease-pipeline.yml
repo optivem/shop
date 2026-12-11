@@ -121,8 +121,6 @@ jobs:
       - name: Detect Keycloak
         id: keycloak
         uses: ./.github/actions/detect-keycloak
-        with:
-          override: ${{ vars.KEYCLOAK }}
 
       - name: Enable Token Acquisition in the System Tests
         if: steps.keycloak.outputs.has-keycloak == 'true'

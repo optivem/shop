@@ -59,8 +59,6 @@ jobs:
       - name: Detect Keycloak
         id: keycloak
         uses: ./.github/actions/detect-keycloak
-        with:
-          override: ${{ vars.KEYCLOAK }}
 
       - name: Validate Inputs
         shell: bash

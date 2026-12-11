@@ -179,8 +179,6 @@ jobs:
       - name: Detect Keycloak
         id: keycloak
         uses: ./.github/actions/detect-keycloak
-        with:
-          override: ${{ vars.KEYCLOAK }}
 
       - name: Assert flyway, keycloak and wiremock compose tags equal the Dockerfile FROM tags
         env:

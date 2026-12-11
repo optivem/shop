@@ -162,12 +162,3 @@ cloud_settings_load() {
     [[ -z "$domain" || "$domain" =~ ^[a-z0-9.-]+$ ]] || { cs_fail "cloud.yaml: '$domain' is not a domain."; return 1; }
   done
 }
-
-# Environment variables that override cloud.yaml for one release: warns once per variable that is set
-cs_warn_deprecated_env() {
-  local name
-  for name in "$@"; do
-    [[ -n "${!name:-}" ]] && cs_warn "$name overrides cloud.yaml for this release only and will be removed: move it to cloud.yaml (terraform/README.md, \"Cloud settings\")."
-  done
-  return 0
-}
