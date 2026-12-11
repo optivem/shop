@@ -8,7 +8,7 @@ database:
   region: aws-us-east-2      # Neon region of the one Neon project
 auth:
   provider: keycloak         # keycloak | none; must match docker/keycloak/Dockerfile
-  # domain: shop-auth.example.com   # custom domain of the one shared Keycloak
+  domain: shop-auth.optivem.com   # custom domain of the one shared Keycloak
 
 # What an environment may change
 defaults:
@@ -22,7 +22,11 @@ defaults:
 # Each environment overrides only what differs, in practice its custom domain
 # (none: the Cloud Run URL only)
 environments:
-  acceptance: {}             # e.g. domain: shop-acc.example.com
-  e2e: {}                    # the acceptance stage's real stack; only domain
-  qa: {}
-  production: {}
+  acceptance:
+    domain: shop-acc.optivem.com
+  e2e:                       # the acceptance stage's real stack; only domain
+    domain: shop-e2e.optivem.com
+  qa:
+    domain: shop-qa.optivem.com
+  production:
+    domain: shop.optivem.com
