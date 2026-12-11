@@ -115,6 +115,15 @@ dependencies {
 
 	// Pact contract layer only (inherits the testSupport + test deps above).
 	componentTestImplementation 'au.com.dius.pact.provider:junit5spring:4.7.7'
+
+	constraints {
+		// Pact's plugin driver asks for bcutil as a range ([1.81,1.82)). A range needs maven-metadata.xml,
+		// which the mirror above does not serve, so it went to Maven Central and failed the build on a 429.
+		// A fixed version is fetched from the mirror. Bump it with Pact.
+		componentTestImplementation('org.bouncycastle:bcutil-jdk18on') {
+			version { strictly '1.81.1' }
+		}
+	}
 }
 
 tasks.named('test') {
