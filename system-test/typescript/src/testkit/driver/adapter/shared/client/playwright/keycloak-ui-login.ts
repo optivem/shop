@@ -17,7 +17,11 @@ const LAST_NAME_SELECTOR = '#lastName';
 const COUNTRY_SELECTOR = '#country';
 /** The storefront's header link for anonymous visitors; apps that force login on every page never show it. */
 const SIGN_IN_SELECTOR = "[data-testid='sign-in']";
+/** The alert the app shows when the OIDC code exchange fails (the code stays in the URL, the app never shows). */
+const SIGN_IN_ERROR_SELECTOR = ".alert-danger[role='alert']";
 const TIMEOUT_MS = 30_000;
+
+class SignInFailedError extends Error {}
 
 /** Logs the browser in on the Keycloak login form when the app redirects there. */
 export class KeycloakUiLogin {
@@ -60,9 +64,10 @@ export class KeycloakUiLogin {
    */
   private async awaitAppReady(page: Page, appReadySelector: string): Promise<void> {
     try {
-      await page.waitForSelector(appReadySelector, { timeout: TIMEOUT_MS });
+      await this.waitForApp(page, appReadySelector);
       return;
-    } catch {
+    } catch (failure) {
+      if (failure instanceof SignInFailedError) throw failure;
       console.error(`Sign-in did not return to the app at ${page.url()}; retrying once`);
     }
     if (this.isLoginPage(page)) {
@@ -71,12 +76,22 @@ export class KeycloakUiLogin {
       await page.reload();
     }
     try {
-      await page.waitForSelector(appReadySelector, { timeout: TIMEOUT_MS });
+      await this.waitForApp(page, appReadySelector);
     } catch (retryFailure) {
+      if (retryFailure instanceof SignInFailedError) throw retryFailure;
       throw new Error(
         `Sign-in did not return to the app (waiting for '${appReadySelector}'). Page URL: ${page.url()}. Screenshot: ${await saveScreenshot(page)}`,
         { cause: retryFailure },
       );
+    }
+  }
+
+  /** Waits for the app; fails at once with the alert's text when the app shows a sign-in error instead. */
+  private async waitForApp(page: Page, appReadySelector: string): Promise<void> {
+    await page.waitForSelector(`${appReadySelector}, ${SIGN_IN_ERROR_SELECTOR}`, { timeout: TIMEOUT_MS });
+    if (!(await page.isVisible(appReadySelector))) {
+      const alertText = (await page.locator(SIGN_IN_ERROR_SELECTOR).first().innerText()).trim();
+      throw new SignInFailedError(`Sign-in failed: the app showed an error alert: '${alertText}'. Page URL: ${page.url()}`);
     }
   }
 

@@ -20,6 +20,8 @@ public sealed class KeycloakUiLogin
     private const string CountrySelector = "#country";
     /// <summary>The storefront's header link for anonymous visitors; apps that force login on every page never show it.</summary>
     private const string SignInSelector = "[data-testid='sign-in']";
+    /// <summary>The alert the app shows when the OIDC code exchange fails (the code stays in the URL, the app never shows).</summary>
+    private const string SignInErrorSelector = ".alert-danger[role='alert']";
     private const int TimeoutMilliseconds = 90_000;
 
     private readonly string _keycloakBaseUrl;
@@ -83,7 +85,7 @@ public sealed class KeycloakUiLogin
     {
         try
         {
-            await page.WaitForSelectorAsync(appReadySelector, new PageWaitForSelectorOptions { Timeout = TimeoutMilliseconds });
+            await WaitForAppAsync(page, appReadySelector);
             return;
         }
         catch (TimeoutException)
@@ -96,13 +98,25 @@ public sealed class KeycloakUiLogin
             await page.ReloadAsync();
         try
         {
-            await page.WaitForSelectorAsync(appReadySelector, new PageWaitForSelectorOptions { Timeout = TimeoutMilliseconds });
+            await WaitForAppAsync(page, appReadySelector);
         }
         catch (TimeoutException retryFailure)
         {
             throw new InvalidOperationException(
                 $"Sign-in did not return to the app (waiting for '{appReadySelector}'). Page URL: {page.Url}. Screenshot: {await SaveScreenshotAsync(page)}",
                 retryFailure);
+        }
+    }
+
+    /// <summary>Waits for the app; fails at once with the alert's text when the app shows a sign-in error instead.</summary>
+    private static async Task WaitForAppAsync(IPage page, string appReadySelector)
+    {
+        await page.WaitForSelectorAsync(appReadySelector + ", " + SignInErrorSelector,
+            new PageWaitForSelectorOptions { Timeout = TimeoutMilliseconds });
+        if (!await page.IsVisibleAsync(appReadySelector))
+        {
+            var alertText = (await page.Locator(SignInErrorSelector).First.InnerTextAsync()).Trim();
+            throw new InvalidOperationException($"Sign-in failed: the app showed an error alert: '{alertText}'. Page URL: {page.Url}");
         }
     }
 

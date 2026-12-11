@@ -22,6 +22,8 @@ public class KeycloakUiLogin {
     private static final String COUNTRY_SELECTOR = "#country";
     /** The storefront's header link for anonymous visitors; apps that force login on every page never show it. */
     private static final String SIGN_IN_SELECTOR = "[data-testid='sign-in']";
+    /** The alert the app shows when the OIDC code exchange fails (the code stays in the URL, the app never shows). */
+    private static final String SIGN_IN_ERROR_SELECTOR = ".alert-danger[role='alert']";
     private static final int TIMEOUT_MILLISECONDS = 30_000;
 
     private final String keycloakBaseUrl;
@@ -86,7 +88,7 @@ public class KeycloakUiLogin {
      */
     private void awaitAppReady(Page page, String appReadySelector) {
         try {
-            page.waitForSelector(appReadySelector, new Page.WaitForSelectorOptions().setTimeout(TIMEOUT_MILLISECONDS));
+            waitForApp(page, appReadySelector);
             return;
         } catch (PlaywrightException firstFailure) {
             System.err.println("Sign-in did not return to the app at " + page.url() + "; retrying once");
@@ -97,10 +99,27 @@ public class KeycloakUiLogin {
             page.reload();
         }
         try {
-            page.waitForSelector(appReadySelector, new Page.WaitForSelectorOptions().setTimeout(TIMEOUT_MILLISECONDS));
+            waitForApp(page, appReadySelector);
         } catch (PlaywrightException retryFailure) {
             throw new IllegalStateException("Sign-in did not return to the app (waiting for '" + appReadySelector
                     + "'). Page URL: " + page.url() + ". Screenshot: " + saveScreenshot(page), retryFailure);
+        }
+    }
+
+    /** Waits for the app; fails at once with the alert's text when the app shows a sign-in error instead. */
+    private void waitForApp(Page page, String appReadySelector) {
+        page.waitForSelector(appReadySelector + ", " + SIGN_IN_ERROR_SELECTOR,
+                new Page.WaitForSelectorOptions().setTimeout(TIMEOUT_MILLISECONDS));
+        if (!page.isVisible(appReadySelector)) {
+            String alertText = page.locator(SIGN_IN_ERROR_SELECTOR).first().innerText().trim();
+            throw new SignInFailedException("Sign-in failed: the app showed an error alert: '" + alertText
+                    + "'. Page URL: " + page.url());
+        }
+    }
+
+    private static final class SignInFailedException extends RuntimeException {
+        SignInFailedException(String message) {
+            super(message);
         }
     }
 
