@@ -62,6 +62,19 @@ production must already exist (one regular prod-stage run).
 - **Temporary.** The next regular prod release overwrites it. If that release fails, its rollback
   restores the revisions that served before it, which is then the quick-deploy revision.
 
+## GKE (opt-in)
+
+Cloud Run is the default target for every environment, and nothing on this page changes unless you opt in.
+GKE (Google Kubernetes Engine) is an opt-in alternative for running the system from the Helm chart (first
+stage: `monolith-java`), for learning Kubernetes deployment. It is off by default: no pipeline, workflow
+input or schedule creates a GKE cluster unless you turn it on yourself.
+
+Cost: unlike Cloud Run, which scales to zero and costs nothing while idle, a GKE cluster bills for its nodes
+(and the cluster management fee, depending on the mode) for as long as it exists, idle or not. Create it only
+when you need it and delete it when you are done. The default pipeline stays on Cloud Run, stays green and
+costs $0 while idle. The acceptance stage's Kubernetes option runs on a local kind cluster instead, which
+also costs $0.
+
 ## Custom domains
 
 Only the reference variant (multitier-typescript) gets custom domains. Only its frontend is mapped; the
