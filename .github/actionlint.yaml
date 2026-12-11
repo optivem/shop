@@ -1,0 +1,6 @@
+paths:
+  .github/workflows/**/*.yml:
+    ignore:
+      # GitHub accepts `environment.deployment: false` (skips creating a deployment record) and the
+      # stage workflows run green with it, but actionlint's schema only knows `name` and `url`.
+      - 'unexpected key "deployment" for "environment" section'
