@@ -14,7 +14,6 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 /**
  * The ERP gateway's product image fetch, with the ERP scripted at the HTTP boundary: the ERP's image
@@ -46,11 +45,8 @@ class ErpGatewayProductImageTest {
         var fastRetries = new ResilienceSettings(Duration.ofSeconds(1), Duration.ofSeconds(1),
                 new ResilienceSettings.RetrySettings(1, Duration.ofMillis(1), 2.0, 0.5),
                 ResilienceSettings.DEFAULTS.circuitBreaker());
-        erpGateway = new ErpGateway();
-        ReflectionTestUtils.setField(erpGateway, "erpUrl", "http://127.0.0.1:" + erp.getAddress().getPort() + "/erp");
-        ReflectionTestUtils.setField(erpGateway, "observationRegistry", ObservationRegistry.NOOP);
-        ReflectionTestUtils.setField(erpGateway, "resilience", fastRetries);
-        ReflectionTestUtils.invokeMethod(erpGateway, "initHttpClient");
+        erpGateway = new ErpGateway("http://127.0.0.1:" + erp.getAddress().getPort() + "/erp",
+                ObservationRegistry.NOOP, fastRetries);
     }
 
     @AfterEach

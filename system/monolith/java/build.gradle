@@ -145,7 +145,7 @@ sonar {
 		property 'sonar.projectName', 'shop-monolith-java'
 		property 'sonar.organization', 'optivem'
 		property 'sonar.coverage.jacoco.xmlReportPaths', "${buildDir}/reports/jacoco/test/jacocoTestReport.xml"
-		property 'sonar.issue.ignore.multicriteria', 'e1,e2,e3,e4,e5,e6,e7'
+		property 'sonar.issue.ignore.multicriteria', 'e1,e2,e3,e4,e5,e6,e7,e8'
 		property 'sonar.issue.ignore.multicriteria.e1.ruleKey', 'java:S2699'
 		property 'sonar.issue.ignore.multicriteria.e1.resourceKey', 'src/test/**'
 		property 'sonar.issue.ignore.multicriteria.e2.ruleKey', 'java:S2638'
@@ -170,5 +170,9 @@ sonar {
 		// ambient credentials, so a cross-site request cannot use them (intended).
 		property 'sonar.issue.ignore.multicriteria.e7.ruleKey', 'java:S4502'
 		property 'sonar.issue.ignore.multicriteria.e7.resourceKey', '**/SecurityConfig.java'
+		// e8 java:S6809: OrderService.placeOrder(request, user) calls its @Transactional overload through 'this' on
+		// purpose: the caller's own @Transactional proxy has already opened the transaction the overload joins (intended).
+		property 'sonar.issue.ignore.multicriteria.e8.ruleKey', 'java:S6809'
+		property 'sonar.issue.ignore.multicriteria.e8.resourceKey', '**/OrderService.java'
 	}
 }

@@ -164,9 +164,9 @@ class StorefrontPagesTest {
                 .andReturn().getResponse().getContentAsString();
 
         assertThat(html).contains("class=\"deal-hero\"", "A 4K workspace, sorted.", "$519.99", "href=\"/products/DELL-U2723QE\"")
-                .contains("class=\"service-tiles\"", "Shop by category", "Bestsellers", "New arrivals", "id=\"catalog\"");
-        // Hand-picked SKUs the catalog does not carry are skipped; the New arrivals row has no card hooks at all.
-        assertThat(html).contains("aria-label=\"Add to cart: HP Laptop 15\"").contains("aria-label=\"Add to cart: Dell XPS 13\"")
+                .contains("class=\"service-tiles\"", "Shop by category", "Bestsellers", "New arrivals", "id=\"catalog\"")
+                // Hand-picked SKUs the catalog does not carry are skipped; the New arrivals row has no card hooks at all.
+                .contains("aria-label=\"Add to cart: HP Laptop 15\"").contains("aria-label=\"Add to cart: Dell XPS 13\"")
                 .doesNotContain("Add Logitech");
         assertThat(count(html, "aria-label=\"Product HP-15\"")).isEqualTo(1);
         assertThat(count(html, "data-testid=\"add-to-cart-HP-15\"")).isEqualTo(1);
@@ -344,10 +344,10 @@ class StorefrontPagesTest {
 
     /** Follows an anonymous page request to the Keycloak authorization request it starts, in one session. */
     private String loginRedirectFrom(String path) throws Exception {
-        var session = new org.springframework.mock.web.MockHttpSession();
-        var login = mockMvc.perform(get(path).session(session)).andReturn().getResponse();
+        var loginSession = new MockHttpSession();
+        var login = mockMvc.perform(get(path).session(loginSession)).andReturn().getResponse();
         assertThat(login.getRedirectedUrl()).endsWith("/oauth2/authorization/keycloak");
-        return mockMvc.perform(get("/oauth2/authorization/keycloak").session(session)).andReturn().getResponse()
+        return mockMvc.perform(get("/oauth2/authorization/keycloak").session(loginSession)).andReturn().getResponse()
             .getRedirectedUrl();
     }
 

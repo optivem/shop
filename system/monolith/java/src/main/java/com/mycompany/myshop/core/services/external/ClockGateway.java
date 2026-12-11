@@ -5,8 +5,6 @@ import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 import com.mycompany.myshop.core.dtos.external.ClockGetTimeResponse;
 import io.micrometer.observation.ObservationRegistry;
-import jakarta.annotation.PostConstruct;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -17,25 +15,24 @@ public class ClockGateway {
 
     private static final ObjectMapper OBJECT_MAPPER = JsonMapper.builder().enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES).build();
 
-    @Value("${external.system-mode}")
-    private String externalSystemMode;
-
-    @Value("${clock.url}")
-    private String clockUrl;
+    private final String externalSystemMode;
+    private final String clockUrl;
 
     // Gives the outbound call a client span and a W3C traceparent header.
-    @Autowired
-    private ObservationRegistry observationRegistry;
-
-    @Autowired
-    private ResilienceSettings resilience;
+    private final ObservationRegistry observationRegistry;
 
     // Built once per gateway, so the ERP, Clock and Tax each get their own circuit breaker.
-    private GatewayHttpClient http;
+    private final GatewayHttpClient http;
 
-    @PostConstruct
-    void initHttpClient() {
-        http = new GatewayHttpClient("clock", resilience);
+    public ClockGateway(
+            @Value("${external.system-mode}") String externalSystemMode,
+            @Value("${clock.url}") String clockUrl,
+            ObservationRegistry observationRegistry,
+            ResilienceSettings resilience) {
+        this.externalSystemMode = externalSystemMode;
+        this.clockUrl = clockUrl;
+        this.observationRegistry = observationRegistry;
+        this.http = new GatewayHttpClient("clock", resilience);
     }
 
     public Instant getCurrentTime() {

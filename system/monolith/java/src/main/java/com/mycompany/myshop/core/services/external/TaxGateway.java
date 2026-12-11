@@ -7,10 +7,8 @@ import tools.jackson.databind.json.JsonMapper;
 import com.mycompany.myshop.core.dtos.external.TaxDetailsResponse;
 import com.mycompany.myshop.core.exceptions.TaxGatewayException;
 import io.micrometer.observation.ObservationRegistry;
-import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -23,22 +21,21 @@ public class TaxGateway {
     private static final Logger log = LoggerFactory.getLogger(TaxGateway.class);
     private static final ObjectMapper OBJECT_MAPPER = JsonMapper.builder().enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES).build();
 
-    @Value("${tax.url}")
-    private String taxUrl;
+    private final String taxUrl;
 
     // Gives the outbound call a client span and a W3C traceparent header.
-    @Autowired
-    private ObservationRegistry observationRegistry;
-
-    @Autowired
-    private ResilienceSettings resilience;
+    private final ObservationRegistry observationRegistry;
 
     // Built once per gateway, so the ERP, Clock and Tax each get their own circuit breaker.
-    private GatewayHttpClient http;
+    private final GatewayHttpClient http;
 
-    @PostConstruct
-    void initHttpClient() {
-        http = new GatewayHttpClient("tax", resilience);
+    public TaxGateway(
+            @Value("${tax.url}") String taxUrl,
+            ObservationRegistry observationRegistry,
+            ResilienceSettings resilience) {
+        this.taxUrl = taxUrl;
+        this.observationRegistry = observationRegistry;
+        this.http = new GatewayHttpClient("tax", resilience);
     }
 
     public Optional<TaxDetailsResponse> getTaxDetails(String country) {

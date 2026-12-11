@@ -15,7 +15,8 @@ class ProdProfileOpenApiTest {
         yaml.setResources(new ClassPathResource("application-prod.yml"));
         var properties = yaml.getObject();
 
-        assertThat(properties).containsEntry("springdoc.api-docs.enabled", false);
-        assertThat(properties).containsEntry("springdoc.swagger-ui.enabled", false);
+        assertThat(properties)
+                .containsEntry("springdoc.api-docs.enabled", false)
+                .containsEntry("springdoc.swagger-ui.enabled", false);
     }
 }

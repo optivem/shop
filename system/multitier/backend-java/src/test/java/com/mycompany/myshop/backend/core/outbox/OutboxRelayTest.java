@@ -135,8 +135,7 @@ class OutboxRelayTest {
 
         relay.relayBatch();
 
-        assertThat(observed).hasSize(2);
-        assertThat(observed).allSatisfy(context -> {
+        assertThat(observed).hasSize(2).allSatisfy(context -> {
             assertThat(context.getName()).isEqualTo(OutboxRelay.OBSERVATION_NAME);
             assertThat(context.getLowCardinalityKeyValue("event.type").getValue()).isEqualTo(OrderPlaced.EVENT_TYPE);
         });

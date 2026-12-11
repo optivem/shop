@@ -72,7 +72,7 @@ public class CheckoutController {
             address.setFirstName(orEmpty(saved != null ? saved.getFirstName() : profile.getFirstName()));
             address.setLastName(orEmpty(saved != null ? saved.getLastName() : profile.getLastName()));
         }
-        return render(model, cart, saved, saved != null ? SAVED : OTHER, address, Map.of(), true, "");
+        return render(model, cart, saved, new CheckoutForm(saved != null ? SAVED : OTHER, address, Map.of(), true, ""));
     }
 
     @PostMapping("/checkout")
@@ -100,7 +100,7 @@ public class CheckoutController {
         if (!fieldErrors.isEmpty()) {
             model.addAttribute(Notice.ATTRIBUTE,
                     Notice.error("Please correct the shipping address.", List.copyOf(fieldErrors.values())));
-            return render(model, cart, saved, choice, entered, fieldErrors, saveChecked, couponCode);
+            return render(model, cart, saved, new CheckoutForm(choice, entered, fieldErrors, saveChecked, couponCode));
         }
 
         var target = SAVED.equals(choice) ? saved : entered.trimmed();
@@ -111,7 +111,7 @@ public class CheckoutController {
             // UC-009 8b: nothing was placed; the cart stays as it is.
             var reasons = result.rejected().stream().map(line -> line.sku() + ": " + line.reason()).toList();
             model.addAttribute(Notice.ATTRIBUTE, Notice.error("No order was placed.", reasons));
-            return render(model, cart, saved, choice, entered, Map.of(), saveChecked, couponCode);
+            return render(model, cart, saved, new CheckoutForm(choice, entered, Map.of(), saveChecked, couponCode));
         }
 
         if (saved == null && saveChecked) {
@@ -130,8 +130,14 @@ public class CheckoutController {
         return "checkout-confirmation";
     }
 
-    private String render(Model model, Cart cart, ShippingAddress saved, String choice, ShippingAddress address,
-                          Map<String, String> fieldErrors, boolean saveAsDefault, String couponCode) {
+    /** What the checkout form shows: the address choice, the entered address and its errors, and the options. */
+    private record CheckoutForm(String choice, ShippingAddress address, Map<String, String> fieldErrors,
+                                boolean saveAsDefault, String couponCode) {
+    }
+
+    private String render(Model model, Cart cart, ShippingAddress saved, CheckoutForm form) {
+        var choice = form.choice();
+        var address = form.address();
         var products = loadProducts();
         model.addAttribute(StorefrontModelInterceptor.PRODUCTS_ATTRIBUTE, products);
         var bySku = products.stream().collect(Collectors.toMap(ViewProductDetailsResponse::getSku, Function.identity(), (a, b) -> a));
@@ -144,10 +150,10 @@ public class CheckoutController {
         model.addAttribute("savedText", saved == null ? null : ShippingAddresses.format(saved));
         model.addAttribute("choice", choice);
         model.addAttribute("address", address);
-        model.addAttribute("fieldErrors", fieldErrors);
+        model.addAttribute("fieldErrors", form.fieldErrors());
         model.addAttribute("firstOrder", saved == null);
-        model.addAttribute("saveAsDefault", saveAsDefault);
-        model.addAttribute("couponCode", couponCode);
+        model.addAttribute("saveAsDefault", form.saveAsDefault());
+        model.addAttribute("couponCode", form.couponCode());
         model.addAttribute("countries", ShippingAddresses.COUNTRIES);
         model.addAttribute("taxCountry", shippingCountry == null || shippingCountry.isBlank() ? "-" : shippingCountry.trim());
         model.addAttribute("taxRate", ShippingAddresses.estimatedTaxRate(shippingCountry));

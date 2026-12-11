@@ -9,8 +9,6 @@ import com.mycompany.myshop.core.dtos.external.ErpProductDetailsResponse;
 import com.mycompany.myshop.core.dtos.external.ErpProductImage;
 import com.mycompany.myshop.core.exceptions.ErpUnavailableException;
 import io.micrometer.observation.ObservationRegistry;
-import jakarta.annotation.PostConstruct;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -26,22 +24,21 @@ public class ErpGateway {
     private static final TypeReference<List<ErpProductDetailsResponse>> PRODUCT_LIST_TYPE = new TypeReference<>() {
     };
 
-    @Value("${erp.url}")
-    private String erpUrl;
+    private final String erpUrl;
 
     // Gives the outbound call a client span and a W3C traceparent header.
-    @Autowired
-    private ObservationRegistry observationRegistry;
-
-    @Autowired
-    private ResilienceSettings resilience;
+    private final ObservationRegistry observationRegistry;
 
     // Built once per gateway, so the ERP, Clock and Tax each get their own circuit breaker.
-    private GatewayHttpClient http;
+    private final GatewayHttpClient http;
 
-    @PostConstruct
-    void initHttpClient() {
-        http = new GatewayHttpClient("erp", resilience);
+    public ErpGateway(
+            @Value("${erp.url}") String erpUrl,
+            ObservationRegistry observationRegistry,
+            ResilienceSettings resilience) {
+        this.erpUrl = erpUrl;
+        this.observationRegistry = observationRegistry;
+        this.http = new GatewayHttpClient("erp", resilience);
     }
 
     public ErpGetPromotionResponse getPromotionDetails() {

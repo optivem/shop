@@ -57,6 +57,8 @@ public class MyShopUiClient implements AutoCloseable {
     private final String keycloakBaseUrl;
     private BrowserContext context;
     private Page page;
+    // Shared by every page this client opens and replaced when the session logs in again, so it cannot be a local.
+    @SuppressWarnings("java:S1450")
     private PageClient pageClient;
     private HomePage homePage;
     private KeycloakUiLogin login;

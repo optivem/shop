@@ -412,16 +412,21 @@ public class JsonHttpClient<E> implements AutoCloseable {
             var constructor = errorType.getDeclaredConstructor();
             constructor.setAccessible(true);
             var instance = constructor.newInstance();
-            try {
-                var statusField = errorType.getDeclaredField("status");
-                statusField.setAccessible(true);
-                statusField.set(instance, statusCode);
-            } catch (NoSuchFieldException | IllegalArgumentException e) {
-                // error type has no usable status field
-            }
+            setStatusIfPresent(instance, statusCode);
             return instance;
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("Request failed with HTTP " + statusCode + " and an empty body", e);
+        }
+    }
+
+    @SuppressWarnings("java:S3011") // Reflection needed to set the status on an error built from a body-less response
+    private void setStatusIfPresent(E instance, int statusCode) throws IllegalAccessException {
+        try {
+            var statusField = errorType.getDeclaredField("status");
+            statusField.setAccessible(true);
+            statusField.set(instance, statusCode);
+        } catch (NoSuchFieldException | IllegalArgumentException e) {
+            // error type has no usable status field
         }
     }
 
