@@ -47,6 +47,23 @@ public class ProductServiceTests
         Assert.Equal(1299.99m, response[1].Price);
     }
 
+    [Fact]
+    public async Task BrowseProducts_CarriesTheErpAvailableQuantity()
+    {
+        const string erpCatalog = """
+            [
+              {"id":"HP-15","title":"HP 15 Laptop","price":699.99,"availableQuantity":7},
+              {"id":"DELL-XPS","title":"Dell XPS 13","price":1299.99}
+            ]
+            """;
+        var service = Service(new StubErpHandler().Returns("/api/products", HttpStatusCode.OK, erpCatalog));
+
+        var response = await service.BrowseProductsAsync();
+
+        Assert.Equal(7, response[0].AvailableQuantity);
+        Assert.Equal(0, response[1].AvailableQuantity);
+    }
+
     private const string ErpHp15 = """
         {"id":"HP-15","title":"HP 15 Laptop","description":"Everyday laptop","price":699.99,"category":"Laptops","brand":"HP","imageUrl":"/erp/images/HP-15.jpg"}
         """;

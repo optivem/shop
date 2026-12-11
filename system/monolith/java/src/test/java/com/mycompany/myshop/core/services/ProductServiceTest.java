@@ -131,6 +131,24 @@ class ProductServiceTest {
                 .hasMessage("Product UNKNOWN does not exist.");
     }
 
+    @Test
+    void productCarriesTheErpAvailableQuantity() {
+        var product = product("DELL-XPS", "Dell XPS 13", "Laptops", "Dell", "1299.99");
+        product.setAvailableQuantity(7);
+        when(erpGateway.getProductDetails("DELL-XPS")).thenReturn(Optional.of(product));
+
+        assertThat(productService.viewProduct("DELL-XPS").getAvailableQuantity()).isEqualTo(7);
+    }
+
+    @Test
+    void productWithoutAnErpAvailableQuantityHasNone() {
+        var product = product("DELL-XPS", "Dell XPS 13", "Laptops", "Dell", "1299.99");
+        product.setAvailableQuantity(null);
+        when(erpGateway.getProducts()).thenReturn(List.of(product));
+
+        assertThat(productService.browseProducts()).extracting("availableQuantity").containsExactly(0);
+    }
+
     private static ErpProductDetailsResponse product(String sku, String title, String category, String brand,
             String price) {
         var product = new ErpProductDetailsResponse();

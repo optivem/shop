@@ -12,6 +12,8 @@ export interface ViewProductDetailsResponse {
   price: Decimal;
   /** The shop's own URL for the product photo (GET /api/products/{sku}/image); null when the ERP has none. */
   imageUrl: string | null;
+  /** Units in stock, from the ERP: never negative, 0 when the ERP does not say. */
+  availableQuantity: number;
 }
 
 /** Products are owned by the ERP; MyShop only proxies its catalog. ERP failures surface as ErpUnavailableError. */
@@ -55,5 +57,6 @@ function toResponse(product: ErpProductDetails, fallbackSku: string): ViewProduc
     category: product.category ?? null,
     price: new Decimal(product.price),
     imageUrl: product.imageUrl?.trim() ? `/api/products/${encodeURIComponent(sku)}/image` : null,
+    availableQuantity: Math.max(0, product.availableQuantity ?? 0),
   };
 }

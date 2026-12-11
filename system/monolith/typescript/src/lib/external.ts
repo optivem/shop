@@ -23,6 +23,8 @@ const productDetailsSchema = z.object({
   // nullish, not optional: a product without a photo may come back as "imageUrl": null (the Java test kit's WireMock
   // stub serializes nulls), and rejecting it would turn every product lookup into "ERP unavailable".
   imageUrl: z.string().nullish(),
+  // Units the ERP has in stock; nullish because the ERP may leave it out or send null.
+  availableQuantity: z.number().int().nullish(),
 });
 
 const productListSchema = z.array(productDetailsSchema);

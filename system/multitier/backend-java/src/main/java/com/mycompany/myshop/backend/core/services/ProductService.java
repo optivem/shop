@@ -54,7 +54,13 @@ public class ProductService {
         response.setCategory(product.getCategory());
         response.setPrice(product.getPrice());
         response.setImageUrl(imageUrlOf(product));
+        response.setAvailableQuantity(availableQuantityOf(product));
         return response;
+    }
+
+    private static int availableQuantityOf(ErpProductDetailsResponse product) {
+        var quantity = product.getAvailableQuantity();
+        return quantity == null ? 0 : Math.max(0, quantity);
     }
 
     private static String imageUrlOf(ErpProductDetailsResponse product) {

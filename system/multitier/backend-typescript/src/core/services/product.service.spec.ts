@@ -12,6 +12,7 @@ const ERP_PRODUCT = {
   category: 'Books',
   brand: 'Prentice Hall',
   imageUrl: '/erp/images/BOOK-123.jpg',
+  availableQuantity: 7,
 };
 
 const EXPECTED_PRODUCT = {
@@ -22,6 +23,7 @@ const EXPECTED_PRODUCT = {
   category: 'Books',
   price: new Decimal(12),
   imageUrl: '/api/products/BOOK-123/image',
+  availableQuantity: 7,
 };
 
 describe('ProductService', () => {
@@ -40,6 +42,16 @@ describe('ProductService', () => {
   });
 
   describe('browseProducts', () => {
+    it('reports no available quantity as 0 when the ERP leaves it out', async () => {
+      erpGateway.getProducts.mockResolvedValue([
+        { ...ERP_PRODUCT, availableQuantity: undefined },
+      ]);
+
+      const products = await service.browseProducts();
+
+      expect(products.map((product) => product.availableQuantity)).toEqual([0]);
+    });
+
     it('proxies the ERP catalog, including the descriptive fields', async () => {
       erpGateway.getProducts.mockResolvedValue([
         ERP_PRODUCT,

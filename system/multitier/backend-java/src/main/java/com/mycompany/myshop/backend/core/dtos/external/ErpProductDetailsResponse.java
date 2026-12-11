@@ -16,4 +16,6 @@ public class ErpProductDetailsResponse {
     private String brand;
     // Where the ERP serves the product photo, as a path on the ERP (e.g. /erp/images/HP-15.jpg); null when it has none.
     private String imageUrl;
+    // Units the ERP has in stock; null when the ERP does not say.
+    private Integer availableQuantity;
 }

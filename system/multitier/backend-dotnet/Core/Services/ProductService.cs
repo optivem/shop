@@ -54,7 +54,8 @@ public class ProductService
             Brand = product.Brand,
             Category = product.Category,
             Price = product.Price,
-            ImageUrl = ImageUrlOf(product)
+            ImageUrl = ImageUrlOf(product),
+            AvailableQuantity = Math.Max(0, product.AvailableQuantity ?? 0)
         };
 
     private static string? ImageUrlOf(ErpProductDetailsResponse product)

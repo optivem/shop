@@ -56,5 +56,6 @@ function toResponse(
     category: product.category ?? null,
     price: new Decimal(product.price),
     imageUrl: product.imageUrl?.trim() ? `/api/products/${sku}/image` : null,
+    availableQuantity: Math.max(0, product.availableQuantity ?? 0),
   };
 }

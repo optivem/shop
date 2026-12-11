@@ -15,4 +15,6 @@ public class ViewProductDetailsResponse {
     private BigDecimal price;
     // The shop's own URL for the product photo (GET /api/products/{sku}/image); null when the ERP has none.
     private String imageUrl;
+    // Units in stock, from the ERP: never negative, 0 when the ERP does not say.
+    private int availableQuantity;
 }

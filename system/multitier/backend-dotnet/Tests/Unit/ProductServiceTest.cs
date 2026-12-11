@@ -139,6 +139,21 @@ public class ProductServiceTest
         Assert.Equal("Product NO-SUCH-SKU does not exist.", ex.Message);
     }
 
+    [Fact]
+    public async Task BrowseProducts_CarriesTheErpAvailableQuantity()
+    {
+        var inStock = Product("HP-15", 699.99m, "HP 15 Laptop", "Everyday laptop", "Laptops", "HP");
+        inStock.AvailableQuantity = 7;
+        var unknown = Product("DELL-XPS", 1299.99m, "Dell XPS 13", "Premium ultrabook", "Laptops", "Dell");
+        unknown.AvailableQuantity = null;
+        _erpMock.Setup(g => g.GetProductsAsync()).ReturnsAsync(new List<ErpProductDetailsResponse> { inStock, unknown });
+
+        var response = await _service.BrowseProductsAsync();
+
+        Assert.Equal(7, response[0].AvailableQuantity);
+        Assert.Equal(0, response[1].AvailableQuantity);
+    }
+
     private static ErpProductDetailsResponse Product(string sku, decimal price, string title, string description, string category, string brand)
         => new()
         {

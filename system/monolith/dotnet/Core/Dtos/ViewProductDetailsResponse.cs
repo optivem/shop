@@ -15,4 +15,6 @@ public class ViewProductDetailsResponse
     public decimal Price { get; set; }
     // The shop's own URL for the product photo (GET /api/products/{sku}/image); null when the ERP has none.
     public string? ImageUrl { get; set; }
+    // Units in stock, from the ERP: never negative, 0 when the ERP does not say.
+    public int AvailableQuantity { get; set; }
 }

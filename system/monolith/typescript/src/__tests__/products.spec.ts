@@ -16,6 +16,7 @@ const erpProduct = {
   category: 'Books',
   brand: 'Prentice Hall',
   imageUrl: '/erp/images/BOOK-123.jpg',
+  availableQuantity: 7,
 };
 
 const expectedProduct = {
@@ -26,6 +27,7 @@ const expectedProduct = {
   category: 'Books',
   price: new Decimal(12),
   imageUrl: '/api/products/BOOK-123/image',
+  availableQuantity: 7,
 };
 
 afterEach(() => {
@@ -34,6 +36,12 @@ afterEach(() => {
 });
 
 describe('browseProducts', () => {
+  it('reports no available quantity as 0 when the ERP leaves it out or sends null', async () => {
+    mockFetch(200, [{ ...erpProduct, availableQuantity: undefined }, { ...erpProduct, id: 'BOOK-456', availableQuantity: null }]);
+    const products = await browseProducts();
+    expect(products.map((product) => product.availableQuantity)).toEqual([0, 0]);
+  });
+
   it('proxies the ERP catalog', async () => {
     mockFetch(200, [erpProduct, { ...erpProduct, id: 'BOOK-456', price: 15.5 }]);
     await expect(browseProducts()).resolves.toEqual([expectedProduct, { ...expectedProduct, sku: 'BOOK-456', price: new Decimal(15.5), imageUrl: '/api/products/BOOK-456/image' }]);

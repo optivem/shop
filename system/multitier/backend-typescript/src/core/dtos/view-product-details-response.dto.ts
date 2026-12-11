@@ -11,4 +11,6 @@ export interface ViewProductDetailsResponse {
   price: Decimal;
   /** The shop's own URL for the product photo (GET /api/products/{sku}/image); null when the ERP has none. */
   imageUrl: string | null;
+  /** Units in stock, from the ERP: never negative, 0 when the ERP does not say. */
+  availableQuantity: number;
 }
