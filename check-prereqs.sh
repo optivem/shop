@@ -108,10 +108,22 @@ if command -v gcloud >/dev/null 2>&1; then
 fi
 (( gcloud_py_failed )) || check "$cloud_kind" "gcloud CLI" "gcloud --version" "" "gcloud auth list --filter=status:ACTIVE --format='value(account)' | grep -q ." authenticated Google.CloudSDK --cask\ google-cloud-sdk "https://cloud.google.com/sdk/docs/install" "gcloud auth login"
 check "$cloud_kind" "terraform CLI" "terraform version" "" "" "" Hashicorp.Terraform hashicorp/tap/terraform "https://developer.hashicorp.com/terraform/install"
-# neonctl: a global install, or npx, which terraform/neon.sh uses to run the pinned NEONCTL_VERSION when it is missing
-NEONCTL_PIN=$(sed -n 's/^NEONCTL_VERSION=//p' "$(dirname "$0")/terraform/neon.sh" | tr -d '\r')
-[[ -n "$NEONCTL_PIN" ]] || { echo "❌ Could not read NEONCTL_VERSION from terraform/neon.sh"; exit 1; }
-check "$cloud_kind" "neonctl CLI (or npx)" "if command -v neonctl >/dev/null; then neonctl --version; else command -v npx >/dev/null && echo 'via npx: neonctl@$NEONCTL_PIN'; fi" "" "" "" "" "" "npm i -g neonctl@$NEONCTL_PIN (or install Node.js, whose npx runs the pinned version)" "neonctl auth"
+# database.provider of cloud.yaml (neon, or none: no databases): the Neon tools are needed only for neon. Unreadable
+# (no cloud.yaml, no yq, an unset key): neon, the default. yq itself is checked below.
+DB_PROVIDER=neon
+CLOUD_YAML="${CLOUD_SETTINGS_FILE:-$(dirname "$0")/cloud.yaml}"
+if [[ -f "$CLOUD_YAML" ]] && command -v yq >/dev/null 2>&1; then
+  db_provider_read=$(yq -r '.database.provider // ""' "$CLOUD_YAML" 2>/dev/null | tr -d '\r') || db_provider_read=""
+  [[ -z "$db_provider_read" ]] || DB_PROVIDER="$db_provider_read"
+fi
+if [[ "$DB_PROVIDER" == none ]]; then
+  echo "  ✅ Database: none (database.provider in cloud.yaml): no neonctl needed"
+else
+  # neonctl: a global install, or npx, which terraform/neon.sh uses to run the pinned NEONCTL_VERSION when it is missing
+  NEONCTL_PIN=$(sed -n 's/^NEONCTL_VERSION=//p' "$(dirname "$0")/terraform/neon.sh" | tr -d '\r')
+  [[ -n "$NEONCTL_PIN" ]] || { echo "❌ Could not read NEONCTL_VERSION from terraform/neon.sh"; exit 1; }
+  check "$cloud_kind" "neonctl CLI (or npx)" "if command -v neonctl >/dev/null; then neonctl --version; else command -v npx >/dev/null && echo 'via npx: neonctl@$NEONCTL_PIN'; fi" "" "" "" "" "" "npm i -g neonctl@$NEONCTL_PIN (or install Node.js, whose npx runs the pinned version)" "neonctl auth"
+fi
 check "$cloud_kind" "jq" "jq --version" "" "" "" jqlang.jq jq "https://jqlang.org/download"
 # yq (mikefarah/yq v4) reads cloud.yaml, the cloud settings (terraform/README.md, "Cloud settings")
 check "$cloud_kind" "yq (mikefarah v4)" "yq --version" '^4\.' "" "" MikeFarah.yq yq "https://github.com/mikefarah/yq#install (the Go binary v4, not the Python yq)"
