@@ -262,10 +262,7 @@ echo "  ✅ GCP_SERVICE_ACCOUNT = $SA_EMAIL"
 echo "  ✅ SYSTEM_NAME = $SYSTEM"
 
 # Secret Manager values (created empty by Terraform; values never go through Terraform state)
-secret_has_version() {
-  # stderr dropped: gcloud warns "filter keys were not present" whenever a secret has no versions yet
-  [[ -n "$(gcloud secrets versions list "$1" --project="$PROJECT_ID" --filter=state:ENABLED --limit=1 --format='value(name)' 2> /dev/null)" ]]
-}
+source "$(dirname "$0")/terraform/secrets-check.sh"
 
 echo ""
 echo "Provisioning the database ($CS_DB_PROVIDER)..."
@@ -308,6 +305,18 @@ else
   openssl rand -base64 32 | tr -d '
 ' | gcloud secrets versions add "$SYSTEM-monolith-session-secret" --data-file=- --project="$PROJECT_ID" --quiet > /dev/null
   echo "  ✅ Stored $SYSTEM-monolith-session-secret"
+fi
+
+# Every required runtime secret must hold a value now: an empty one would only fail later, at deploy-keycloak
+echo ""
+echo "Checking the runtime secrets have a value..."
+REQUIRED_SECRETS=("$SYSTEM-db")
+if [[ "$KEYCLOAK" == true ]]; then
+  REQUIRED_SECRETS+=("$SYSTEM-keycloak-admin-password" "$SYSTEM-monolith-client-secret" "$SYSTEM-monolith-session-secret")
+fi
+if ! require_secret_versions "${REQUIRED_SECRETS[@]}"; then
+  echo "❌ Setup incomplete: the secrets above have no value. Store one (gcloud secrets versions add <secret> --data-file=- --project=$PROJECT_ID) and run this script again." >&2
+  exit 1
 fi
 
 # Custom domains of the permanent environments and Keycloak (opt-in; see setup-custom-domains.sh)
