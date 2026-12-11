@@ -15,6 +15,10 @@
 # that role's credentials. Existing databases (and their tables, sequences, views, functions, types and schemas) change
 # owner through psql, which neonctl can't do. Without --env, or with another environment name, nothing changes: the
 # shared role owns every database.
+#
+# Teardown (teardown-gcp.sh --env acceptance|qa|production): drops that environment's role and the databases it owns
+# (neonctl, no psql); the Neon project, the shared role and the other environments' roles and databases stay.
+# Without --env the whole Neon project is deleted.
 
 NEONCTL_VERSION=8.13.2
 NEON_REGION="${CS_DB_REGION:-aws-us-east-2}"   # database.region in cloud.yaml; default: closest Neon region to us-central1
@@ -47,7 +51,8 @@ neon_check_auth() {
   fi
   echo "  ✅ Neon authenticated as: $(jq -r '.email // .login // .name // "unknown"' <<< "$me" 2> /dev/null || echo unknown)"
   # The per-environment role's ownership changes and revokes are SQL, which neonctl can't run
-  if neon_has_env_role && ! command -v psql &> /dev/null; then
+  # (teardown sets DB_NEEDS_PSQL=false: dropping the role and its databases is neonctl only)
+  if neon_has_env_role && [[ "${DB_NEEDS_PSQL:-true}" == true ]] && ! command -v psql &> /dev/null; then
     echo "❌ psql not found: --env $ENVIRONMENT gives the environment its own database role, set up through psql."
     echo "    Install the PostgreSQL client (Windows: winget install PostgreSQL.PostgreSQL; macOS: brew install libpq; Debian/Ubuntu: apt install postgresql-client)"
     return 1
@@ -288,4 +293,50 @@ db_find() {
 db_delete() {
   neon_cli projects delete "$NEON_PROJECT_ID" > /dev/null
   echo "  ✅ Neon project $NEON_PROJECT_ID deleted"
+}
+
+# Teardown --env: the environment's own role and the databases it would have been given that exist now. Sets
+# NEON_PROJECT_ID, NEON_ENV_ROLE (empty: no such role) and NEON_ENV_DATABASES. A scratch environment (any name but
+# acceptance, qa, production) has no role of its own and shares every database: nothing to delete.
+db_find_env() {
+  DB_TEARDOWN=""
+  NEON_ENV_ROLE=""
+  NEON_ENV_DATABASES=()
+  neon_has_env_role || return 0
+  neon_resolve_org || return 1
+  NEON_PROJECT_ID=$(neon_find_project "$SYSTEM") || return 1
+  [[ -n "$NEON_PROJECT_ID" ]] || return 0
+  local role roles existing db
+  role=$(neon_owner_role)
+  # Never the shared role: it owns the other environments' databases
+  [[ "$role" =~ ^[a-z0-9_]+$ && "$role" != "$NEON_ROLE" ]] || { echo "❌ Unexpected Neon role name: $role" >&2; return 1; }
+  roles=$(neon_cli roles list --project-id "$NEON_PROJECT_ID" -o json | neon_items roles | jq -r '.[].name') || return 1
+  existing=$(neon_cli databases list --project-id "$NEON_PROJECT_ID" -o json | neon_items databases | jq -r '.[].name') || return 1
+  if grep -qx "$role" <<< "$roles"; then NEON_ENV_ROLE="$role"; fi
+  while IFS= read -r db; do
+    [[ -n "$db" ]] || continue
+    if grep -qx "$db" <<< "$existing"; then
+      [[ "$db" =~ ^[a-z0-9_]+$ ]] || { echo "❌ Unexpected database name: $db" >&2; return 1; }
+      NEON_ENV_DATABASES+=("$db")
+    fi
+  done < <(neon_databases)
+  local parts=()
+  (( ${#NEON_ENV_DATABASES[@]} == 0 )) || parts+=("Neon databases ${NEON_ENV_DATABASES[*]}")
+  [[ -z "$NEON_ENV_ROLE" ]] || parts+=("Neon role '$NEON_ENV_ROLE'")
+  if (( ${#parts[@]} > 0 )); then
+    DB_TEARDOWN="${parts[0]}${parts[1]:+ and ${parts[1]}} (project '$SYSTEM' ($NEON_PROJECT_ID) stays)"
+  fi
+}
+
+# Databases first (the role owns them), then the role
+db_delete_env() {
+  local db
+  for db in ${NEON_ENV_DATABASES[@]+"${NEON_ENV_DATABASES[@]}"}; do
+    neon_cli databases delete "$db" --project-id "$NEON_PROJECT_ID" > /dev/null
+    echo "  ✅ Neon database $db deleted"
+  done
+  if [[ -n "$NEON_ENV_ROLE" ]]; then
+    neon_cli roles delete "$NEON_ENV_ROLE" --project-id "$NEON_PROJECT_ID" > /dev/null
+    echo "  ✅ Neon role $NEON_ENV_ROLE deleted"
+  fi
 }

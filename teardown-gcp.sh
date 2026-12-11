@@ -7,8 +7,9 @@ set -euo pipefail
 # Usage: ./teardown-gcp.sh [--env <name>]
 #   --env <name> tears down only that environment (see setup-gcp.sh): its GCP project, found through the Terraform
 #   state under <owner/repo>/<name>, and the GCP_* variables setup-gcp.sh set on its GitHub Environments (the GitHub
-#   Environments themselves stay: they may hold protection rules and secrets). The Neon project and the repo-level
-#   variables belong to the whole system, so they stay. Other environments are left alone.
+#   Environments themselves stay: they may hold protection rules and secrets). With database.provider neon, acceptance,
+#   qa and production also lose their own Neon role and databases (terraform/neon.sh); the Neon project and the
+#   repo-level variables belong to the whole system, so they stay. Other environments are left alone.
 # Settings: the system name comes from the Terraform state, else from cloud.yaml's system (terraform/README.md,
 #   "Cloud settings"), else from the repo name.
 
@@ -46,6 +47,7 @@ fi
 # shellcheck source=terraform/database.sh
 source "$(dirname "$0")/terraform/database.sh"
 db_load_provider "$CS_DB_PROVIDER"
+DB_NEEDS_PSQL=false   # dropping an environment's Neon role and databases needs no psql
 db_check_auth || exit 1
 
 # Terraform credentials: ADC if present, else the 'gcloud auth login' session token
@@ -106,15 +108,15 @@ fi
 if [[ -z "$ENVIRONMENT" ]]; then
   db_find || exit 1
 else
-  DB_TEARDOWN=""   # the databases belong to the whole system, shared by every environment: kept
+  # Only the environment's own role and databases; the shared project and the other environments' stay
+  DB_PREFIX="${SYSTEM//-/_}"   # as setup-gcp.sh: Postgres identifiers can't hold the hyphen
+  KEYCLOAK="$CS_HAS_KEYCLOAK"
+  SELECTED_FLAVORS=("${ALL_FLAVORS[@]}")
+  db_find_env || exit 1
 fi
 
 echo "  GCP Project: ${PROJECT_ID:-(none in the Terraform state)}"
-if [[ -n "$ENVIRONMENT" ]]; then
-  echo "  Databases: (kept: shared by every environment)"
-else
-  echo "  Databases ($CS_DB_PROVIDER): ${DB_TEARDOWN:-(none)}"
-fi
+echo "  Databases ($CS_DB_PROVIDER): ${DB_TEARDOWN:-(none)}"
 echo "  GitHub ${ENVIRONMENT:+Environment }${ENVIRONMENT:-repo }variables: ${LEFTOVER_VARIABLES[*]:-(none)}"
 echo ""
 
@@ -181,10 +183,8 @@ fi
 echo ""
 
 echo "Step 2/3: Deleting the databases ($CS_DB_PROVIDER)..."
-if [[ -n "$ENVIRONMENT" ]]; then
-  echo "  (skipped: the databases are shared by every environment; run without --env to remove them)"
-elif [[ -n "$DB_TEARDOWN" ]]; then
-  db_delete
+if [[ -n "$DB_TEARDOWN" ]]; then
+  if [[ -n "$ENVIRONMENT" ]]; then db_delete_env; else db_delete; fi
 else
   echo "  (skipped: nothing to delete)"
 fi
@@ -232,7 +232,7 @@ fi
 echo "========================================="
 echo ""
 if [[ -n "$ENVIRONMENT" ]]; then
-  echo "  The $ENVIRONMENT environment's GCP project has been removed; other environments and the Neon project are untouched."
+  echo "  The $ENVIRONMENT environment's GCP project, Neon role and databases have been removed; other environments and the Neon project are untouched."
 else
   echo "  All GCP and Neon resources have been removed."
 fi
