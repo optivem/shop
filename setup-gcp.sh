@@ -310,7 +310,11 @@ fi
 # Every required runtime secret must hold a value now: an empty one would only fail later, at deploy-keycloak
 echo ""
 echo "Checking the runtime secrets have a value..."
-REQUIRED_SECRETS=("$SYSTEM-db")
+REQUIRED_SECRETS=()
+# database.provider none: no databases and no <system>-db secret (terraform/database.sh)
+if [[ "$CS_DB_PROVIDER" != none ]]; then
+  REQUIRED_SECRETS+=("$SYSTEM-db")
+fi
 if [[ "$KEYCLOAK" == true ]]; then
   REQUIRED_SECRETS+=("$SYSTEM-keycloak-admin-password" "$SYSTEM-monolith-client-secret" "$SYSTEM-monolith-session-secret")
 fi
