@@ -33,6 +33,7 @@ public class ProductController
         Category = product.Category,
         Description = product.Description,
         Price = product.Price?.ToString(CultureInfo.InvariantCulture),
+        AvailableQuantity = product.AvailableQuantity,
     };
 
     /// <summary>The API's product shape: the price is a JSON number.</summary>
@@ -44,5 +45,6 @@ public class ProductController
         public string? Category { get; set; }
         public string? Description { get; set; }
         public decimal? Price { get; set; }
+        public int? AvailableQuantity { get; set; }
     }
 }
