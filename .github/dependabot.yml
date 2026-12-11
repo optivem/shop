@@ -4,7 +4,8 @@
 # ones that need a human to read the changelog.
 #
 # The directory lists name every project that has a manifest of that ecosystem. Keep them in
-# sync when a project is added, moved or removed under system/, system-test/, system-test-legacy/ or external-systems/.
+# sync when a project is added, moved or removed under system/, system-test/, system-test-legacy/,
+# external-systems/ or tools/.
 #
 # Pinning: every Dockerfile FROM is `tag@sha256:digest`, so builds are reproducible and Dependabot
 # still renovates them (it bumps the digest when the tag moves, and tag plus digest on a new
@@ -56,6 +57,7 @@ updates:
       - /system-test/typescript
       - /system-test-legacy/typescript
       - /external-systems/simulators
+      - /tools/test-env-mcp
     schedule:
       interval: weekly
       day: monday
