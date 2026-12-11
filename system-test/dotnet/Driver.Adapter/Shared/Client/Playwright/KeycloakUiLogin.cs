@@ -20,8 +20,12 @@ public sealed class KeycloakUiLogin
     private const string CountrySelector = "#country";
     /// <summary>The storefront's header link for anonymous visitors; apps that force login on every page never show it.</summary>
     private const string SignInSelector = "[data-testid='sign-in']";
-    /// <summary>The alert the app shows when the OIDC code exchange fails (the code stays in the URL, the app never shows).</summary>
-    private const string SignInErrorSelector = ".alert-danger[role='alert']";
+    /// <summary>
+    /// The alert the app shows when the OIDC code exchange fails (the code stays in the URL, the app never shows).
+    /// Only this alert: a page's own alert (e.g. the catalog's "Products are temporarily unavailable.") is not a
+    /// failed sign-in, so the wait goes on for the app.
+    /// </summary>
+    private const string SignInErrorSelector = "[data-testid='sign-in-error']";
     private const int TimeoutMilliseconds = 90_000;
 
     private readonly string _keycloakBaseUrl;

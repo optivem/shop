@@ -22,8 +22,12 @@ public class KeycloakUiLogin {
     private static final String COUNTRY_SELECTOR = "#country";
     /** The storefront's header link for anonymous visitors; apps that force login on every page never show it. */
     private static final String SIGN_IN_SELECTOR = "[data-testid='sign-in']";
-    /** The alert the app shows when the OIDC code exchange fails (the code stays in the URL, the app never shows). */
-    private static final String SIGN_IN_ERROR_SELECTOR = ".alert-danger[role='alert']";
+    /**
+     * The alert the app shows when the OIDC code exchange fails (the code stays in the URL, the app never shows).
+     * Only this alert: a page's own alert (e.g. the catalog's "Products are temporarily unavailable.") is not a
+     * failed sign-in, so the wait goes on for the app.
+     */
+    private static final String SIGN_IN_ERROR_SELECTOR = "[data-testid='sign-in-error']";
     private static final int TIMEOUT_MILLISECONDS = 30_000;
 
     private final String keycloakBaseUrl;

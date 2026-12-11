@@ -57,7 +57,7 @@ function RequireOidcAuth({ children }: Readonly<{ children: ReactNode }>) {
   if (auth.error) {
     return (
       <div className="container mt-4">
-        <div className="alert alert-danger" role="alert">
+        <div className="alert alert-danger" role="alert" data-testid="sign-in-error">
           {t('auth.signInFailed', { message: auth.error.message })}
         </div>
         <button
