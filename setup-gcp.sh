@@ -318,7 +318,7 @@ fi
 if [[ "$KEYCLOAK" == true ]]; then
   REQUIRED_SECRETS+=("$SYSTEM-keycloak-admin-password" "$SYSTEM-monolith-client-secret" "$SYSTEM-monolith-session-secret")
 fi
-if ! require_secret_versions "${REQUIRED_SECRETS[@]}"; then
+if (( ${#REQUIRED_SECRETS[@]} )) && ! require_secret_versions "${REQUIRED_SECRETS[@]}"; then
   echo "❌ Setup incomplete: the secrets above have no value. Store one (gcloud secrets versions add <secret> --data-file=- --project=$PROJECT_ID) and run this script again." >&2
   exit 1
 fi
