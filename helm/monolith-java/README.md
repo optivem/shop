@@ -17,5 +17,8 @@ and installs two releases: `shop-real` with `ci/kind-real-values.yaml` and `shop
 `ci/kind-stub-values.yaml`. The system tests then run unchanged against `localhost`. It costs
 nothing beyond the GitHub-hosted runner.
 
+The weekly `acceptance-stage-kind-weekly.yml` workflow (Sundays 05:00 UTC, or by dispatch) runs
+the same kind path for every chart under `helm/`, so the opt-in path stays green.
+
 The chart reads the Keycloak realm, the migrations and the stubs from the checkout (`repoPath`),
 so it targets a cluster with the repository mounted, like kind; it is not a production chart.

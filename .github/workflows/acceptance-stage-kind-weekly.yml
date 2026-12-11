@@ -1,0 +1,42 @@
+name: acceptance-stage-kind-weekly
+
+# Weekly run of the opt-in kind path of the acceptance stage, so it stays green while Docker
+# Compose stays the default. Each stack with a Helm chart (helm/<architecture>-<language>) is
+# deployed to a throwaway kind cluster on its own GitHub-hosted runner, and the latest suites run
+# against it: $0. Gate only, like the Docker Compose stage: it creates no RC tag. Its own
+# workflow, so the hourly Docker Compose runs and their run gate are untouched.
+
+on:
+  schedule:
+    - cron: '0 5 * * 0'  # Sundays 05:00 UTC
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: acceptance-stage-kind-weekly
+  cancel-in-progress: false
+
+jobs:
+  acceptance-stage:
+    name: ${{ matrix.architecture }}-${{ matrix.language }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - architecture: monolith
+            language: java
+            images: '{"system":"monolith-system-java"}'
+    permissions:
+      actions: write
+      contents: read
+      packages: read
+    uses: ./.github/workflows/_acceptance-stage-docker-compose.yml
+    secrets: inherit
+    with:
+      architecture: ${{ matrix.architecture }}
+      language: ${{ matrix.language }}
+      test-language: ${{ matrix.language }}
+      images: ${{ matrix.images }}
+      suite-set: latest
+      deploy-target: kind
