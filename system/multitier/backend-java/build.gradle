@@ -59,9 +59,10 @@ configurations {
 }
 
 repositories {
-	mavenCentral()
-	// Fallback mirror in case Maven Central has a transient outage (502/503).
+	// Mirror first: Gradle fails the build on a non-404 error (e.g. 429 Too Many Requests, 5xx) from a repository
+	// instead of trying the next one, so the rate-limited Maven Central is only asked for what the mirror lacks (404).
 	maven { url = 'https://maven-central.storage-download.googleapis.com/maven2/' }
+	mavenCentral()
 }
 
 dependencies {
