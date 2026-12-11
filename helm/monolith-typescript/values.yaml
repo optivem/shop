@@ -1,0 +1,38 @@
+# real: external systems are the simulators; stub: external systems are WireMock stubs.
+mode: real
+
+# Absolute path of the repository checkout inside the cluster node. The kind cluster mounts
+# the runner's checkout there (ci/kind-cluster.yaml), and the pods read the Keycloak realm,
+# the database migrations and the WireMock stubs from it, like the compose bind mounts.
+repoPath: /shop
+
+# Each exposed service gets a NodePort; the kind cluster maps it to the host port the system
+# tests use (ci/kind-cluster.yaml). host is the port the tests and the browser see.
+ports:
+  ui: { host: 3311, node: 30331 }
+  api: { host: 8311, node: 30831 }
+  keycloak: { host: 8391, node: 30891 }
+  external: { host: 9311, node: 30931 }
+
+imagePullPolicy: IfNotPresent
+
+system:
+  image: ghcr.io/optivem/shop/monolith-system-typescript:latest
+
+externalSystems:
+  # Built from external-systems/simulators/Dockerfile (real mode).
+  simulatorsImage: shop.local/external-system-simulators:under-test
+  wiremockImage: wiremock/wiremock:3.13.2-3
+
+postgres:
+  image: postgres:16-alpine
+  database: app
+  user: app
+  password: app
+
+flyway:
+  image: flyway/flyway:13.12.2-alpine
+
+keycloak:
+  image: quay.io/keycloak/keycloak:26.8
+  clientSecret: shop-monolith-test-secret

@@ -27,6 +27,12 @@ jobs:
           - architecture: monolith
             language: java
             images: '{"system":"monolith-system-java"}'
+          - architecture: monolith
+            language: dotnet
+            images: '{"system":"monolith-system-dotnet"}'
+          - architecture: monolith
+            language: typescript
+            images: '{"system":"monolith-system-typescript"}'
     permissions:
       actions: write
       contents: read

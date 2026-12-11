@@ -1,0 +1,6 @@
+mode: real
+ports:
+  ui: { host: 3311, node: 30331 }
+  api: { host: 8311, node: 30831 }
+  keycloak: { host: 8391, node: 30891 }
+  external: { host: 9311, node: 30931 }

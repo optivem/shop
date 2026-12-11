@@ -47,7 +47,7 @@ on:
         type: string
         default: 'latest'
       deploy-target:
-        description: 'Where the two stacks (real + stub) run: docker-compose (default) or kind (opt-in: the Helm chart helm/<architecture>-<language> in a kind cluster on the runner; monolith-java only).'
+        description: 'Where the two stacks (real + stub) run: docker-compose (default) or kind (opt-in: the Helm chart helm/<architecture>-<language> in a kind cluster on the runner; monolith only).'
         required: false
         type: string
         default: 'docker-compose'
@@ -101,9 +101,9 @@ jobs:
             echo "::error::Unknown deploy-target '$DEPLOY_TARGET' (expected docker-compose or kind)."
             exit 1
           fi
-          # The kind path needs a Helm chart; only monolith-java has one so far.
-          if [[ "$DEPLOY_TARGET" == kind && "$ARCHITECTURE-$TEST_LANGUAGE" != monolith-java ]]; then
-            echo "::error::deploy-target kind has no Helm chart for $ARCHITECTURE-$TEST_LANGUAGE yet (only helm/monolith-java)."
+          # The kind path needs a Helm chart; only the monolith stacks have one so far.
+          if [[ "$DEPLOY_TARGET" == kind && "$ARCHITECTURE" != monolith ]]; then
+            echo "::error::deploy-target kind has no Helm chart for $ARCHITECTURE-$TEST_LANGUAGE yet (only helm/monolith-<language>)."
             exit 1
           fi
 
