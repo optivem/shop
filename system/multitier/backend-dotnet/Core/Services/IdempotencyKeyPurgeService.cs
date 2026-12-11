@@ -24,7 +24,7 @@ public sealed class IdempotencyKeyPurgeService(
             try
             {
                 var deleted = await PurgeExpiredAsync(stoppingToken);
-                if (deleted > 0)
+                if (deleted > 0 && logger.IsEnabled(LogLevel.Information))
                 {
                     logger.LogInformation("Purged {Deleted} expired idempotency keys", deleted);
                 }

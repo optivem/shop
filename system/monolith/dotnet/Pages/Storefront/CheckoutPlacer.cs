@@ -61,7 +61,7 @@ public sealed class CheckoutPlacer
     private async Task<(string? OrderNumber, string? Reason)> PlaceOneAsync(PlaceOrderRequest request, CurrentUser user)
     {
         var violations = new List<ValidationResult>();
-        if (!Validator.TryValidateObject(request, new ValidationContext(request), violations, validateAllProperties: true))
+        if (!await Validator.TryValidateObjectAsync(request, new ValidationContext(request), violations, validateAllProperties: true))
         {
             return (null, string.Join("; ", violations.Select(v => v.ErrorMessage).Order(StringComparer.Ordinal)));
         }

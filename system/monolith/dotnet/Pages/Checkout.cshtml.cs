@@ -89,10 +89,21 @@ namespace MyCompany.MyShop.Monolith.Pages
             return Page();
         }
 
-        public async Task<IActionResult> OnPostAsync(
-            [FromForm] string? addressChoice, [FromForm] string? firstName, [FromForm] string? lastName,
-            [FromForm] string? street, [FromForm] string? postalCode, [FromForm] string? city, [FromForm] string? country,
-            [FromForm] string? saveAsDefault, [FromForm] string? couponCode)
+        /// <summary>The checkout form's fields, bound by name (addressChoice, firstName, ...).</summary>
+        public sealed class CheckoutForm
+        {
+            public string? AddressChoice { get; init; }
+            public string? FirstName { get; init; }
+            public string? LastName { get; init; }
+            public string? Street { get; init; }
+            public string? PostalCode { get; init; }
+            public string? City { get; init; }
+            public string? Country { get; init; }
+            public string? SaveAsDefault { get; init; }
+            public string? CouponCode { get; init; }
+        }
+
+        public async Task<IActionResult> OnPostAsync([FromForm] CheckoutForm form)
         {
             var cart = Cart.Load(HttpContext.Session);
             if (cart.IsEmpty)
@@ -102,18 +113,18 @@ namespace MyCompany.MyShop.Monolith.Pages
 
             var user = CurrentUserResolver.Resolve(User);
             SavedAddress = ShippingAddresses.SavedAddressOf(await LoadProfileAsync(user));
-            Choice = SavedAddress != null && addressChoice == Saved ? Saved : Other;
+            Choice = SavedAddress != null && form.AddressChoice == Saved ? Saved : Other;
             Address = new ShippingAddress
             {
-                FirstName = firstName ?? string.Empty,
-                LastName = lastName ?? string.Empty,
-                Street = street ?? string.Empty,
-                PostalCode = postalCode ?? string.Empty,
-                City = city ?? string.Empty,
-                Country = country ?? string.Empty,
+                FirstName = form.FirstName ?? string.Empty,
+                LastName = form.LastName ?? string.Empty,
+                Street = form.Street ?? string.Empty,
+                PostalCode = form.PostalCode ?? string.Empty,
+                City = form.City ?? string.Empty,
+                Country = form.Country ?? string.Empty,
             };
-            SaveAsDefault = saveAsDefault != null;
-            CouponCode = couponCode ?? string.Empty;
+            SaveAsDefault = form.SaveAsDefault != null;
+            CouponCode = form.CouponCode ?? string.Empty;
 
             IReadOnlyList<KeyValuePair<string, string>> errors = Choice == Saved ? [] : ShippingAddresses.Validate(Address);
             if (errors.Count > 0)

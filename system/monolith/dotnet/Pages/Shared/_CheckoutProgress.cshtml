@@ -11,7 +11,15 @@
 <ol class="checkout-progress" aria-label="Checkout progress">
     @for (var index = 0; index < steps.Length; index++)
     {
-        var state = index < currentIndex ? "done" : index == currentIndex ? "current" : "next";
+        var state = "next";
+        if (index < currentIndex)
+        {
+            state = "done";
+        }
+        else if (index == currentIndex)
+        {
+            state = "current";
+        }
         <li class="checkout-progress-step is-@state" aria-current="@(state == "current" ? "step" : null)">
             <span class="checkout-progress-marker" aria-hidden="true">
                 @if (state == "done") { @Icons.Svg("check", 14, null, 3) } else { @(index + 1) }

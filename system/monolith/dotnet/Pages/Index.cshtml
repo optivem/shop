@@ -6,6 +6,15 @@
     ViewData["Title"] = null;
     var query = Model.Query;
     var shownCount = Model.Unavailable ? 0 : Model.Shown.Count;
+    var catalogHeading = "All products";
+    if (query.Category.Length > 0)
+    {
+        catalogHeading = query.Category;
+    }
+    else if (query.Q.Trim().Length > 0)
+    {
+        catalogHeading = "Search results";
+    }
 }
 @* `/` (storefront-ux §4.1, UC-006): browse, search, filter and sort the catalog; add a product with quantity 1. *@
 @if (Model.IsHome)
@@ -15,7 +24,7 @@
 }
 else
 {
-    <h1 class="catalog-heading" id="catalog">@(query.Category.Length > 0 ? query.Category : query.Q.Trim().Length > 0 ? "Search results" : "All products")</h1>
+    <h1 class="catalog-heading" id="catalog">@catalogHeading</h1>
 }
 <div class="catalog-layout">
     <aside class="catalog-sidebar">
