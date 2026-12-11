@@ -66,9 +66,6 @@ env:
   COMMIT_SHA: ${{ inputs.commit-sha || github.sha }}
   # Prefix for Cloud Run services, secrets and databases; set by setup-gcp.sh from the repo name
   SYSTEM: ${{ vars.SYSTEM_NAME }}
-  # Custom domain of the shared Keycloak (setup-custom-domains.sh, docs/environments.md). Empty keeps
-  # Keycloak on run.app. Set: the public URL every backend, frontend and harness uses (the token issuer).
-  KEYCLOAK_DOMAIN: ${{ vars.KEYCLOAK_DOMAIN }}
   ARCHITECTURE: ${{ inputs.architecture }}
   PREFIX: ${{ inputs.architecture }}-${{ inputs.language }}
   VERSION_FILE: system/${{ inputs.architecture }}/${{ inputs.language }}/VERSION
@@ -420,6 +417,10 @@ jobs:
       MIGRATE_IMAGE: ${{ needs.shared-images.outputs.db-migrate-image }}
       STACK: ${{ matrix.stack }}
       HAS_KEYCLOAK: ${{ needs.shared-images.outputs.has-keycloak }}
+      # Custom domain of the acceptance environment's Keycloak (setup-custom-domains.sh, docs/environments.md), read
+      # here, in a job with the acceptance GitHub Environment, so its value wins over the repo variable. Empty keeps
+      # Keycloak on run.app. Set: the public URL every backend, frontend and harness uses (the token issuer).
+      KEYCLOAK_DOMAIN: ${{ vars.KEYCLOAK_DOMAIN }}
       # Stub stack only (mirrors docker/*/*/docker-compose.*.stub.yml): a short breaker open time, and a breaker that
       # opens only when every recent call failed, for every external system (ERP, Clock, Tax), so an outage test or one
       # slow burst at the single stubs instance doesn't leak errors into the tests after it. Names per language: Java (Resilience4j), .NET (Polly), TypeScript.
@@ -686,6 +687,10 @@ jobs:
       # Selects the acceptance environment in every test harness; every URL in it is overridden below.
       ENVIRONMENT: acceptance
       HAS_KEYCLOAK: ${{ needs.shared-images.outputs.has-keycloak }}
+      # Custom domain of the acceptance environment's Keycloak (setup-custom-domains.sh, docs/environments.md), read
+      # here, in a job with the acceptance GitHub Environment, so its value wins over the repo variable. Empty keeps
+      # Keycloak on run.app. Set: the public URL every backend, frontend and harness uses (the token issuer).
+      KEYCLOAK_DOMAIN: ${{ vars.KEYCLOAK_DOMAIN }}
       KC_TEST_ADMIN_SECRET: ${{ secrets.KEYCLOAK_TEST_ADMIN_CLIENT_SECRET }}
       REGION: ${{ vars.GCP_REGION }}
       PROJECT_NUMBER: ${{ needs.shared-images.outputs.project-number }}
