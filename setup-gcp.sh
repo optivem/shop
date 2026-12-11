@@ -28,6 +28,8 @@ set -euo pipefail
 #   only that environment's databases, and its credentials in the project's <system>-db secret (terraform/neon.sh)
 #   Without --env: one project for the whole system, state prefix <owner/repo>, repo-level variables.
 
+# shellcheck source=terraform/prompt.sh
+source "$(dirname "$0")/terraform/prompt.sh"
 # shellcheck source=terraform/state-backend.sh
 source "$(dirname "$0")/terraform/state-backend.sh"
 parse_script_args true "$@" || exit 1
@@ -192,8 +194,7 @@ elif [[ -n "$RISKY" && "$AUTO_APPROVE" != "true" ]]; then
   echo ""
   echo "⚠️  This plan CHANGES or DELETES existing resources:"
   echo "$RISKY"
-  echo "Proceed with applying? (yes/no)"
-  read -r PROCEED
+  ask "Proceed with applying? (yes/no) " PROCEED || PROCEED=""
   if [[ "$PROCEED" != "yes" ]]; then
     echo "Cancelled. Run './setup-gcp.sh${ENVIRONMENT:+ --env $ENVIRONMENT}' again to continue."
     rm -f tfplan
@@ -234,7 +235,7 @@ if [[ -z "$ENVIRONMENT" ]]; then
 else
   # The environment's own project: variables go on each GitHub Environment of the stage (created when missing)
   GH_ENVS=$(github_environments_for "$ENVIRONMENT" "${SELECTED_FLAVORS[@]}")   # a failure stops here (set -e)
-  while IFS= read -r gh_env; do
+  while IFS= read -r gh_env <&3; do   # fd 3: the gh calls inside must not read the list
     # Create only a missing environment: a PUT without a body would reset an existing one's protection rules
     if ! env_err=$(gh api "repos/$REPO/environments/$gh_env" 2>&1 > /dev/null); then
       if [[ "$env_err" == *"HTTP 404"* ]]; then
@@ -250,7 +251,7 @@ else
     gh variable set GCP_WORKLOAD_IDENTITY_PROVIDER --env "$gh_env" --body "$WIF_PROVIDER"
     gh variable set GCP_SERVICE_ACCOUNT --env "$gh_env" --body "$SA_EMAIL"
     echo "  ✅ GitHub Environment $gh_env: GCP_PROJECT_ID, GCP_REGION, GCP_WORKLOAD_IDENTITY_PROVIDER, GCP_SERVICE_ACCOUNT"
-  done <<< "$GH_ENVS"
+  done 3<<< "$GH_ENVS"
 fi
 gh variable set SYSTEM_NAME --body "$SYSTEM"
 

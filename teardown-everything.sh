@@ -22,6 +22,8 @@ for cmd in gcloud jq; do
   command -v "$cmd" &> /dev/null || { echo "❌ $cmd not found."; exit 1; }
 done
 
+# shellcheck source=terraform/prompt.sh
+source "$(dirname "$0")/terraform/prompt.sh"
 # shellcheck source=terraform/neon.sh
 source "$(dirname "$0")/terraform/neon.sh"
 neon_check_auth || exit 1
@@ -74,7 +76,7 @@ fi
 
 echo "⚠️  This permanently deletes ALL of the above, including projects unrelated to this repo"
 echo "    and the shared Terraform state project. Neon data cannot be recovered."
-read -rp "  Type 'delete everything' to confirm: " CONFIRM
+ask "  Type 'delete everything' to confirm: " CONFIRM || CONFIRM=""
 if [[ "$CONFIRM" != "delete everything" ]]; then
   echo "  Aborted."
   exit 0

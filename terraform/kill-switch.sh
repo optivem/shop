@@ -63,7 +63,7 @@ restore_billing_if_killed() {
     echo "   unlinks billing again within minutes. Raise it, e.g.: BILLING_KILL_SWITCH_AMOUNT=$((budget_units * 5)) ./setup-gcp.sh"
     echo "   (Keeping it is fine once a new month has started.)"
     if [[ "$auto_approve" != "true" ]]; then
-      read -r -p "Link billing again at $amount $currency anyway? (yes/no) " answer
+      ask "Link billing again at $amount $currency anyway? (yes/no) " answer || answer=""
       [[ "$answer" == "yes" ]] || { echo "Aborted."; return 1; }
     fi
   else

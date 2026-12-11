@@ -26,11 +26,12 @@ NEON_ROLE=neondb_owner
 NEON_ORG_ARGS=()
 
 # Pinned neonctl; npx fallback, so no global install is needed
+# stdin is /dev/null: neonctl (Node) must not read the terminal or a loop's input (a stray line there aborted a prompt)
 neon_cli() {
   if command -v neonctl &> /dev/null; then
-    neonctl "$@" --no-analytics
+    neonctl "$@" --no-analytics < /dev/null
   else
-    npx -y "neonctl@${NEONCTL_VERSION}" "$@" --no-analytics
+    npx -y "neonctl@${NEONCTL_VERSION}" "$@" --no-analytics < /dev/null
   fi
 }
 
