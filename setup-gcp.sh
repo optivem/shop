@@ -53,7 +53,7 @@ done
 # install line (winget, brew, or a link), so one round of installs is enough.
 echo "Checking prerequisites..."
 if ! "$(dirname "$0")/check-prereqs.sh" --cloud; then
-  echo "❌ Install the missing tools above (reopen the terminal afterwards), then run this script again." >&2
+  echo "❌ Install the missing tools above (then restart the terminal; in VS Code, restart VS Code), then run this script again." >&2
   exit 1
 fi
 

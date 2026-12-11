@@ -11,7 +11,7 @@ install_hint() {
     echo "   Install: $other_note"
   else
     case "$(uname -s)" in
-      MINGW*|MSYS*|CYGWIN*) echo "   Install: winget install --id $winget_id -e   (then restart the terminal)" ;;
+      MINGW*|MSYS*|CYGWIN*) echo "   Install: winget install --id $winget_id -e   (then restart the terminal; in VS Code, restart VS Code)" ;;
       Darwin*)              echo "   Install: brew install $brew_pkg" ;;
       *)                    echo "   Install: $other_note" ;;
     esac
