@@ -42,6 +42,37 @@ const sortCases = [
 test.describe('@isolated', () => {
     test.describe.configure({ mode: 'serial' });
 
+    // Stock: the catalog reports each product's available quantity as the ERP reports it.
+    forChannels(ChannelType.API)(() => {
+        test('shouldReportTheAvailableQuantityTheErpReports', async ({ scenario }) => {
+            await givenTheCatalog(scenario)
+                .withAvailableQuantity(DELL_XPS, 0)
+                .withAvailableQuantity(HP_15, 2)
+                .when()
+                .browseCatalog()
+                .then()
+                .shouldSucceed()
+                .catalog()
+                .hasAvailableQuantity(DELL_XPS, 0)
+                .hasAvailableQuantity(HP_15, 2);
+        });
+    });
+
+    // Stock: a product with no stock is shown as out of stock and cannot be added to the cart. The out-of-stock
+    // check on the page comes with the markup that shows it (optivem/shop#432 / #433).
+    forChannels(ChannelType.UI)(() => {
+        test.fixme('aProductWithNoStockShouldBeShownAsOutOfStock', async ({ scenario }) => {
+            await givenTheCatalog(scenario)
+                .withAvailableQuantity(DELL_XPS, 0)
+                .when()
+                .browseCatalog()
+                .then()
+                .shouldSucceed()
+                .catalog()
+                .showsProducts(...ALL_PRODUCTS);
+        });
+    });
+
     forChannels(ChannelType.UI, ChannelType.API)(() => {
         test('shouldListEveryErpProductInTheErpsOrder', criteria('UC-006.1'), async ({ scenario }) => {
             await givenTheCatalog(scenario)

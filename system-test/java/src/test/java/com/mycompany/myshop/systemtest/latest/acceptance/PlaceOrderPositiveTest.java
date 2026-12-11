@@ -29,6 +29,20 @@ class PlaceOrderPositiveTest extends BaseAcceptanceTest {
                 .then().shouldSucceed();
     }
 
+    // Stock: an order for exactly the available quantity is placed.
+    @TestTemplate
+    @Channel({ChannelType.UI, ChannelType.API})
+    void shouldPlaceAnOrderWithinTheStock() {
+        scenario
+                .given().product()
+                    .withSku("DELL-XPS")
+                    .withAvailableQuantity(2)
+                .when().placeOrder()
+                    .withSku("DELL-XPS")
+                    .withQuantity("2")
+                .then().shouldSucceed();
+    }
+
     @Tag("UC-001.1")
     @TestTemplate
     @Channel({ChannelType.UI, ChannelType.API})

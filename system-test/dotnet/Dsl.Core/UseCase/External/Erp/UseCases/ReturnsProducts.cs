@@ -20,7 +20,8 @@ public class ReturnsProducts : BaseErpUseCase<VoidValue, VoidVerification>
         string? Brand = null,
         string? Category = null,
         string? Description = null,
-        string? ImageUrl = null);
+        string? ImageUrl = null,
+        int? AvailableQuantity = null);
 
     private readonly List<ProductEntry> _products = new();
 
@@ -59,6 +60,7 @@ public class ReturnsProducts : BaseErpUseCase<VoidValue, VoidVerification>
                     Category = product.Category,
                     Description = product.Description,
                     ImageUrl = product.ImageUrl,
+                    AvailableQuantity = product.AvailableQuantity,
                 })
                 .ToList()
         };

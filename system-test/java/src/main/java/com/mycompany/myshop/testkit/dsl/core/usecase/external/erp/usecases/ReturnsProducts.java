@@ -34,7 +34,13 @@ public class ReturnsProducts extends BaseErpUseCase<Void, VoidVerification> {
 
     public ReturnsProducts product(String skuParamAlias, String title, String brand, String category,
                                    String unitPrice, String description, String imageUrl) {
-        products.add(new ProductEntry(skuParamAlias, title, brand, category, unitPrice, description, imageUrl));
+        return product(skuParamAlias, title, brand, category, unitPrice, description, imageUrl, null);
+    }
+
+    public ReturnsProducts product(String skuParamAlias, String title, String brand, String category,
+                                   String unitPrice, String description, String imageUrl, Integer availableQuantity) {
+        products.add(new ProductEntry(skuParamAlias, title, brand, category, unitPrice, description, imageUrl,
+                availableQuantity));
         return this;
     }
 
@@ -49,6 +55,7 @@ public class ReturnsProducts extends BaseErpUseCase<Void, VoidVerification> {
                         .category(product.category())
                         .description(product.description())
                         .imageUrl(product.imageUrl())
+                        .availableQuantity(product.availableQuantity())
                         .build())
                 .toList();
 
@@ -61,6 +68,7 @@ public class ReturnsProducts extends BaseErpUseCase<Void, VoidVerification> {
     }
 
     private record ProductEntry(String skuParamAlias, String title, String brand, String category,
-                                String unitPrice, String description, String imageUrl) {
+                                String unitPrice, String description, String imageUrl,
+                                Integer availableQuantity) {
     }
 }

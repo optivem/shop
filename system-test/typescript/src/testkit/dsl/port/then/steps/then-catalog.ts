@@ -26,6 +26,8 @@ export interface ThenCatalog extends PromiseLike<void> {
   showsPhotoOfEveryProduct(): this;
   hasProductCount(expectedCount: number): this;
   showsProduct(skuAlias: string, expectedTitle: string, expectedBrand: string, expectedPrice: string): this;
+  /** The units in stock the catalog reports for the product (API channel only). */
+  hasAvailableQuantity(skuAlias: string, expectedQuantity: number): this;
   /** The category filter's options, "All" included, in order. */
   offersCategories(...expectedCategories: string[]): this;
   hasCategorySelected(expectedCategory: string): this;

@@ -16,6 +16,7 @@ public class ReturnsProduct extends BaseErpUseCase<Void, VoidVerification> {
     private String category;
     private String brand;
     private String imageUrl;
+    private Integer availableQuantity;
 
     public ReturnsProduct(ErpDriver driver, UseCaseContext context) {
         super(driver, context);
@@ -56,6 +57,11 @@ public class ReturnsProduct extends BaseErpUseCase<Void, VoidVerification> {
         return this;
     }
 
+    public ReturnsProduct availableQuantity(Integer availableQuantity) {
+        this.availableQuantity = availableQuantity;
+        return this;
+    }
+
     @Override
     public UseCaseResult<Void, VoidVerification> execute() {
         var sku = context.getParamValue(skuParamAlias);
@@ -68,6 +74,7 @@ public class ReturnsProduct extends BaseErpUseCase<Void, VoidVerification> {
                 .category(category)
                 .brand(brand)
                 .imageUrl(imageUrl)
+                .availableQuantity(availableQuantity)
                 .build();
 
         var result = driver.returnsProduct(request);

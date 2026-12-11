@@ -19,6 +19,9 @@ public interface ThenCatalog extends ThenStep<ThenCatalog> {
 
     ThenCatalog showsProduct(String skuAlias, String expectedTitle, String expectedBrand, String expectedPrice);
 
+    /** The units in stock the catalog reports for the product (API channel only). */
+    ThenCatalog hasAvailableQuantity(String skuAlias, int expectedQuantity);
+
     /** The category filter's options, "All" included, in order. */
     ThenCatalog offersCategories(String... expectedCategories);
 

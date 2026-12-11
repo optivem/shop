@@ -42,6 +42,15 @@ public class BrowseCatalogVerification : ResponseVerification<BrowseCatalogRespo
         return this;
     }
 
+    public BrowseCatalogVerification AvailableQuantity(string skuAlias, int expectedQuantity)
+    {
+        var sku = Context.GetParamValue(skuAlias);
+        var product = Products().FirstOrDefault(listed => listed.Sku == sku);
+        product.ShouldNotBeNull($"Catalog should show product '{sku}'");
+        product.AvailableQuantity.ShouldBe(expectedQuantity, $"Available quantity of product '{sku}'");
+        return this;
+    }
+
     /// <summary>Every listed product shows its own loaded photo, served by the shop at /api/products/{sku}/image, not the placeholder.</summary>
     public BrowseCatalogVerification ShowsPhotoOfEveryProduct()
     {

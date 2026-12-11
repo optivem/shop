@@ -43,6 +43,19 @@ public class GivenProducts : BaseGiven, IGivenProducts
 
     IGivenProducts IGivenProducts.WithImageUrl(string sku, string imageUrl) => WithImageUrl(sku, imageUrl);
 
+    public GivenProducts WithAvailableQuantity(string sku, int availableQuantity)
+    {
+        var index = _products.FindIndex(product => product.SkuParamAlias == sku);
+        if (index < 0)
+        {
+            throw new InvalidOperationException($"Cannot give a stock to product '{sku}': it was not added to the ERP's list");
+        }
+        _products[index] = _products[index] with { AvailableQuantity = availableQuantity };
+        return this;
+    }
+
+    IGivenProducts IGivenProducts.WithAvailableQuantity(string sku, int availableQuantity) => WithAvailableQuantity(sku, availableQuantity);
+
     internal override Task Execute(UseCaseDsl app) => StageAsync(app, null, null);
 
     /// <summary>Stages the list again with this product at a new price; a list without the product is left as it is.</summary>

@@ -24,6 +24,35 @@ public class BrowseCatalogPositiveIsolatedTest : BaseBrowseCatalogTest
             .IsAccessible();
     }
 
+    // Stock: the catalog reports each product's available quantity as the ERP reports it.
+    [Theory]
+    [ChannelData(ChannelType.API)]
+    public async Task ShouldReportTheAvailableQuantityTheErpReports(Channel channel)
+    {
+        await GivenTheCatalog(channel)
+            .WithAvailableQuantity(DellXps, 0)
+            .WithAvailableQuantity(Hp15, 2)
+            .When().BrowseCatalog()
+            .Then().ShouldSucceed()
+            .Catalog()
+            .HasAvailableQuantity(DellXps, 0)
+            .HasAvailableQuantity(Hp15, 2);
+    }
+
+    // Stock: a product with no stock is shown as out of stock and cannot be added to the cart. The out-of-stock
+    // check on the page comes with the markup that shows it.
+    [Theory(Skip = "optivem/shop#432 / #433")]
+    [ChannelData(ChannelType.UI)]
+    public async Task AProductWithNoStockShouldBeShownAsOutOfStock(Channel channel)
+    {
+        await GivenTheCatalog(channel)
+            .WithAvailableQuantity(DellXps, 0)
+            .When().BrowseCatalog()
+            .Then().ShouldSucceed()
+            .Catalog()
+            .ShowsProducts(AllProducts);
+    }
+
     [Theory]
     [ChannelData(ChannelType.UI, ChannelType.API)]
     [Trait("tag", "UC-006.1")]

@@ -15,6 +15,7 @@ export class ReturnsProduct extends BaseErpUseCase<void, VoidVerification> {
   private _category?: string;
   private _brand?: string;
   private _imageUrl?: string;
+  private _availableQuantity?: number;
 
   constructor(driver: ErpDriver, context: UseCaseContext) {
     super(driver, context);
@@ -55,6 +56,11 @@ export class ReturnsProduct extends BaseErpUseCase<void, VoidVerification> {
     return this;
   }
 
+  availableQuantity(availableQuantity: number): this {
+    this._availableQuantity = availableQuantity;
+    return this;
+  }
+
   async execute(): Promise<UseCaseResult<void, VoidVerification>> {
     const sku = this.context.getParamValue(this._skuAlias);
     const request: ReturnsProductRequest = {
@@ -65,6 +71,7 @@ export class ReturnsProduct extends BaseErpUseCase<void, VoidVerification> {
       category: this._category,
       brand: this._brand,
       imageUrl: this._imageUrl,
+      availableQuantity: this._availableQuantity,
     };
     const driverResult = await this.driver.returnsProduct(request);
     const result: Result<void, SystemError> = driverResult.success

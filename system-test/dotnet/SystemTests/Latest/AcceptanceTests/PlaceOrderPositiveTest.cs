@@ -22,6 +22,17 @@ public class PlaceOrderPositiveTest : BaseAcceptanceTest
             .Then().ShouldSucceed();
     }
 
+    // Stock: an order for exactly the available quantity is placed.
+    [Theory]
+    [ChannelData(ChannelType.UI, ChannelType.API)]
+    public async Task ShouldPlaceAnOrderWithinTheStock(Channel channel)
+    {
+        await Scenario(channel)
+            .Given().Product().WithSku("DELL-XPS").WithAvailableQuantity(2)
+            .When().PlaceOrder().WithSku("DELL-XPS").WithQuantity("2")
+            .Then().ShouldSucceed();
+    }
+
     [Theory]
     [ChannelData(ChannelType.UI, ChannelType.API)]
     [Trait("tag", "UC-001.1")]

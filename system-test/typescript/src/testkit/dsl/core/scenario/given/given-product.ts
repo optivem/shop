@@ -46,6 +46,11 @@ export class GivenProduct implements IGivenProduct {
     return this;
   }
 
+  withAvailableQuantity(availableQuantity: number): this {
+    this.config.availableQuantity = availableQuantity;
+    return this;
+  }
+
   and(): GivenStage {
     return this.stage;
   }

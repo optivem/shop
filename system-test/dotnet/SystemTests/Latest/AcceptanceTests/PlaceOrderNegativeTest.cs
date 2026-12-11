@@ -33,6 +33,19 @@ public class PlaceOrderNegativeTest : BaseAcceptanceTest
             .FieldErrorMessage("sku", "Product does not exist for SKU: NON-EXISTENT-SKU-12345");
     }
 
+    // Stock: an order above the available quantity is rejected with the number of units in stock.
+    [Theory(Skip = "optivem/shop#432 / #433")]
+    [ChannelData(ChannelType.UI, ChannelType.API)]
+    public async Task ShouldRejectAnOrderAboveTheStock(Channel channel)
+    {
+        await Scenario(channel)
+            .Given().Product().WithSku("DELL-XPS").WithAvailableQuantity(2)
+            .When().PlaceOrder().WithSku("DELL-XPS").WithQuantity("3")
+            .Then().ShouldFail()
+            .ErrorMessage("The request contains one or more validation errors")
+            .FieldErrorMessage("quantity", "Only 2 units are in stock");
+    }
+
     [Theory]
     [ChannelData(ChannelType.UI, ChannelType.API)]
     [Trait("tag", "UC-001.8")]

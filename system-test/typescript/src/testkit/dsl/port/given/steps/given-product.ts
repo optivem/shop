@@ -10,6 +10,8 @@ export interface GivenProduct {
   withCategory(category: string): GivenProduct;
   withBrand(brand: string): GivenProduct;
   withImageUrl(imageUrl: string): GivenProduct;
+  /** The units the ERP reports in stock (stub only: the real ERP's stock is read-only). */
+  withAvailableQuantity(availableQuantity: number): GivenProduct;
   and(): GivenStage;
   when(): WhenStage;
   then(): ThenStage;

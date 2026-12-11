@@ -51,6 +51,20 @@ public class BrowseCatalogVerification extends ResponseVerification<BrowseCatalo
         return this;
     }
 
+    public BrowseCatalogVerification availableQuantity(String skuAlias, int expectedQuantity) {
+        var sku = getContext().getParamValue(skuAlias);
+        var product = products().stream()
+                .filter(listed -> sku.equals(listed.getSku()))
+                .findFirst();
+        assertThat(product)
+                .as("Catalog should show product '%s'", sku)
+                .isPresent();
+        assertThat(product.get().getAvailableQuantity())
+                .as("Available quantity of product '%s'", sku)
+                .isEqualTo(expectedQuantity);
+        return this;
+    }
+
     /** Every listed product shows its own loaded photo, served by the shop at /api/products/{sku}/image, not the placeholder. */
     public BrowseCatalogVerification showsPhotoOfEveryProduct() {
         assertThat(products()).as("Catalog products").isNotEmpty();

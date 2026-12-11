@@ -20,6 +20,9 @@ public interface IThenCatalog
 
     IThenCatalog ShowsProduct(string skuAlias, string expectedTitle, string expectedBrand, string expectedPrice);
 
+    /// <summary>The units in stock the catalog reports for the product (API channel only).</summary>
+    IThenCatalog HasAvailableQuantity(string skuAlias, int expectedQuantity);
+
     /// <summary>The category filter's options, "All" included, in order.</summary>
     IThenCatalog OffersCategories(params string[] expectedCategories);
 

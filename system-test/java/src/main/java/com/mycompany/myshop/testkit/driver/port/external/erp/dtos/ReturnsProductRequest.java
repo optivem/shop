@@ -13,4 +13,6 @@ public class ReturnsProductRequest {
     private String category;
     private String brand;
     private String imageUrl;
+    /** Units the ERP reports in stock; null leaves the driver's default. */
+    private Integer availableQuantity;
 }

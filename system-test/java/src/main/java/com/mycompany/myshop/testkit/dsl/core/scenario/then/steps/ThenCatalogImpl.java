@@ -50,6 +50,12 @@ public class ThenCatalogImpl<R, V extends ResponseVerification<R>>
     }
 
     @Override
+    public ThenCatalogImpl<R, V> hasAvailableQuantity(String skuAlias, int expectedQuantity) {
+        verification.availableQuantity(skuAlias, expectedQuantity);
+        return this;
+    }
+
+    @Override
     public ThenCatalogImpl<R, V> offersCategories(String... expectedCategories) {
         verification.categoryOptions(expectedCategories);
         return this;

@@ -42,5 +42,7 @@ public class BrowseCatalogResponse {
         private String imageUrl;
         /** Whether the photo has loaded in the browser (UI only; null on the API channel). */
         private Boolean imageLoaded;
+        /** Units in stock, as the API reports them (API channel only; null on the UI channel). */
+        private Integer availableQuantity;
     }
 }

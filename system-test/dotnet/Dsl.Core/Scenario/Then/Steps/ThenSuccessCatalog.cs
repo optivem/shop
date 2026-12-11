@@ -53,6 +53,11 @@ public class ThenSuccessCatalog<TSuccessResponse, TSuccessVerification> : IThenC
     IThenCatalog IThenCatalog.ShowsProduct(string skuAlias, string expectedTitle, string expectedBrand, string expectedPrice)
         => ShowsProduct(skuAlias, expectedTitle, expectedBrand, expectedPrice);
 
+    public ThenSuccessCatalog<TSuccessResponse, TSuccessVerification> HasAvailableQuantity(string skuAlias, int expectedQuantity)
+        => Add(v => v.AvailableQuantity(skuAlias, expectedQuantity));
+
+    IThenCatalog IThenCatalog.HasAvailableQuantity(string skuAlias, int expectedQuantity) => HasAvailableQuantity(skuAlias, expectedQuantity);
+
     public ThenSuccessCatalog<TSuccessResponse, TSuccessVerification> OffersCategories(params string[] expectedCategories)
         => Add(v => v.CategoryOptions(expectedCategories));
 

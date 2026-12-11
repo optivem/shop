@@ -37,6 +37,14 @@ export class BrowseCatalogVerification extends ResponseVerification<BrowseCatalo
     return this;
   }
 
+  availableQuantity(skuAlias: string, expectedQuantity: number): this {
+    const sku = this.getContext().getParamValue(skuAlias);
+    const product = this.products().find((listed) => listed.sku === sku);
+    expect(product, `Catalog should show product '${sku}'`).toBeDefined();
+    expect(product?.availableQuantity, `Available quantity of product '${sku}'`).toBe(expectedQuantity);
+    return this;
+  }
+
   /** Every listed product shows its own loaded photo, served by the shop at /api/products/{sku}/image, not the placeholder. */
   showsPhotoOfEveryProduct(): this {
     expect(this.products(), 'Catalog products').not.toHaveLength(0);

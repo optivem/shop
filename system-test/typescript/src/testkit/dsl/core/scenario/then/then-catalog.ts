@@ -173,6 +173,10 @@ export class ThenCatalog implements PromiseLike<void> {
     return this.add((v) => void v.product(skuAlias, expectedTitle, expectedBrand, expectedPrice));
   }
 
+  hasAvailableQuantity(skuAlias: string, expectedQuantity: number): this {
+    return this.add((v) => void v.availableQuantity(skuAlias, expectedQuantity));
+  }
+
   offersCategories(...expectedCategories: string[]): this {
     return this.add((v) => void v.categoryOptions(...expectedCategories));
   }

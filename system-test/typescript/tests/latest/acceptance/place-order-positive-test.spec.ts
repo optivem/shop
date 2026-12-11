@@ -23,6 +23,21 @@ forChannels(ChannelType.UI, ChannelType.API)(() => {
             .shouldSucceed();
     });
 
+    // Stock: an order for exactly the available quantity is placed.
+    test('shouldPlaceAnOrderWithinTheStock', async ({ scenario }) => {
+        await scenario
+            .given()
+            .product()
+            .withSku('DELL-XPS')
+            .withAvailableQuantity(2)
+            .when()
+            .placeOrder()
+            .withSku('DELL-XPS')
+            .withQuantity('2')
+            .then()
+            .shouldSucceed();
+    });
+
     test('orderPrefixShouldBeORD', criteria('UC-001.1'), async ({ scenario }) => {
         await scenario
             .when()

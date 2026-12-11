@@ -11,4 +11,7 @@ public class ReturnsProductRequest
     public string? Category { get; set; }
     public string? Brand { get; set; }
     public string? ImageUrl { get; set; }
+
+    /// <summary>Units the ERP reports in stock; null leaves the driver's default.</summary>
+    public int? AvailableQuantity { get; set; }
 }

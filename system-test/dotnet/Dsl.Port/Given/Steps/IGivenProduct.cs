@@ -17,4 +17,7 @@ public interface IGivenProduct : IGivenStep
     IGivenProduct WithBrand(string? brand);
 
     IGivenProduct WithImageUrl(string? imageUrl);
+
+    /// <summary>The units the ERP reports in stock (stub only: the real ERP's stock is read-only).</summary>
+    IGivenProduct WithAvailableQuantity(int availableQuantity);
 }

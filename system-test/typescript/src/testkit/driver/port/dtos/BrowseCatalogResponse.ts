@@ -24,4 +24,6 @@ export interface CatalogProductDto {
   imageUrl?: string | null;
   /** Whether the photo has loaded in the browser (UI only). */
   imageLoaded?: boolean;
+  /** Units in stock, as the API reports them (API channel only). */
+  availableQuantity?: number;
 }

@@ -33,6 +33,15 @@ export class GivenProducts implements IGivenProducts {
     return this;
   }
 
+  withAvailableQuantity(sku: string, availableQuantity: number): this {
+    const product = this.products.find((candidate) => candidate.sku === sku);
+    if (!product) {
+      throw new Error(`Cannot give a stock to product '${sku}': it was not added to the ERP's list`);
+    }
+    product.availableQuantity = availableQuantity;
+    return this;
+  }
+
   and(): GivenStage {
     return this.stage;
   }

@@ -6,6 +6,7 @@ import com.mycompany.myshop.testkit.channel.ChannelType;
 import com.mycompany.myshop.testkit.dsl.port.when.steps.WhenPlaceOrder;
 import com.optivem.testing.Channel;
 import com.optivem.testing.DataSource;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.TestTemplate;
 import org.junit.jupiter.params.provider.ArgumentsSource;
@@ -37,6 +38,23 @@ class PlaceOrderNegativeTest extends BaseAcceptanceTest {
                 .then().shouldFail()
                     .errorMessage("The request contains one or more validation errors")
                     .fieldErrorMessage("sku", "Product does not exist for SKU: NON-EXISTENT-SKU-12345");
+    }
+
+    // Stock: an order above the available quantity is rejected with the number of units in stock.
+    @Disabled("optivem/shop#432 / #433")
+    @TestTemplate
+    @Channel({ChannelType.UI, ChannelType.API})
+    void shouldRejectAnOrderAboveTheStock() {
+        scenario
+                .given().product()
+                    .withSku("DELL-XPS")
+                    .withAvailableQuantity(2)
+                .when().placeOrder()
+                    .withSku("DELL-XPS")
+                    .withQuantity("3")
+                .then().shouldFail()
+                    .errorMessage("The request contains one or more validation errors")
+                    .fieldErrorMessage("quantity", "Only 2 units are in stock");
     }
 
     @Tag("UC-001.8")

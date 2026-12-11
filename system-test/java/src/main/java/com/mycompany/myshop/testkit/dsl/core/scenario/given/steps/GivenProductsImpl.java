@@ -12,6 +12,7 @@ import java.util.Map;
 public class GivenProductsImpl extends BaseGivenStep implements GivenProducts {
     private final List<ProductEntry> products = new ArrayList<>();
     private final Map<String, String> imageUrls = new HashMap<>();
+    private final Map<String, Integer> availableQuantities = new HashMap<>();
 
     public GivenProductsImpl(GivenImpl given) {
         super(given);
@@ -32,6 +33,12 @@ public class GivenProductsImpl extends BaseGivenStep implements GivenProducts {
     @Override
     public GivenProductsImpl withImageUrl(String sku, String imageUrl) {
         imageUrls.put(sku, imageUrl);
+        return this;
+    }
+
+    @Override
+    public GivenProductsImpl withAvailableQuantity(String sku, int availableQuantity) {
+        availableQuantities.put(sku, availableQuantity);
         return this;
     }
 
@@ -66,7 +73,8 @@ public class GivenProductsImpl extends BaseGivenStep implements GivenProducts {
             }
             var unitPrice = product.sku().equals(changedSkuAlias) ? changedUnitPrice : product.unitPrice();
             returnsProducts.product(product.sku(), product.title(), product.brand(), product.category(),
-                    unitPrice, product.description(), imageUrls.get(product.sku()));
+                    unitPrice, product.description(), imageUrls.get(product.sku()),
+                    availableQuantities.get(product.sku()));
         }
         returnsProducts.execute().shouldSucceed();
     }

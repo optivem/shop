@@ -21,6 +21,8 @@ export interface ProductConfig {
   category?: string;
   brand?: string;
   imageUrl?: string;
+  /** Units the ERP reports in stock (stub only). */
+  availableQuantity?: number;
 }
 
 export interface PromotionConfig {

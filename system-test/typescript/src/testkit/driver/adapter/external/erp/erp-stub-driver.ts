@@ -17,8 +17,8 @@ import type { ExtProductDetailsResponse } from './client/dtos/ExtProductDetailsR
 const OUTAGE_RECOVERY_MILLISECONDS = 1_000;
 
 /**
- * The stock the stub reports for every product. Available quantity is read-only in the real ERP (it reflects actual
- * stock), so scenarios cannot set it; the stub just reports a fixed in-stock quantity.
+ * The stock the stub reports for a product whose scenario sets none. Available quantity is read-only in the real ERP
+ * (it reflects actual stock), so only the stub reports a scenario's own quantity.
  */
 const STUB_AVAILABLE_QUANTITY = 100;
 
@@ -44,7 +44,7 @@ export class ErpStubDriver extends BaseErpDriver<ErpStubClient> {
   }
 
   private static toStubProduct(request: ReturnsProductRequest): ExtProductDetailsResponse {
-    return { ...BaseErpDriver.toExtProductDetails(request), availableQuantity: STUB_AVAILABLE_QUANTITY };
+    return { ...BaseErpDriver.toExtProductDetails(request), availableQuantity: request.availableQuantity ?? STUB_AVAILABLE_QUANTITY };
   }
 
   async returnsPromotion(request: ReturnsPromotionRequest): Promise<Result<void, ErpErrorResponse>> {

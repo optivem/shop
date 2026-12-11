@@ -14,6 +14,7 @@ public class GivenProduct : BaseGiven, IGivenProduct
     private string? _category;
     private string? _brand;
     private string? _imageUrl;
+    private int? _availableQuantity;
 
     public GivenProduct(GivenStage givenClause)
         : base(givenClause)
@@ -78,6 +79,14 @@ public class GivenProduct : BaseGiven, IGivenProduct
 
     IGivenProduct IGivenProduct.WithImageUrl(string? imageUrl) => WithImageUrl(imageUrl);
 
+    public GivenProduct WithAvailableQuantity(int availableQuantity)
+    {
+        _availableQuantity = availableQuantity;
+        return this;
+    }
+
+    IGivenProduct IGivenProduct.WithAvailableQuantity(int availableQuantity) => WithAvailableQuantity(availableQuantity);
+
     internal override async Task Execute(UseCaseDsl app)
     {
         (await app.Erp().ReturnsProduct()
@@ -88,6 +97,7 @@ public class GivenProduct : BaseGiven, IGivenProduct
             .Category(_category)
             .Brand(_brand)
             .ImageUrl(_imageUrl)
+            .AvailableQuantity(_availableQuantity)
             .Execute())
             .ShouldSucceed();
     }

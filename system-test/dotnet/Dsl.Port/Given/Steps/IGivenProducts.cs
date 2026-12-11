@@ -15,4 +15,7 @@ public interface IGivenProducts : IGivenStep
 
     /// <summary>The photo the ERP gives a product already added, as the ERP's own path (such as /erp/images/HP-15.jpg).</summary>
     IGivenProducts WithImageUrl(string sku, string imageUrl);
+
+    /// <summary>The units the ERP reports in stock for a product already added (stub only: the real ERP's stock is read-only).</summary>
+    IGivenProducts WithAvailableQuantity(string sku, int availableQuantity);
 }

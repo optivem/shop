@@ -22,8 +22,8 @@ public class ErpStubDriver : BaseErpDriver<ErpStubClient>
     private static readonly TimeSpan OutageRecovery = TimeSpan.FromSeconds(1);
 
     /// <summary>
-    /// The stock the stub reports for every product. Available quantity is read-only in the real ERP (it reflects
-    /// actual stock), so scenarios cannot set it; the stub just reports a fixed in-stock quantity.
+    /// The stock the stub reports for a product whose scenario sets none. Available quantity is read-only in the real
+    /// ERP (it reflects actual stock), so only the stub reports a scenario's own quantity.
     /// </summary>
     private const int StubAvailableQuantity = 100;
 
@@ -75,7 +75,7 @@ public class ErpStubDriver : BaseErpDriver<ErpStubClient>
             Category = request.Category ?? DefaultCategory,
             Brand = request.Brand ?? DefaultBrand,
             ImageUrl = request.ImageUrl,
-            AvailableQuantity = StubAvailableQuantity
+            AvailableQuantity = request.AvailableQuantity ?? StubAvailableQuantity
         };
 
     public override Task<Result<VoidValue, ErpErrorResponse>> ReturnsPromotionAsync(ReturnsPromotionRequest request)

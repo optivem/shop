@@ -57,6 +57,24 @@ forChannels(ChannelType.UI, ChannelType.API)(() => {
         },
     );
 
+    // Stock: an order above the available quantity is rejected with the number of units in stock
+    // (optivem/shop#432 / #433).
+    test.fixme('shouldRejectAnOrderAboveTheStock', async ({ scenario }) => {
+        await scenario
+            .given()
+            .product()
+            .withSku('DELL-XPS')
+            .withAvailableQuantity(2)
+            .when()
+            .placeOrder()
+            .withSku('DELL-XPS')
+            .withQuantity('3')
+            .then()
+            .shouldFail()
+            .errorMessage('The request contains one or more validation errors')
+            .fieldErrorMessage('quantity', 'Only 2 units are in stock');
+    });
+
     test('shouldRejectOrderWithNegativeQuantity', criteria('UC-001.8'), async ({ scenario }) => {
         await scenario
             .when()

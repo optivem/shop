@@ -7,4 +7,6 @@ export interface ReturnsProductRequest {
   category?: string;
   brand?: string;
   imageUrl?: string;
+  /** Units the ERP reports in stock; unset leaves the driver's default. */
+  availableQuantity?: number;
 }

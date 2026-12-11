@@ -16,6 +16,7 @@ public class ReturnsProduct : BaseErpUseCase<VoidValue, VoidVerification>
     private string? _category;
     private string? _brand;
     private string? _imageUrl;
+    private int? _availableQuantity;
 
     public ReturnsProduct(IErpDriver driver, UseCaseContext context)
         : base(driver, context)
@@ -69,6 +70,12 @@ public class ReturnsProduct : BaseErpUseCase<VoidValue, VoidVerification>
         return this;
     }
 
+    public ReturnsProduct AvailableQuantity(int? availableQuantity)
+    {
+        _availableQuantity = availableQuantity;
+        return this;
+    }
+
     public override async Task<ErpUseCaseResult<VoidValue, VoidVerification>> Execute()
     {
         var sku = _context.GetParamValue(_skuParamAlias);
@@ -81,7 +88,8 @@ public class ReturnsProduct : BaseErpUseCase<VoidValue, VoidVerification>
             Description = _description,
             Category = _category,
             Brand = _brand,
-            ImageUrl = _imageUrl
+            ImageUrl = _imageUrl,
+            AvailableQuantity = _availableQuantity
         };
 
         var result = await _driver.ReturnsProductAsync(request);

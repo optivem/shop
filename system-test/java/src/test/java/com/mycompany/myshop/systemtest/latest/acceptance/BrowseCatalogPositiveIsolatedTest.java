@@ -4,6 +4,7 @@ import com.mycompany.myshop.systemtest.latest.acceptance.base.BaseBrowseCatalogT
 import com.mycompany.myshop.testkit.channel.ChannelType;
 import com.optivem.testing.Channel;
 import com.optivem.testing.Isolated;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.TestTemplate;
 import org.junit.jupiter.params.provider.Arguments;
@@ -64,6 +65,34 @@ class BrowseCatalogPositiveIsolatedTest extends BaseBrowseCatalogTest {
                     .catalog()
                         .showsProducts(ALL_PRODUCTS)
                         .showsPhotoOfEveryProduct();
+    }
+
+    // Stock: the catalog reports each product's available quantity as the ERP reports it.
+    @TestTemplate
+    @Channel(ChannelType.API)
+    void shouldReportTheAvailableQuantityTheErpReports() {
+        givenTheCatalog()
+                .withAvailableQuantity(DELL_XPS, 0)
+                .withAvailableQuantity(HP_15, 2)
+                .when().browseCatalog()
+                .then().shouldSucceed()
+                    .catalog()
+                        .hasAvailableQuantity(DELL_XPS, 0)
+                        .hasAvailableQuantity(HP_15, 2);
+    }
+
+    // Stock: a product with no stock is shown as out of stock and cannot be added to the cart. The out-of-stock
+    // check on the page comes with the markup that shows it.
+    @Disabled("optivem/shop#432 / #433")
+    @TestTemplate
+    @Channel(ChannelType.UI)
+    void aProductWithNoStockShouldBeShownAsOutOfStock() {
+        givenTheCatalog()
+                .withAvailableQuantity(DELL_XPS, 0)
+                .when().browseCatalog()
+                .then().shouldSucceed()
+                    .catalog()
+                        .showsProducts(ALL_PRODUCTS);
     }
 
     @Tag("UC-006.2")

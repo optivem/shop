@@ -15,6 +15,7 @@ public class GivenProductImpl extends BaseGivenStep implements GivenProduct {
     private String category;
     private String brand;
     private String imageUrl;
+    private Integer availableQuantity;
 
     public GivenProductImpl(GivenImpl given) {
         super(given);
@@ -63,6 +64,12 @@ public class GivenProductImpl extends BaseGivenStep implements GivenProduct {
     }
 
     @Override
+    public GivenProductImpl withAvailableQuantity(int availableQuantity) {
+        this.availableQuantity = availableQuantity;
+        return this;
+    }
+
+    @Override
     public void execute(UseCaseDsl app) {
         app.erp().returnsProduct()
                 .sku(sku)
@@ -72,6 +79,7 @@ public class GivenProductImpl extends BaseGivenStep implements GivenProduct {
                 .category(category)
                 .brand(brand)
                 .imageUrl(imageUrl)
+                .availableQuantity(availableQuantity)
                 .execute()
                 .shouldSucceed();
     }

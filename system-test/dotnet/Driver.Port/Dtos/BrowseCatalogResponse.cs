@@ -31,5 +31,8 @@ public class BrowseCatalogResponse
 
         /// <summary>Whether the photo has loaded in the browser (UI only; null on the API channel).</summary>
         public bool? ImageLoaded { get; set; }
+
+        /// <summary>Units in stock, as the API reports them (API channel only; null on the UI channel).</summary>
+        public int? AvailableQuantity { get; set; }
     }
 }
