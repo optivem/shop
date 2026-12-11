@@ -123,6 +123,8 @@ else
   NEONCTL_PIN=$(sed -n 's/^NEONCTL_VERSION=//p' "$(dirname "$0")/terraform/neon.sh" | tr -d '\r')
   [[ -n "$NEONCTL_PIN" ]] || { echo "❌ Could not read NEONCTL_VERSION from terraform/neon.sh"; exit 1; }
   check "$cloud_kind" "neonctl CLI (or npx)" "if command -v neonctl >/dev/null; then neonctl --version; else command -v npx >/dev/null && echo 'via npx: neonctl@$NEONCTL_PIN'; fi" "" "" "" "" "" "npm i -g neonctl@$NEONCTL_PIN (or install Node.js, whose npx runs the pinned version)" "neonctl auth"
+  # psql: setup-gcp.sh --env gives an environment its own Neon role and databases through SQL, which neonctl can't run
+  check "$cloud_kind" "psql (PostgreSQL client)" "psql --version" "" "" "" PostgreSQL.PostgreSQL libpq "apt install postgresql-client (Debian/Ubuntu)"
 fi
 check "$cloud_kind" "jq" "jq --version" "" "" "" jqlang.jq jq "https://jqlang.org/download"
 # yq (mikefarah/yq v4) reads cloud.yaml, the cloud settings (terraform/README.md, "Cloud settings")

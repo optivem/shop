@@ -28,6 +28,11 @@ echo "${YQ_SHA256}  ${YQ_TMP}" | sha256sum -c - >/dev/null || { echo "yq checksu
 sudo install -m 0755 "$YQ_TMP" /usr/local/bin/yq
 rm -f "$YQ_TMP"
 
+# psql (PostgreSQL client): setup-gcp.sh --env gives each environment its own Neon role and databases through SQL
+sudo apt-get update -qq
+sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends postgresql-client
+sudo rm -rf /var/lib/apt/lists/*
+
 echo "=== Verifying devcontainer tools ==="
 echo ""
 
@@ -53,6 +58,7 @@ check dotnet    "dotnet --version"
 check pwsh      "pwsh --version"
 check jq        "jq --version"
 check yq        "yq --version"
+check psql      "psql --version"
 check claude    "claude --version"
 
 echo ""
