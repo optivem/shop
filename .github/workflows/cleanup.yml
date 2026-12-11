@@ -48,9 +48,13 @@ jobs:
           protected-environments: ${{ inputs.include-production && '' || '*-production,production' }}
           dry-run: ${{ inputs.dry-run || false }}
 
-      # 7-day retention ensures any flavor RC named in a not-yet-promoted meta-rc
-      # manifest survives long enough to be promoted. Covers long weekends and
-      # queued release runs. See plans/20260514-0652-shop-meta-release-manifest.md.
+      # 7-day retention keeps a superseded flavor RC (no final release yet) named in
+      # a not-yet-promoted meta-rc manifest long enough to be promoted. It does NOT
+      # protect an RC whose version already has a final release: those RC tags are
+      # deleted on the next run regardless of age. So after a partial meta release
+      # (some flavors promoted, tag-meta-release skipped) every pending meta-rc naming
+      # a released flavor RC is unpromotable; build a fresh meta-rc instead
+      # (optivem/shop#469).
       - name: Cleanup Prereleases
         uses: optivem/actions/cleanup-prereleases@v1
         with:
