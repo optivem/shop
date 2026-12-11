@@ -8,7 +8,7 @@ How to verify changes locally and make schema changes safely.
 
 ## Prerequisites
 
-Install these SDKs locally, matching the versions CI uses. `./compile-all.sh` and the system tests build every language, so a missing SDK fails the build.
+Install these tools locally, matching the versions CI uses. `./compile-all.sh` and the system tests build every language, so a missing SDK fails the build.
 
 | Toolchain | Version | Install (Windows) |
 |---|---|---|
@@ -16,6 +16,8 @@ Install these SDKs locally, matching the versions CI uses. `./compile-all.sh` an
 | JDK | 21 | `winget install Microsoft.OpenJDK.21` |
 | Node.js | 26 | `winget install OpenJS.NodeJS.LTS` |
 | Docker | — | Docker Desktop |
+| gh CLI | — | `winget install --id GitHub.cli -e`, then `gh auth login` |
+| gh optivem extension | — | `gh extension install optivem/gh-optivem` (after the gh CLI) |
 
 A .NET SDK older than 11 fails with `NETSDK1045` ("does not support targeting .NET 11.0").
 
