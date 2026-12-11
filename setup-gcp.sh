@@ -49,6 +49,14 @@ for flavor in "${SELECTED_FLAVORS[@]}"; do
 done
 (( ${#SELECTED_FLAVORS[@]} > 0 )) || { echo "❌ FLAVORS names no flavor." >&2; exit 1; }
 
+# Check the tools first, before cloud.yaml is read (that needs yq): every missing tool is listed with its
+# install line (winget, brew, or a link), so one round of installs is enough.
+echo "Checking prerequisites..."
+if ! "$(dirname "$0")/check-prereqs.sh" --cloud; then
+  echo "❌ Install the missing tools above (reopen the terminal afterwards), then run this script again." >&2
+  exit 1
+fi
+
 # Settings from cloud.yaml (terraform/README.md, "Cloud settings"): the environment's section over defaults.
 # Checked before anything is created.
 # shellcheck source=terraform/cloud-settings.sh
@@ -100,12 +108,7 @@ db_load_provider "$CS_DB_PROVIDER"
 # shellcheck source=terraform/kill-switch.sh
 source "$(dirname "$0")/terraform/kill-switch.sh"
 
-# Check prerequisites
-echo "Checking prerequisites..."
 PREREQ_OK=true
-
-"$(dirname "$0")/check-prereqs.sh" --cloud || PREREQ_OK=false
-
 GCP_ACCOUNT=$(gcloud auth list --filter=status:ACTIVE --format="value(account)" 2> /dev/null | head -1) || GCP_ACCOUNT=""
 [[ -n "$GCP_ACCOUNT" ]] && echo "  ✅ Google Cloud account: $GCP_ACCOUNT"
 
