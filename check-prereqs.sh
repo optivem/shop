@@ -124,7 +124,15 @@ else
   [[ -n "$NEONCTL_PIN" ]] || { echo "❌ Could not read NEONCTL_VERSION from terraform/neon.sh"; exit 1; }
   check "$cloud_kind" "neonctl CLI (or npx)" "if command -v neonctl >/dev/null; then neonctl --version; else command -v npx >/dev/null && echo 'via npx: neonctl@$NEONCTL_PIN'; fi" "" "" "" "" "" "npm i -g neonctl@$NEONCTL_PIN (or install Node.js, whose npx runs the pinned version)" "neonctl auth"
   # psql: setup-gcp.sh --env gives an environment its own Neon role and databases through SQL, which neonctl can't run
-  check "$cloud_kind" "psql (PostgreSQL client)" "psql --version" "" "" "" PostgreSQL.PostgreSQL libpq "apt install postgresql-client (Debian/Ubuntu)"
+  check "$cloud_kind" "psql (PostgreSQL client)" "psql --version" "" "" "" PostgreSQL.PostgreSQL.16 libpq "apt install postgresql-client (Debian/Ubuntu)"
+  # winget's PostgreSQL package is the full installer: install only the command-line tools, and put them on PATH
+  if ! command -v psql >/dev/null 2>&1; then
+    case "$(uname -s)" in
+      MINGW*|MSYS*|CYGWIN*)
+        echo "   Client only: winget install --id PostgreSQL.PostgreSQL.16 -e --override \"--mode unattended --enable-components commandlinetools --disable-components server,pgAdmin,stackbuilder\""
+        echo "   Then: echo 'export PATH=\"\$PATH:/c/Program Files/PostgreSQL/16/bin\"' >> ~/.bashrc   (the installer doesn't add it to PATH)" ;;
+    esac
+  fi
 fi
 check "$cloud_kind" "jq" "jq --version" "" "" "" jqlang.jq jq "https://jqlang.org/download"
 # yq (mikefarah/yq v4) reads cloud.yaml, the cloud settings (terraform/README.md, "Cloud settings")
