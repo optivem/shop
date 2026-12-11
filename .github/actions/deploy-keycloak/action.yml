@@ -105,12 +105,18 @@ runs:
         kc_db="$(jq -r --arg d "${SYSTEM//-/_}_keycloak" '.keycloak_database // $d' <<< "$db")"
         [[ "$kc_db" =~ ^[A-Za-z0-9_]+$ ]] || { echo "::error::Not a database name in ${SYSTEM}-db: $kc_db"; exit 1; }
         env_file="${RUNNER_TEMP}/keycloak-env.json"
+        # KC_DB_POOL_MAX_SIZE: at most 20 database connections (Keycloak's default is 100). The Keycloak
+        # database shares one small Postgres compute with every shop database, and each connection is a
+        # Postgres backend with its own memory. Under parallel acceptance teardowns Keycloak ran 46 request
+        # threads at once, each holding a connection, and the compute answered "out of memory" (shop#412).
+        # Requests above the cap wait for a free connection instead.
         jq -n \
           --arg host "$hostname" \
           --arg dburl "jdbc:postgresql://${db_host}:${db_port}/${kc_db}?sslmode=require" \
           --arg dbuser "$db_user" --arg dbpass "$db_password" \
           --arg system "$SYSTEM" --arg suffix "${PROJECT_NUMBER}.${REGION}.run.app" \
           '{KC_HOSTNAME:$host, KC_DB_URL:$dburl, KC_DB_USERNAME:$dbuser, KC_DB_PASSWORD:$dbpass,
+            KC_DB_POOL_MAX_SIZE:"20",
             KC_BOOTSTRAP_ADMIN_USERNAME:"admin", SYSTEM:$system, RUN_APP_SUFFIX:$suffix}' > "$env_file"
         # One instance: Keycloak keeps in-flight logins in local memory and Cloud Run instances can't
         # cluster, so a second instance makes login form posts fail with expired_code (UI tests hang).

@@ -27,7 +27,9 @@ Service names, with `<system>` from the `SYSTEM_NAME` repo variable and `<flavor
 | Production | `<system>-<flavor>-production` | `<system>-<flavor>-production-frontend`, `-production-backend` |
 
 Each has the `run.app` URL `https://<service>-<project-number>.<region>.run.app`. All of them share one
-Keycloak (`<system>-keycloak`), with a realm per stage.
+Keycloak (`<system>-keycloak`), with a realm per stage. Its database shares one Postgres compute with
+the shop databases, so `deploy-keycloak` caps Keycloak at 20 database connections (`KC_DB_POOL_MAX_SIZE`)
+to keep parallel acceptance runs from running that compute out of memory.
 
 ## Quick deploy
 
