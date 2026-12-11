@@ -13,7 +13,7 @@ be able to reach CI or production by being in the wrong folder.
 Load one by hand against a running database:
 
 ```bash
-psql "$DATABASE_URL" -v ON_ERROR_STOP=1 --single-transaction -f system/db/seed/demo-volume.sql
+psql -v ON_ERROR_STOP=1 --single-transaction -f system/db/seed/demo-volume.sql "$DATABASE_URL"
 ```
 
 `demo-volume.sql` is also loaded automatically by the `benchmark` Gradle task in

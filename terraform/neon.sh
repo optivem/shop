@@ -99,7 +99,9 @@ neon_connection_string() {
     | grep -E '^postgres(ql)?://' | tail -1
 }
 
-neon_psql() { psql "$1" -X -q -A -t -v ON_ERROR_STOP=1 "${@:2}"; }
+# neon_psql <connection string> <psql options>...: the connection string goes last, because psql on Windows stops reading
+# options at the first other argument (no reordering), so options after it were ignored and psql waited at its prompt
+neon_psql() { psql -X -q -A -t -v ON_ERROR_STOP=1 "${@:2}" "$1"; }
 
 # Gives database $1 to role $2, the environment's own, and closes it to every other role. Re-runnable: a database
 # the role already owns only gets the revokes again.

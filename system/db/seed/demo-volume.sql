@@ -6,7 +6,7 @@
 -- asserted about.
 --
 -- Run it by hand:
---   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 --single-transaction -f system/db/seed/demo-volume.sql
+--   psql -v ON_ERROR_STOP=1 --single-transaction -f system/db/seed/demo-volume.sql "$DATABASE_URL"
 --
 -- ...or let the benchmark harness load it (it does, from
 -- system/multitier/backend-clean-java/src/benchmark, via `./gradlew benchmark`).
