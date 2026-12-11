@@ -4,7 +4,7 @@ Opt-in and $0: one [`grafana/otel-lgtm`](https://github.com/grafana/docker-otel-
 
 ## How it is wired
 
-- **Compose:** the `otel-lgtm` service ([example](../docker/java/monolith/docker-compose.local.real.yml)) is byte-identical across all 24 compose files; [compose-drift.yml](../.github/workflows/compose-drift.yml) fails the build if a copy drifts.
+- **Compose:** the `otel-lgtm` service is declared once, in [docker/shared/compose.yml](../docker/shared/compose.yml), which all 24 compose files `include:`; [compose-drift.yml](../.github/workflows/compose-drift.yml) fails the build if a compose file stops including it.
 - **Backends** (`system` in monolith, `backend` in multitier) get a fixed `OTEL_SERVICE_NAME` (e.g. `shop-java-monolith`, `shop-dotnet-multitier-backend`), `OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf`, and `OTEL_EXPORTER_OTLP_ENDPOINT` passed through from your shell. They export OTLP only when that endpoint is set and non-empty, and log JSON with `trace_id` / `span_id`.
 - **Frontend (multitier):** the React app starts browser tracing only when its container gets `OTEL_BROWSER_EXPORTER_OTLP_ENDPOINT` (passed through from your shell, like the backend variable). Set it to the host URL `http://localhost:4318`, since the browser runs outside the Docker network. The browser's `fetch` calls then carry `traceparent`, so the trace starts in the browser. The collector in `otel-lgtm` already accepts CORS from `http://*` origins.
 - **Host ports:** Grafana `3900`, OTLP gRPC `4317`, OTLP HTTP `4318`. The ports are fixed, so run the profile on one stack at a time.

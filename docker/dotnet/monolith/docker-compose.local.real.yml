@@ -1,5 +1,10 @@
 name: my-shop-real
 
+# The shared services (postgres, db-migrate, keycloak, otel-lgtm, and the wiremock image)
+# are declared once in ../../shared/compose.yml.
+include:
+  - ../../shared/compose.yml
+
 services:
 
   system:
@@ -39,59 +44,12 @@ services:
     networks:
       - app-network
 
+  # The rest of keycloak is in ../../shared/compose.yml; this stack adds its hostname and host port.
   keycloak:
-    image: quay.io/keycloak/keycloak:26.8
-    command: start-dev --import-realm
     environment:
-      - KC_BOOTSTRAP_ADMIN_USERNAME=admin
-      - KC_BOOTSTRAP_ADMIN_PASSWORD=admin
       - KC_HOSTNAME=http://localhost:8291
-      - KC_HOSTNAME_BACKCHANNEL_DYNAMIC=true
-      - KC_HTTP_ENABLED=true
-      - KC_HEALTH_ENABLED=true
-      # Cap the heap (REL #66): the default is a share of host RAM, and test runs create and delete a user per test.
-      - JAVA_OPTS_KC_HEAP=-Xms256m -Xmx1g
     ports:
       - "8291:8080"
-    volumes:
-      - ../../keycloak/shop-realm.json:/opt/keycloak/data/import/shop-realm.json:ro
-    healthcheck:
-      test: ["CMD-SHELL", "exec 3<>/dev/tcp/localhost/9000 && echo -e 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 && grep -q '\"status\": \"UP\"' <&3"]
-      interval: 10s
-      timeout: 5s
-      retries: 30
-      start_period: 30s
-    networks:
-      - app-network
-
-  db-migrate:
-    image: flyway/flyway:13.12.2-alpine
-    command: -url=jdbc:postgresql://postgres:5432/app -user=app -password=app -locations=filesystem:/migrations migrate
-    environment:
-      FLYWAY_CLEAN_DISABLED: "true"
-    volumes:
-      - ../../../system/db/migrations:/migrations:ro
-    depends_on:
-      postgres:
-        condition: service_healthy
-    networks:
-      - app-network
-
-  postgres:
-    image: postgres:16-alpine
-    environment:
-      - POSTGRES_DB=app
-      - POSTGRES_USER=app
-      - POSTGRES_PASSWORD=app
-    volumes:
-      - postgres-data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U app -d app"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-    networks:
-      - app-network
 
   external-system-simulators:
     build:
@@ -130,26 +88,6 @@ services:
       start_period: 20s
     networks:
       - app-network
-
-  # Opt-in observability backend (OpenTelemetry -> Grafana LGTM: Tempo traces,
-  # Loki logs, Prometheus metrics). Off unless `--profile observability` is
-  # passed, so the default stack is unchanged. See docs/observability.md.
-  # Kept byte-identical across all 24 compose files (checked by compose-drift.yml).
-  otel-lgtm:
-    image: grafana/otel-lgtm:0.11.7
-    profiles: [observability]
-    ports:
-      - "3900:3000"
-      - "4317:4317"
-      - "4318:4318"
-    # SLO alert rules (docs/operations/slos.md), provisioned into Grafana at start-up.
-    volumes:
-      - ../../observability/grafana/alerting:/otel-lgtm/grafana/conf/provisioning/alerting:ro
-    networks:
-      - app-network
-
-volumes:
-  postgres-data:
 
 networks:
   app-network:

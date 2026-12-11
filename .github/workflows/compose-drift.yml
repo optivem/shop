@@ -1,18 +1,18 @@
 name: compose-drift
 
-# Asserts the `db-migrate` Flyway sidecar service and the opt-in `otel-lgtm`
-# observability service are each byte-identical across all 24 docker-compose
-# files. The block is duplicated (per decision #6 of
-# `plans/20260513-1530-shop-canonical-db-schema-via-migrations.md` in the
-# gh-optivem repo) so the scaffolder stays a simple `cp`; this check is the
-# enforcement that the duplicates do not drift. The `otel-lgtm` block follows
-# the same rule (see docs/observability.md), and so does the `kafka` broker
-# (see docs/events/order-placed.md).
+# The shared services (postgres, the `db-migrate` Flyway sidecar, keycloak, the
+# opt-in `otel-lgtm` observability service, and the wiremock image) are declared
+# once in docker/shared/compose.yml (see docs/observability.md). This check
+# asserts that each of the 24 docker-compose files includes it and does not
+# declare its own copy, that the `kafka` broker (see docs/events/order-placed.md),
+# still repeated in every file, is byte-identical across all 24, and that the
+# shared flyway, keycloak and wiremock tags equal their Dockerfile FROM tags.
 
 on:
   pull_request:
     paths:
       - 'docker/**/docker-compose.*.yml'
+      - 'docker/shared/compose.yml'
       - '.github/workflows/compose-drift.yml'
       - 'system/db/Dockerfile'
       - 'docker/keycloak/Dockerfile'
@@ -21,6 +21,7 @@ on:
     branches: [main]
     paths:
       - 'docker/**/docker-compose.*.yml'
+      - 'docker/shared/compose.yml'
       - '.github/workflows/compose-drift.yml'
       - 'system/db/Dockerfile'
       - 'docker/keycloak/Dockerfile'
@@ -34,91 +35,50 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  db-migrate-block:
+  shared-include:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
 
-      - name: Assert db-migrate service is identical across compose files
+      - name: Assert every compose file includes the shared services and has no copy of them
         run: |
           set -euo pipefail
           mapfile -t COMPOSE_FILES < <(find docker -type f -name 'docker-compose.*.yml' | sort)
-          echo "Comparing ${#COMPOSE_FILES[@]} compose files."
+          echo "Checking ${#COMPOSE_FILES[@]} compose files."
           if [ "${#COMPOSE_FILES[@]}" -ne 24 ]; then
             echo "::error::Expected 24 compose files, found ${#COMPOSE_FILES[@]}."
             exit 1
           fi
-          # Normalise each file's db-migrate block to canonical YAML, hash it,
-          # then assert there's exactly one unique hash across all files.
-          UNIQUE_HASHES=$(
-            for f in "${COMPOSE_FILES[@]}"; do
-              yq -o=yaml '.services.db-migrate' "$f" | sha256sum | awk '{print $1}'
-            done | sort -u
-          )
-          UNIQUE_COUNT=$(echo "$UNIQUE_HASHES" | wc -l)
-          if [ "$UNIQUE_COUNT" -ne 1 ]; then
-            echo "::error::db-migrate service block differs across compose files (found $UNIQUE_COUNT distinct variants)."
-            echo "Per-file hashes:"
-            for f in "${COMPOSE_FILES[@]}"; do
-              h=$(yq -o=yaml '.services.db-migrate' "$f" | sha256sum | awk '{print $1}')
-              echo "  $h  $f"
-            done
-            echo
-            echo "To inspect a divergence, run:"
-            echo "  diff <(yq -o=yaml .services.db-migrate <FILE_A>) <(yq -o=yaml .services.db-migrate <FILE_B>)"
-            exit 1
-          fi
-          echo "All ${#COMPOSE_FILES[@]} compose files share an identical db-migrate block."
-
-  otel-lgtm-block:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Assert otel-lgtm service is identical across compose files
-        run: |
-          set -euo pipefail
-          mapfile -t COMPOSE_FILES < <(find docker -type f -name 'docker-compose.*.yml' | sort)
-          echo "Comparing ${#COMPOSE_FILES[@]} compose files."
-          if [ "${#COMPOSE_FILES[@]}" -ne 24 ]; then
-            echo "::error::Expected 24 compose files, found ${#COMPOSE_FILES[@]}."
-            exit 1
-          fi
-          # A file missing the block would yield `null` for every such file and
-          # could still collapse to one hash, so assert presence first.
-          MISSING=0
+          SHARED=../../shared/compose.yml
+          status=0
           for f in "${COMPOSE_FILES[@]}"; do
-            if [ "$(yq '.services | has("otel-lgtm")' "$f")" != "true" ]; then
-              echo "::error file=$f::otel-lgtm service is missing from $f."
-              MISSING=1
+            if [ "$(yq '[.include[] | select(. == "'"$SHARED"'")] | length' "$f")" != "1" ]; then
+              echo "::error file=$f::$f does not include $SHARED."
+              status=1
+            fi
+            for svc in postgres db-migrate otel-lgtm; do
+              if [ "$(yq '.services | has("'"$svc"'")' "$f")" != "false" ]; then
+                echo "::error file=$f::$f declares $svc, which belongs only in docker/shared/compose.yml."
+                status=1
+              fi
+            done
+            if [ "$(yq '.services.keycloak | has("image")' "$f")" != "false" ]; then
+              echo "::error file=$f::$f sets the keycloak image, which belongs only in docker/shared/compose.yml."
+              status=1
+            fi
+            if [ "$(yq '.services | has("external-system-stubs")' "$f")" == "true" ]; then
+              if [ "$(yq '.services.external-system-stubs.extends.service' "$f")" != "wiremock" ] \
+                || [ "$(yq '.services.external-system-stubs | has("image")' "$f")" != "false" ]; then
+                echo "::error file=$f::external-system-stubs in $f must extend the shared wiremock service without its own image."
+                status=1
+              fi
             fi
           done
-          if [ "$MISSING" -ne 0 ]; then
-            exit 1
+          if [ "$status" -eq 0 ]; then
+            echo "All ${#COMPOSE_FILES[@]} compose files include $SHARED and declare no shared service of their own."
           fi
-          # Normalise each file's otel-lgtm block to canonical YAML, hash it,
-          # then assert there's exactly one unique hash across all files.
-          UNIQUE_HASHES=$(
-            for f in "${COMPOSE_FILES[@]}"; do
-              yq -o=yaml '.services.otel-lgtm' "$f" | sha256sum | awk '{print $1}'
-            done | sort -u
-          )
-          UNIQUE_COUNT=$(echo "$UNIQUE_HASHES" | wc -l)
-          if [ "$UNIQUE_COUNT" -ne 1 ]; then
-            echo "::error::otel-lgtm service block differs across compose files (found $UNIQUE_COUNT distinct variants)."
-            echo "Per-file hashes:"
-            for f in "${COMPOSE_FILES[@]}"; do
-              h=$(yq -o=yaml '.services.otel-lgtm' "$f" | sha256sum | awk '{print $1}')
-              echo "  $h  $f"
-            done
-            echo
-            echo "To inspect a divergence, run:"
-            echo "  diff <(yq -o=yaml .services.otel-lgtm <FILE_A>) <(yq -o=yaml .services.otel-lgtm <FILE_B>)"
-            exit 1
-          fi
-          echo "All ${#COMPOSE_FILES[@]} compose files share an identical otel-lgtm block."
+          exit "$status"
 
   kafka-block:
     runs-on: ubuntu-latest
@@ -185,9 +145,9 @@ jobs:
           HAS_KEYCLOAK: ${{ steps.keycloak.outputs.has-keycloak }}
         run: |
           set -euo pipefail
-          # Dependabot bumps the Dockerfile FROM lines (the compose files are not covered), so
-          # a compose image that lags its Dockerfile means the stack under test is not the
-          # image that ships. Compare `repo:tag` (the Dockerfile's @sha256 digest is dropped).
+          # Dependabot bumps the Dockerfile FROM lines and the shared compose file in separate
+          # PRs, so a compose image that lags its Dockerfile means the stack under test is not
+          # the image that ships. Compare `repo:tag` (the Dockerfile's @sha256 digest is dropped).
           check() {
             local image_repo="$1" dockerfile="$2"
             local want
@@ -206,7 +166,7 @@ jobs:
                   status=1
                 fi
               done < <(yq '.services[].image | select(. == "'"${image_repo}"':*")' "$f")
-            done < <(find docker -type f -name 'docker-compose.*.yml' | sort)
+            done < <({ echo docker/shared/compose.yml; find docker -type f -name 'docker-compose.*.yml' | sort; })
             if [ "$found" -eq 0 ]; then
               echo "::error::No compose service uses ${image_repo}; the check would pass vacuously."
               return 1
