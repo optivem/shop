@@ -79,8 +79,8 @@ also costs $0.
 
 Only the reference variant (multitier-typescript) gets custom domains. Only its frontend is mapped; the
 backend stays on `run.app`, and the frontend proxies `/api` to it. The other five flavors, and repos
-scaffolded from this one, stay on `run.app` until you opt in. The one exception is the shared Keycloak,
-which has its own domain for every flavor (see [Keycloak](#keycloak) below).
+scaffolded from this one, stay on `run.app` until you opt in. The one exception is Keycloak, which has
+its own domain for every flavor: one per GCP project (see [Keycloak](#keycloak) below).
 
 The domains are opt-in through five repo variables, which `setup-custom-domains.sh` sets:
 
@@ -90,7 +90,7 @@ The domains are opt-in through five repo variables, which `setup-custom-domains.
 | `E2E_DOMAIN` | `shop-e2e.optivem.com` | `<system>-multitier-typescript-real-frontend` |
 | `QA_DOMAIN` | `shop-qa.optivem.com` | `<system>-multitier-typescript-qa-frontend` |
 | `PROD_DOMAIN` | `shop.optivem.com` | `<system>-multitier-typescript-production-frontend` |
-| `KEYCLOAK_DOMAIN` | `shop-auth.optivem.com` | `<system>-keycloak` (all flavors and stages; see [Keycloak](#keycloak)) |
+| `KEYCLOAK_DOMAIN` | `shop-auth.optivem.com` | `<system>-keycloak` (all flavors; the repo variable for qa and production, a GitHub Environment variable for an environment in its own project; see [Keycloak](#keycloak)) |
 
 If a variable is set, the stage workflow passes it on: `multitier-typescript-acceptance-stage.yml` (acc, E2E) to
 `_acceptance-stage.yml`, and `multitier-typescript-qa-stage.yml` / `multitier-typescript-prod-stage.yml` (QA, production)
@@ -106,8 +106,8 @@ If a variable is unset, the stage behaves exactly as it did before: everything s
 
 ### Keycloak
 
-`KEYCLOAK_DOMAIN` belongs to the one Keycloak that every flavor and stage shares, so `_acceptance-stage.yml`
-and `_deploy-stage.yml` read it directly (no caller passes it). When it is set:
+`KEYCLOAK_DOMAIN` belongs to the Keycloak of a GCP project, which every flavor and stage in that project
+shares, so `_acceptance-stage.yml` and `_deploy-stage.yml` read it directly (no caller passes it). When it is set:
 
 - `deploy-keycloak` sets Keycloak's public hostname (`KC_HOSTNAME`) to `https://<domain>`, so every realm
   (`shop`, `shop-qa`, `shop-prod`) issues tokens with `iss` = `https://<domain>/realms/<realm>` and serves
@@ -125,6 +125,57 @@ once, and every backend not yet redeployed rejects the new tokens until it is. R
 stage of all six flavors and the QA stages straight away; a production deploy picks up the new issuer
 with its next release (until then, login on that flavor's production fails). Deleting the variable
 switches back the same way.
+
+### Per-environment auth domain
+
+Each environment owns its frontend, its Keycloak and both domains. A Keycloak, and so its domain mapping,
+lives in one GCP project, so an environment in its own project (`./setup-gcp.sh --env <env>`) signs in on a
+Keycloak domain of its own:
+
+| Environment | Project | Keycloak domain |
+|---|---|---|
+| acceptance (with e2e, the acceptance stage's real stack) | its own (`shop-1a37fd`) | `shop-acc-auth.optivem.com` (`environments.acceptance.auth-domain`) |
+| qa, production | the main project (`shop-90b6e2`) | `shop-auth.optivem.com` (`auth.domain`) |
+
+In `cloud.yaml`, `environments.<env>.auth-domain` sets an environment's Keycloak domain (not for `e2e`);
+without it the environment uses `auth.domain` (see terraform/README.md, "Cloud settings"). `./setup-gcp.sh
+--env <env>` maps that domain to the project's `<system>-keycloak` and sets `KEYCLOAK_DOMAIN` on each of the
+environment's GitHub Environments (for acceptance: `acceptance` and `<architecture>-<language>-acceptance`),
+not the repo variable, which stays `shop-auth.optivem.com` for qa and production. `_acceptance-stage.yml`
+reads `KEYCLOAK_DOMAIN` in the jobs that run in the `<architecture>-<language>-acceptance` GitHub Environment,
+so that environment's value wins over the repo variable. `ACC_DOMAIN` and `E2E_DOMAIN` stay repo variables;
+only their mappings move. When qa or production move to their own project, they get their own `<env>-auth`
+domain the same way.
+
+**Moving acceptance to its own project** (one time, by the domain owner):
+
+1. **DNS.** Add a CNAME `shop-acc-auth.optivem.com` -> `ghs.googlehosted.com` (`shop-acc` and `shop-e2e`
+   keep their CNAMEs).
+2. **Free the frontend domains.** A domain maps in one project only, so delete the acceptance mappings in
+   the main project (they stop serving until the new certificates are issued):
+
+   ```bash
+   gcloud beta run domain-mappings delete --domain shop-acc.optivem.com --region us-central1 --project shop-90b6e2
+   gcloud beta run domain-mappings delete --domain shop-e2e.optivem.com --region us-central1 --project shop-90b6e2
+   ```
+
+   Keep `shop-auth.optivem.com` there: qa and production sign in on it.
+3. **Map and set the variables.** Run `./setup-gcp.sh --env acceptance`, which maps `shop-acc`, `shop-e2e` and
+   `shop-acc-auth` in the acceptance project and sets `KEYCLOAK_DOMAIN=shop-acc-auth.optivem.com` on the
+   acceptance GitHub Environments. Or run only the mapping step:
+
+   ```bash
+   PROJECT_ID=shop-1a37fd REGION=us-central1 SYSTEM=shop \
+   ACC_DOMAIN=shop-acc.optivem.com E2E_DOMAIN=shop-e2e.optivem.com \
+   KEYCLOAK_DOMAIN=shop-acc-auth.optivem.com \
+   GH_ENVS=$'acceptance\nmultitier-java-acceptance\nmultitier-dotnet-acceptance\nmultitier-typescript-acceptance\nmonolith-java-acceptance\nmonolith-dotnet-acceptance\nmonolith-typescript-acceptance' \
+   ./setup-custom-domains.sh
+   ```
+
+   A domain still mapped in the main project stops the script with the delete command for it. Re-run it
+   until every domain reports ready (15 to 60 minutes after the CNAME resolves).
+4. **Re-run the acceptance stages** of all six flavors: their Keycloak deploy switches the acceptance
+   Keycloak's issuer to `https://shop-acc-auth.optivem.com`, and their UI tests sign in on it.
 
 ### One-time setup (domain owner)
 
