@@ -30,6 +30,9 @@ set -euo pipefail
 #   only that environment's databases, and its credentials in the project's <system>-db secret (terraform/neon.sh)
 #   Without --env: one project for the whole system, state prefix <owner/repo>, repo-level variables.
 
+# The script cd's into terraform/ later, so files sourced after that use this absolute path
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+
 # shellcheck source=terraform/prompt.sh
 source "$(dirname "$0")/terraform/prompt.sh"
 # shellcheck source=terraform/state-backend.sh
@@ -268,7 +271,8 @@ echo "  ✅ GCP_SERVICE_ACCOUNT = $SA_EMAIL"
 echo "  ✅ SYSTEM_NAME = $SYSTEM"
 
 # Secret Manager values (created empty by Terraform; values never go through Terraform state)
-source "$(dirname "$0")/terraform/secrets-check.sh"
+# shellcheck source=terraform/secrets-check.sh
+source "$SCRIPT_DIR/terraform/secrets-check.sh"   # absolute: the script has cd'd into terraform/ by now
 
 echo ""
 echo "Provisioning the database ($CS_DB_PROVIDER)..."
