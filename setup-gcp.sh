@@ -165,7 +165,7 @@ echo ""
 
 # Before Terraform: with billing unlinked, its plan can't even read the project's resources
 echo "Checking the billing kill-switch..."
-restore_billing_if_killed "$BILLING_ACCOUNT" "$STATE_PROJECT" "$BILLING_KILL_SWITCH_AMOUNT" "$AUTO_APPROVE"
+restore_billing_if_killed "$BILLING_ACCOUNT" "$STATE_PROJECT" "$BILLING_KILL_SWITCH_AMOUNT" "$AUTO_APPROVE" "$ENVIRONMENT"
 echo ""
 
 # Initialize Terraform
