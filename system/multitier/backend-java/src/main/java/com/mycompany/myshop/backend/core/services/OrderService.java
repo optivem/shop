@@ -356,7 +356,7 @@ public class OrderService {
     /** Another customer's order is reported as non-existent, so its existence is not revealed. */
     private Order findAccessibleOrder(String orderNumber, CurrentUser user) {
         return orderRepository.findByOrderNumber(orderNumber)
-                .filter(order -> user.admin() || user.subject().equals(order.getOwner()))
+                .filter(order -> user.admin() || (user.subject() != null && user.subject().equals(order.getOwner())))
                 .orElseThrow(() -> new NotExistValidationException("Order " + orderNumber + " does not exist."));
     }
 

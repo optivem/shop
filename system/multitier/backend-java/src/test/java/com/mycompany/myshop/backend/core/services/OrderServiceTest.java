@@ -61,6 +61,7 @@ class OrderServiceTest {
 
     private static final CurrentUser CUSTOMER = new CurrentUser("customer-sub", "customer1", false);
     private static final CurrentUser OTHER_CUSTOMER = new CurrentUser("other-sub", "customer2", false);
+    private static final CurrentUser NO_SUBJECT = new CurrentUser(null, "nosub", false);
     private static final CurrentUser ADMIN = new CurrentUser("admin-sub", "admin1", true);
 
     private static final Instant NORMAL_TIME = Instant.parse("2025-06-15T10:00:00Z");
@@ -261,6 +262,15 @@ class OrderServiceTest {
 
         assertThat(thrown).isInstanceOf(NotExistValidationException.class);
         assertThat(order.getStatus()).isEqualTo(OrderStatus.PLACED);
+    }
+
+    @Test
+    void getAndCancelOrderHideOrderFromNonAdminWithoutSubject() {
+        givenNormalTime();
+        var order = placedOrder("ORD-001");
+        when(orderRepository.findByOrderNumber("ORD-001")).thenReturn(Optional.of(order));
+        assertThat(catchThrowable(() -> orderService.getOrder("ORD-001", NO_SUBJECT))).isInstanceOf(NotExistValidationException.class);
+        assertThat(catchThrowable(() -> orderService.cancelOrder("ORD-001", NO_SUBJECT))).isInstanceOf(NotExistValidationException.class);
     }
 
     @Test
