@@ -114,7 +114,7 @@ NEONCTL_PIN=$(sed -n 's/^NEONCTL_VERSION=//p' "$(dirname "$0")/terraform/neon.sh
 check "$cloud_kind" "neonctl CLI (or npx)" "if command -v neonctl >/dev/null; then neonctl --version; else command -v npx >/dev/null && echo 'via npx: neonctl@$NEONCTL_PIN'; fi" "" "" "" "" "" "npm i -g neonctl@$NEONCTL_PIN (or install Node.js, whose npx runs the pinned version)" "neonctl auth"
 check "$cloud_kind" "jq" "jq --version" "" "" "" jqlang.jq jq "https://jqlang.org/download"
 # yq (mikefarah/yq v4) reads cloud.yaml, the cloud settings (terraform/README.md, "Cloud settings")
-check "$cloud_kind" "yq" "yq --version" "" "" "" MikeFarah.yq yq "https://github.com/mikefarah/yq#install"
+check "$cloud_kind" "yq (mikefarah v4)" "yq --version" '^4\.' "" "" MikeFarah.yq yq "https://github.com/mikefarah/yq#install (the Go binary v4, not the Python yq)"
 
 echo ""
 if (( MISSING_REQUIRED > 0 )); then
