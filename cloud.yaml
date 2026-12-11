@@ -8,7 +8,7 @@ database:
   region: aws-us-east-2      # Neon region of the one Neon project
 auth:
   provider: keycloak         # keycloak | none; must match docker/keycloak/Dockerfile
-  domain: shop-auth.optivem.com   # custom domain of the one shared Keycloak
+  domain: shop-auth.optivem.com   # custom domain of the Keycloak of the main project (qa, production)
 
 # What an environment may change
 defaults:
@@ -20,11 +20,12 @@ defaults:
     min-instances: 0         # cold everywhere: scale to zero, production too
 
 # Each environment overrides only what differs, in practice its custom domain
-# (none: the Cloud Run URL only)
+# (none: the Cloud Run URL only) and, in its own GCP project, its Keycloak's domain (auth-domain)
 environments:
   acceptance:
     domain: shop-acc.optivem.com
-  e2e:                       # the acceptance stage's real stack; only domain
+    auth-domain: shop-acc-auth.optivem.com   # its own project's Keycloak (default: auth.domain)
+  e2e:                       # the acceptance stage's real stack; only domain (signs in against acceptance's Keycloak)
     domain: shop-e2e.optivem.com
   qa:
     domain: shop-qa.optivem.com

@@ -65,7 +65,7 @@ defaults:
   kill-switch-amount: 5
   cloud-run: { memory: 1Gi, cpu: 1, min-instances: 0 }
 environments:
-  acceptance: { domain: shop-acc.example.com }
+  acceptance: { domain: shop-acc.example.com, auth-domain: shop-acc-auth.example.com }
   e2e: { domain: shop-e2e.example.com }
   qa: { domain: shop-qa.example.com }
   production: { domain: shop.example.com }
@@ -79,18 +79,19 @@ The top level is one per system and never changes per environment; `defaults` ho
 | `database.provider` | `neon` | Where the databases live: `neon`, or `none` for a system without a database (see [Database providers](#database-providers)). One per system, not per environment. Anything else stops the setup and the pipelines. |
 | `database.region` | `aws-us-east-2` | Neon region of the one Neon project (closest to `us-central1`); used when the project is created. Not used with `none`. |
 | `auth.provider` | detected: `keycloak` when `docker/keycloak/Dockerfile` exists, else `none` | Sign-in: `keycloak` or `none` (see [Systems without sign-in](#systems-without-sign-in-keycloak)). Set, it must match the Dockerfile: `keycloak` without it, or `none` with it, stops the setup and the pipelines. |
-| `auth.domain` | none (run.app) | Custom domain of the one shared Keycloak; `keycloak` only. |
+| `auth.domain` | none (run.app) | Custom domain of the Keycloak of the main project, which every environment without an `auth-domain` of its own signs in against; `keycloak` only. |
 | `defaults.gcp-region` | `us-central1` | GCP region of the project and its Cloud Run services (Terraform `region`; the pipelines read it as `GCP_REGION`). An environment may override it. |
 | `defaults.kill-switch-amount` | `5` | Monthly cost (billing account currency) at which billing is unlinked (see [Kill-switch](#kill-switch)). One for every environment: an environment may not override it. |
 | `defaults.cloud-run.memory` | `1Gi` | Memory of the system (monolith) or backend (multitier) service. An environment may override it. |
 | `defaults.cloud-run.cpu` | `1` | CPU of the system or backend service. An environment may override it. |
 | `defaults.cloud-run.min-instances` | `0` | Minimum instances of the system, backend and frontend services: 0 scales to zero (cold, $0 when idle), production too. An environment may override it (see [What would start costing money](#what-would-start-costing-money)). |
 | `environments.<env>.domain` | none (run.app) | Custom domain of that environment's frontend: `acceptance` (the acceptance stage's stub stack), `e2e` (its real stack), `qa`, `production`. |
+| `environments.<env>.auth-domain` | `auth.domain` | Custom domain of that environment's own Keycloak, for an environment in its own GCP project (`./setup-gcp.sh --env <env>`), which deploys its own Keycloak there: a Keycloak (and its domain mapping) lives in one project. `acceptance`, `qa`, `production`; not `e2e`, which signs in against the acceptance environment's Keycloak. `keycloak` only, like `auth.domain`. |
 | `environments.<env>.gcp-region`, `.cloud-run` | `defaults` | That environment's own value. Not for `e2e`, which runs in the acceptance environment's project with its settings: `e2e` takes only `domain`. |
 
 Fail fast: `database` or `auth` under an environment (they are one per system), `kill-switch-amount` under an environment, and any key not in the table.
 
-**Who reads what.** `./setup-gcp.sh --env <env>` uses that environment's section over `defaults` (without `--env`: `defaults`, and the domains of every environment); with `--env` it maps only that environment's domains (`acceptance` also maps `e2e` and `auth.domain`). The setup passes the region to Terraform and the domains to `setup-custom-domains.sh`, which stores them as the `GCP_REGION` and `*_DOMAIN` GitHub variables the pipelines read, so a changed region or domain takes effect after a re-run of the setup. The pipelines read `cloud.yaml` themselves for sign-in (the `detect-keycloak` action) and the Cloud Run sizes (the `cloud-settings` action, in the deploy jobs of `_acceptance-stage.yml` and `_deploy-stage.yml`). `./teardown-gcp.sh` reads `system` when the Terraform state has none.
+**Who reads what.** `./setup-gcp.sh --env <env>` uses that environment's section over `defaults` (without `--env`: `defaults`, and the domains of every environment); with `--env` it maps only that environment's domains (`acceptance` also maps `e2e`), and the environment's Keycloak domain (its `auth-domain`, else `auth.domain`). The setup passes the region to Terraform and the domains to `setup-custom-domains.sh`, which stores them as the `GCP_REGION` and `*_DOMAIN` GitHub variables the pipelines read, so a changed region or domain takes effect after a re-run of the setup. The pipelines read `cloud.yaml` themselves for sign-in (the `detect-keycloak` action) and the Cloud Run sizes (the `cloud-settings` action, in the deploy jobs of `_acceptance-stage.yml` and `_deploy-stage.yml`). `./teardown-gcp.sh` reads `system` when the Terraform state has none.
 
 **Migration notes: the old overrides are gone.** `SYSTEM_NAME`, `KEYCLOAK` and `ACC_DOMAIN` / `E2E_DOMAIN` / `QA_DOMAIN` / `PROD_DOMAIN` / `KEYCLOAK_DOMAIN` given as environment variables to `./setup-gcp.sh` (`SYSTEM_NAME` to `./teardown-gcp.sh` too), and the repository variable `KEYCLOAK` read by the `detect-keycloak` action, no longer override `cloud.yaml`: the scripts and the action read only `cloud.yaml` (`system`, `auth.provider`, `environments.<env>.domain`, `auth.domain`). Move any such value into `cloud.yaml`, then delete the repository variable `KEYCLOAK` if you set one (`gh variable delete KEYCLOAK`). The `SYSTEM_NAME` and `*_DOMAIN` repository variables that remain are what `./setup-gcp.sh` and `setup-custom-domains.sh` write for the pipelines, not inputs. `BILLING_KILL_SWITCH_AMOUNT` stays an override for one run, to restore billing after the kill-switch fired (see [Kill-switch](#kill-switch)). `FLAVORS` is not a setting in `cloud.yaml`: it stays an environment variable of `./setup-gcp.sh`.
 

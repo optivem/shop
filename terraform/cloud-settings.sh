@@ -62,6 +62,16 @@ cs_env_value() {
 # The custom domain of environment $1 (acceptance, e2e, qa, production, ...), or nothing
 cs_domain() { cs_read ".environments[\"$1\"].domain"; }
 
+# The custom domain of the Keycloak that environment $1 signs in against: the environment's own auth-domain
+# (an environment in its own GCP project runs its own Keycloak), else auth.domain (the Keycloak of the main
+# project); nothing when neither is set. No environment: auth.domain.
+cs_auth_domain() {
+  local v=""
+  [[ -n "${1:-}" ]] && v=$(cs_read ".environments[\"$1\"][\"auth-domain\"]")
+  [[ -n "$v" ]] || v=$(cs_read '.auth.domain')
+  printf '%s' "$v"
+}
+
 # Whether the system ships the Keycloak image (the sign-in detection when auth.provider is unset)
 cs_dockerfile_has_keycloak() {
   if [[ -f "$(dirname "$CLOUD_SETTINGS_FILE")/docker/keycloak/Dockerfile" ]]; then echo true; else echo false; fi
@@ -97,10 +107,11 @@ cloud_settings_load() {
         return 1
       fi
       if [[ "$section" == e2e ]]; then
-        # e2e is the real stack of the acceptance stage, in the acceptance environment's project: only its domain is its own
+        # e2e is the real stack of the acceptance stage, in the acceptance environment's project: only its domain is its
+        # own (it signs in against the acceptance environment's Keycloak)
         cs_check_keys '.environments.e2e' 'environments.e2e (the acceptance stage'"'"'s real stack: only its domain is its own)' domain || return 1
       else
-        cs_check_keys ".environments[\"$section\"]" "environments.$section" domain gcp-region cloud-run || return 1
+        cs_check_keys ".environments[\"$section\"]" "environments.$section" domain auth-domain gcp-region cloud-run || return 1
         cs_check_keys ".environments[\"$section\"][\"cloud-run\"]" "environments.$section.cloud-run" memory cpu min-instances || return 1
       fi
     done < <(yq -r '(.environments // {}) | keys | .[]' "$CLOUD_SETTINGS_FILE" | tr -d '\r')
@@ -140,6 +151,10 @@ cloud_settings_load() {
     cs_fail "cloud.yaml: auth.domain is set, but the system has no Keycloak: remove auth.domain."
     return 1
   fi
+  if [[ "$CS_HAS_KEYCLOAK" != true && -n "$(yq -r '(.environments // {}) | to_entries | .[] | .value["auth-domain"] // ""' "$CLOUD_SETTINGS_FILE" 2> /dev/null | tr -d '\r')" ]]; then
+    cs_fail "cloud.yaml: an environment sets auth-domain, but the system has no Keycloak: remove it."
+    return 1
+  fi
 
   CS_KILL_SWITCH_AMOUNT=$(cs_read '.defaults["kill-switch-amount"]')
   CS_KILL_SWITCH_AMOUNT="${CS_KILL_SWITCH_AMOUNT:-$CS_DEFAULT_KILL_SWITCH_AMOUNT}"
@@ -158,7 +173,7 @@ cloud_settings_load() {
   [[ "$CS_RUN_CPU" =~ ^([0-9]+(\.[0-9]+)?|[0-9]+m)$ ]] || { cs_fail "cloud.yaml: cloud-run.cpu '$CS_RUN_CPU' is not a Cloud Run CPU (e.g. 1, 2, 500m)."; return 1; }
   [[ "$CS_RUN_MIN_INSTANCES" =~ ^[0-9]+$ ]] || { cs_fail "cloud.yaml: cloud-run.min-instances must be a whole number, not '$CS_RUN_MIN_INSTANCES'."; return 1; }
   local domain
-  for domain in "$CS_AUTH_DOMAIN" $(yq -r '(.environments // {}) | to_entries | .[] | .value.domain // ""' "$CLOUD_SETTINGS_FILE" 2> /dev/null | tr -d '\r'); do
+  for domain in "$CS_AUTH_DOMAIN" $(yq -r '(.environments // {}) | to_entries | .[] | (.value.domain // ""), (.value["auth-domain"] // "")' "$CLOUD_SETTINGS_FILE" 2> /dev/null | tr -d '\r'); do
     [[ -z "$domain" || "$domain" =~ ^[a-z0-9.-]+$ ]] || { cs_fail "cloud.yaml: '$domain' is not a domain."; return 1; }
   done
 }
