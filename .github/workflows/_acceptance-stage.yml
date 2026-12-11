@@ -372,7 +372,7 @@ jobs:
           project: ${{ vars.GCP_PROJECT_ID }}
           project-number: ${{ needs.shared-images.outputs.project-number }}
           region: ${{ vars.GCP_REGION }}
-          keycloak-domain: ${{ vars.KEYCLOAK_DOMAIN }}
+          keycloak-domain: ${{ vars.KEYCLOAK_DOMAIN != 'none' && vars.KEYCLOAK_DOMAIN || '' }}
           # The service account the system tests create customers with (realm shop only).
           reconcile-system-test-admin: 'true'
           # Sign-up (UC-013) on the existing shop realm (frontend-realm's default), which the realm import never updates.
@@ -419,8 +419,9 @@ jobs:
       HAS_KEYCLOAK: ${{ needs.shared-images.outputs.has-keycloak }}
       # Custom domain of the acceptance environment's Keycloak (setup-custom-domains.sh, docs/environments.md), read
       # here, in a job with the acceptance GitHub Environment, so its value wins over the repo variable. Empty keeps
-      # Keycloak on run.app. Set: the public URL every backend, frontend and harness uses (the token issuer).
-      KEYCLOAK_DOMAIN: ${{ vars.KEYCLOAK_DOMAIN }}
+      # Keycloak on run.app, and so does `none` (a GitHub Environment variable cannot be empty). Set: the public URL
+      # every backend, frontend and harness uses (the token issuer).
+      KEYCLOAK_DOMAIN: ${{ vars.KEYCLOAK_DOMAIN != 'none' && vars.KEYCLOAK_DOMAIN || '' }}
       # Stub stack only (mirrors docker/*/*/docker-compose.*.stub.yml): a short breaker open time, and a breaker that
       # opens only when every recent call failed, for every external system (ERP, Clock, Tax), so an outage test or one
       # slow burst at the single stubs instance doesn't leak errors into the tests after it. Names per language: Java (Resilience4j), .NET (Polly), TypeScript.
@@ -689,8 +690,9 @@ jobs:
       HAS_KEYCLOAK: ${{ needs.shared-images.outputs.has-keycloak }}
       # Custom domain of the acceptance environment's Keycloak (setup-custom-domains.sh, docs/environments.md), read
       # here, in a job with the acceptance GitHub Environment, so its value wins over the repo variable. Empty keeps
-      # Keycloak on run.app. Set: the public URL every backend, frontend and harness uses (the token issuer).
-      KEYCLOAK_DOMAIN: ${{ vars.KEYCLOAK_DOMAIN }}
+      # Keycloak on run.app, and so does `none` (a GitHub Environment variable cannot be empty). Set: the public URL
+      # every backend, frontend and harness uses (the token issuer).
+      KEYCLOAK_DOMAIN: ${{ vars.KEYCLOAK_DOMAIN != 'none' && vars.KEYCLOAK_DOMAIN || '' }}
       KC_TEST_ADMIN_SECRET: ${{ secrets.KEYCLOAK_TEST_ADMIN_CLIENT_SECRET }}
       REGION: ${{ vars.GCP_REGION }}
       PROJECT_NUMBER: ${{ needs.shared-images.outputs.project-number }}

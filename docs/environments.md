@@ -147,6 +147,10 @@ so that environment's value wins over the repo variable. `ACC_DOMAIN` and `E2E_D
 only their mappings move. When qa or production move to their own project, they get their own `<env>-auth`
 domain the same way.
 
+**Until the domains are mapped** (e.g. the CNAME cannot be added yet): set `KEYCLOAK_DOMAIN=none` on the acceptance
+GitHub Environments and delete the `ACC_DOMAIN` and `E2E_DOMAIN` repo variables: the acceptance stage then signs
+in on its own project's Keycloak on run.app. `./setup-gcp.sh --env acceptance` sets all three once the mappings are ready.
+
 **Moving acceptance to its own project** (one time, by the domain owner):
 
 1. **DNS.** Add a CNAME `shop-acc-auth.optivem.com` -> `ghs.googlehosted.com` (`shop-acc` and `shop-e2e`
