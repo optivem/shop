@@ -22,7 +22,8 @@
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "test:component": "jest --config ./test/jest-component.json",
-    "test:pact": "jest --config ./test/jest-pact.json"
+    "test:pact": "jest --config ./test/jest-pact.json",
+    "arch-check": "depcruise src --config .dependency-cruiser.cjs"
   },
   "engines": {
     "node": ">=22"
@@ -69,6 +70,7 @@
     "@types/node": "26.6.6",
     "@types/pg": "8.23.1",
     "@types/supertest": "7.2.1",
+    "dependency-cruiser": "18.9.1",
     "eslint": "10.15.0",
     "eslint-config-prettier": "10.1.8",
     "eslint-plugin-prettier": "5.5.7",

@@ -31,7 +31,11 @@ runs:
             dotnet format MyCompany.MyShop.Monolith.sln --verify-no-changes ;;
           system/multitier/backend-dotnet)
             dotnet format MyCompany.MyShop.Backend.slnx --verify-no-changes ;;
-          system/monolith/typescript|system/multitier/backend-typescript|system/multitier/frontend-react)
+          system/monolith/typescript|system/multitier/backend-typescript)
+            npm run lint
+            # Architecture rules (dependency-cruiser, .dependency-cruiser.cjs): a layering break fails the stage.
+            npm run arch-check ;;
+          system/multitier/frontend-react)
             npm run lint ;;
           *)
             echo "::error::lint: unknown project '$PROJECT'. Add it to .github/actions/lint/action.yml."
