@@ -103,4 +103,10 @@ Scenario: Should not cancel an order that has already been delivered
   When the customer cancels the order
   Then the cancellation is rejected
   And the customer is told "Order cannot be cancelled in its current status"
+
+@UC-003.9
+Scenario: Should email the customer when the order is cancelled
+  When the customer cancels the order
+  Then the order is cancelled successfully
+  And the customer is sent an "order cancelled" email
 ```

@@ -75,4 +75,10 @@ Scenario Outline: Should not deliver an order that is not placed
     | status    |
     | CANCELLED |
     | DELIVERED |
+
+@UC-012.7
+Scenario: Should email the customer when the order is delivered
+  When the admin delivers the order
+  Then the order is delivered successfully
+  And the customer is sent an "order delivered" email
 ```

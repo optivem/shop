@@ -6,7 +6,7 @@ title: Place Order
 # UC-001 Place Order
 
 **Primary actor:** Customer
-**Secondary actors:** ERP, Clock, Tax, Payment
+**Secondary actors:** ERP, Clock, Tax, Payment, Email
 
 ## Main Success Scenario
 1. The customer submits an order for a product: its SKU, a quantity, a shipping address (first name, last name, street, postal code, city and country) and, optionally, a coupon code.
@@ -18,6 +18,7 @@ title: Place Order
 7. The system calculates the price: the base price, the promotion if the ERP reports one, the coupon discount, the subtotal, tax at the rate of the shipping address's country and the total, rounding each amount once ([BR-1 to BR-7](business-rules.md)).
 8. The system takes the payment for the total from the Payment provider ([BR-13](business-rules.md)), stores the order with its shipping address and the payment reference, and records the coupon use ([BR-11](business-rules.md)).
 9. The system shows the customer the order confirmation with the order number.
+10. The system sends the customer an "order placed" email with the order number, and the Notification system records it ([BR-14](business-rules.md)). The email is sent after the order is stored, never before.
 
 ## Extensions
 - 1a. The customer orders through Quick order, which takes a country instead of a full shipping address:
@@ -45,6 +46,8 @@ title: Place Order
     - The system places no order and records no coupon use, and tells the customer the payment was declined. The use case ends.
 - 8b. The Payment provider is unavailable ([BR-13](business-rules.md)):
     - The system places no order and records no coupon use, and tells the customer payment is temporarily unavailable. The use case ends.
+- 10a. The Email service is unavailable ([BR-14](business-rules.md)):
+    - The order stays placed and the customer sees the confirmation. The system sends the email once the Email service is back.
 
 ## Dependencies
 
@@ -52,7 +55,7 @@ What this use case's acceptance tests run to set a scenario up (Given) and to ch
 
 - **Use cases (Given):** [UC-014 Create Admin](../UC-014-create-admin/use-case-narrative.md) (the scenario's admin publishes the coupons), [UC-004 Publish Coupon](../UC-004-publish-coupon/use-case-narrative.md), [UC-001 Place Order](../UC-001-place-order/use-case-narrative.md) (orders placed earlier)
 - **Use cases (Then):** [UC-002 View Order](../UC-002-view-order/use-case-narrative.md) (the placed order), [UC-005 Browse Coupons](../UC-005-browse-coupons/use-case-narrative.md) (the coupon's usage count)
-- **External systems (stubbed):** ERP, Tax, Clock, Payment
+- **External systems (stubbed):** ERP, Tax, Clock, Payment, Email
 
 ## Acceptance criteria
 

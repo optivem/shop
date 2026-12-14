@@ -128,6 +128,7 @@ graph LR
     Clock([Clock])
     Payment([Payment])
     Carrier([Carrier])
+    Email([Email])
 
     Visitor --> BrowseCatalog
     Visitor --> ViewProduct
@@ -160,6 +161,9 @@ graph LR
     PlaceOrder --> Payment
     ShipOrder --> Carrier
     TrackOrder --> Carrier
+    PlaceOrder --> Email
+    CancelOrder --> Email
+    ShipOrder --> Email
 ```
 
 ### Use case dependencies
