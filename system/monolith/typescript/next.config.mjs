@@ -35,6 +35,8 @@ const securityHeaders = [
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: "standalone",
+  // The Kafka client is a native addon (librdkafka): load it from node_modules at run time, never bundle it.
+  serverExternalPackages: ["@confluentinc/kafka-javascript"],
   // No "X-Powered-By: Next.js": it only tells a scanner what to aim at.
   poweredByHeader: false,
   headers() {

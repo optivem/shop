@@ -16,5 +16,8 @@ export async function register(): Promise<void> {
     // OpenTelemetry SDK so its pg instrumentation is in place first.
     const { startIdempotencyKeyPurge } = await import('./lib/idempotency-purge');
     startIdempotencyKeyPurge();
+    // Publishes OrderPlaced from the outbox to Kafka, only when KAFKA_BOOTSTRAP_SERVERS is set.
+    const { startOutboxRelay } = await import('./lib/outbox-relay');
+    startOutboxRelay();
   }
 }

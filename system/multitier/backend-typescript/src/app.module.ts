@@ -26,6 +26,8 @@ import { IdempotencyKey } from './core/entities/idempotency-key.entity';
 import { CustomerProfile } from './core/entities/customer-profile.entity';
 import { IdempotencyKeyStore } from './core/services/idempotency-key.store';
 import { IdempotencyKeyPurge } from './core/services/idempotency-key.purge';
+import { OrderPlacedOutbox } from './core/outbox/order-placed.outbox';
+import { OutboxRelayScheduler } from './core/outbox/outbox-relay.scheduler';
 import { AuthGuard } from './auth/auth.guard';
 import { loadAuthConfig } from './auth/auth.config';
 import { JwtVerifier } from './auth/jwt-verifier';
@@ -95,6 +97,8 @@ function parsePort(value: string): number {
     StatusService,
     IdempotencyKeyStore,
     IdempotencyKeyPurge,
+    OrderPlacedOutbox,
+    OutboxRelayScheduler,
     ErpGateway,
     ClockGateway,
     TaxGateway,

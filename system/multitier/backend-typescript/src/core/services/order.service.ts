@@ -28,6 +28,7 @@ import { PageSpec } from './page-spec';
 import type { IdempotencyKey } from '../entities/idempotency-key.entity';
 import type { CurrentUser } from '../../auth/current-user';
 import { toShippingAddress } from '../dtos/shipping-address.dto';
+import { OrderPlacedOutbox } from '../outbox/order-placed.outbox';
 
 @Injectable()
 export class OrderService {
@@ -44,6 +45,7 @@ export class OrderService {
     private readonly taxGateway: TaxGateway,
     private readonly couponService: CouponService,
     private readonly idempotencyKeys: IdempotencyKeyStore,
+    private readonly orderPlacedOutbox: OrderPlacedOutbox,
   ) {}
 
   private static readonly CREATED = 201;
@@ -189,8 +191,8 @@ export class OrderService {
     const response = new PlaceOrderResponse();
     response.orderNumber = orderNumber;
 
-    // The idempotency key, the coupon use and the order commit together, so a failure leaves none
-    // of them behind. The key goes first: a concurrent request with the same key fails on its
+    // The idempotency key, the coupon use, the order and its OrderPlaced outbox event commit
+    // together, so a failure leaves none of them behind. The key goes first: a concurrent request with the same key fails on its
     // unique index before it can touch the coupon.
     await this.orderRepository.manager.transaction(async (manager) => {
       if (idempotency) {
@@ -206,6 +208,13 @@ export class OrderService {
         await this.couponService.claimUsage(appliedCouponCode, manager);
       }
       await manager.withRepository(this.orderRepository).save(order);
+      await this.orderPlacedOutbox.append(manager, {
+        orderNumber: order.orderNumber,
+        sku: order.sku,
+        quantity: order.quantity,
+        totalPrice: order.totalPrice.toFixed(2),
+        placedAt: order.orderTimestamp.toISOString(),
+      });
     });
 
     return response;

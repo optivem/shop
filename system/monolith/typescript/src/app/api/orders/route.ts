@@ -20,6 +20,7 @@ import {
   unauthorizedResponse,
 } from '@/lib/errors';
 import { isRecord } from '@/lib/type-guards';
+import { appendOrderPlaced } from '@/lib/outbox';
 import { jsonResponseWithDecimals } from '@/lib/decimal-format';
 import { resolveCaller } from '@/lib/auth/caller';
 import { isPastEnd, pageEnvelope, resolvePage } from '@/lib/paging';
@@ -97,8 +98,8 @@ function usageLimitExceededMessage(couponCode: string): string {
 
 type NewOrder = Parameters<typeof insertOrder>[0];
 
-// The key row, the coupon use (a conditional UPDATE, so concurrent orders cannot exceed the limit)
-// and the order commit in one transaction; a rejection rolls all of them back.
+// The key row, the coupon use (a conditional UPDATE, so concurrent orders cannot exceed the limit),
+// the order and its OrderPlaced outbox event commit in one transaction; a rejection rolls all of them back.
 async function persistOrder(
   scope: IdempotencyScope | null,
   responseBody: string,
@@ -111,6 +112,13 @@ async function persistOrder(
         throw new OrderRejection(couponErrorResponse(usageLimitExceededMessage(appliedCouponCode)));
       }
       await insertOrder(order, db);
+      await appendOrderPlaced(db, {
+        orderNumber: order.orderNumber,
+        sku: order.sku,
+        quantity: order.quantity,
+        totalPrice: order.totalPrice.toFixed(2, Decimal.ROUND_HALF_UP),
+        placedAt: order.orderTimestamp.toISOString(),
+      });
     });
     return outcome.kind === 'placed' ? orderCreatedResponse(201, responseBody) : storedAnswerResponse(outcome);
   } catch (error) {

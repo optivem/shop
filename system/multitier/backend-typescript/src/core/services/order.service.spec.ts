@@ -16,6 +16,7 @@ import { IdempotencyKeyStore } from './idempotency-key.store';
 import { IdempotencyKey } from '../entities/idempotency-key.entity';
 import { QueryFailedError } from 'typeorm';
 import type { CurrentUser } from '../../auth/current-user';
+import type { OrderPlacedOutbox } from '../outbox/order-placed.outbox';
 
 const CUSTOMER: CurrentUser = {
   subject: 'sub-customer',
@@ -51,6 +52,7 @@ const DEC_31_CANCEL_BLACKOUT = new Date('2025-12-31T22:15:00Z');
 
 describe('OrderService', () => {
   let service: OrderService;
+  let orderPlacedOutbox: jest.Mocked<Pick<OrderPlacedOutbox, 'append'>>;
   let orderRepository: jest.Mocked<
     Pick<
       Repository<Order>,
@@ -99,6 +101,8 @@ describe('OrderService', () => {
       claim: jest.fn().mockResolvedValue(undefined),
     };
 
+    orderPlacedOutbox = { append: jest.fn().mockResolvedValue(undefined) };
+
     service = new OrderService(
       orderRepository as unknown as Repository<Order>,
       erpGateway as unknown as ErpGateway,
@@ -106,6 +110,7 @@ describe('OrderService', () => {
       taxGateway as unknown as TaxGateway,
       couponService as unknown as CouponService,
       idempotencyKeys as unknown as IdempotencyKeyStore,
+      orderPlacedOutbox,
     );
   });
 
@@ -488,6 +493,23 @@ describe('OrderService', () => {
         expect.anything(),
       );
       expect(orderRepository.save).toHaveBeenCalledTimes(1);
+    });
+
+    it('records the OrderPlaced event in the order transaction', async () => {
+      const response = await service.placeOrder(
+        buildRequest('BOOK-123', 2, 'US'),
+        CUSTOMER,
+      );
+
+      expect(orderPlacedOutbox.append).toHaveBeenCalledWith(
+        orderRepository.manager,
+        expect.objectContaining({
+          orderNumber: response.orderNumber,
+          sku: 'BOOK-123',
+          quantity: 2,
+          placedAt: expect.any(String) as unknown,
+        }),
+      );
     });
 
     it.each([undefined, '', '   '])(
