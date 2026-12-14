@@ -327,4 +327,17 @@ Scenario: Should require sign-in to place an order
   When the user places an order
   Then the order is rejected
   And the user is told "Authentication is required"
+
+@UC-001.19 @narrative-5c
+Scenario: Should reject order above the available stock
+  Given the ERP reports 2 units in stock for "DELL-XPS"
+  When the customer places an order for 3 units of "DELL-XPS"
+  Then the order is rejected
+  And the customer is told "Only 2 units are in stock"
+
+@UC-001.19
+Scenario: Should place order for exactly the available stock
+  Given the ERP reports 2 units in stock for "DELL-XPS"
+  When the customer places an order for 2 units of "DELL-XPS"
+  Then the order is placed successfully
 ```
