@@ -59,6 +59,8 @@ dependencies {
 
 	// WireMock (stub server for contract tests)
 	implementation 'org.wiremock:wiremock-standalone:3.13.2'
+	// Consumes the order-placed topic (KafkaOrderPlacedEventsDriver, in the shared test kit); the version comes from Spring Boot's dependency management.
+	implementation 'org.apache.kafka:kafka-clients'
 
 	// Assertions
 	implementation 'org.assertj:assertj-core'
