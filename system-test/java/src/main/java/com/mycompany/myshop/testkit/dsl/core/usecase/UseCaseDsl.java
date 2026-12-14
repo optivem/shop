@@ -238,6 +238,11 @@ public class UseCaseDsl implements Closeable {
         return channel;
     }
 
+    /** The value this scenario's operations stored under the alias (e.g. the real order number), else the alias itself. */
+    public String resultValue(String alias) {
+        return context.getResultValue(alias);
+    }
+
     public OrderPlacedEventsDriver orderPlacedEvents() {
         orderPlacedEventsDriver = getOrCreate(orderPlacedEventsDriver, orderPlacedEventsDriverSupplier);
         return orderPlacedEventsDriver;

@@ -687,6 +687,10 @@ jobs:
       GH_OPTIVEM_CONFIG: gh-optivem-${{ inputs.architecture }}-${{ inputs.test-language || inputs.language }}.yaml
       # Selects the acceptance environment in every test harness; every URL in it is overridden below.
       ENVIRONMENT: acceptance
+      # The cloud stacks run no Kafka broker (a paid service, left out by design): `none` makes the test harnesses
+      # skip the OrderPlaced event test here; it runs in the Docker Compose acceptance stage and locally.
+      KAFKA_BOOTSTRAP_SERVERS_STUB: none
+      KAFKA_BOOTSTRAP_SERVERS_REAL: none
       HAS_KEYCLOAK: ${{ needs.shared-images.outputs.has-keycloak }}
       # Custom domain of the acceptance environment's Keycloak (setup-custom-domains.sh, docs/environments.md), read
       # here, in a job with the acceptance GitHub Environment, so its value wins over the repo variable. Empty keeps

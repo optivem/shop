@@ -11,6 +11,7 @@
   <ItemGroup>
     <PackageReference Include="Optivem.Testing" Version="1.1.10" />
     <PackageReference Include="Shouldly" Version="4.3.0" />
+    <PackageReference Include="Xunit.SkippableFact" Version="1.5.85" />
   </ItemGroup>
 
   <ItemGroup>

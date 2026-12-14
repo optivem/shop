@@ -28,10 +28,15 @@ import com.mycompany.myshop.testkit.driver.adapter.api.MyShopApiDriver;
 import com.mycompany.myshop.testkit.driver.adapter.external.identity.KeycloakIdentityProviderDriver;
 import com.mycompany.myshop.testkit.driver.adapter.ui.MyShopUiDriver;
 import com.mycompany.myshop.systemtest.infrastructure.playwright.BrowserLifecycleExtension;
+import com.mycompany.myshop.testkit.driver.port.events.OrderPlacedEventsDriver;
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.extension.ExtendWith;
 
 @ExtendWith(BrowserLifecycleExtension.class)
 public abstract class BaseConfigurableTest {
+    /** KAFKA_BOOTSTRAP_SERVERS value of a stack that runs no Kafka broker. */
+    private static final String NO_KAFKA = "none";
+
     protected Environment getFixedEnvironment() {
         return null;
     }
@@ -73,8 +78,20 @@ public abstract class BaseConfigurableTest {
                 () -> createTaxDriver(configuration),
                 // Unchecked: the smoke check works without KEYCLOAK_URL; creating a user still requires it.
                 () -> new KeycloakIdentityProviderDriver(configuration.getKeycloakBaseUrl()),
-                () -> new KafkaOrderPlacedEventsDriver(configuration.getKafkaBootstrapServers())
+                () -> createOrderPlacedEventsDriver(configuration)
         );
+    }
+
+    /**
+     * A stack with no Kafka broker (the cloud stacks: KAFKA_BOOTSTRAP_SERVERS_<MODE>=none) skips the tests that read the
+     * order-placed topic; any other value, unreachable included, is consumed and fails the test when no event arrives.
+     */
+    private OrderPlacedEventsDriver createOrderPlacedEventsDriver(Configuration configuration) {
+        var bootstrapServers = configuration.getKafkaBootstrapServers();
+        if (NO_KAFKA.equals(bootstrapServers)) {
+            Assumptions.abort("This stack has no Kafka broker (KAFKA_BOOTSTRAP_SERVERS=" + NO_KAFKA + "): the OrderPlaced event is not checked here.");
+        }
+        return new KafkaOrderPlacedEventsDriver(bootstrapServers);
     }
 
     private MyShopDriver createMyShopDriverForChannel(Configuration configuration, String channel) {

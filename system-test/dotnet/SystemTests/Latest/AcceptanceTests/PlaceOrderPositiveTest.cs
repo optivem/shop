@@ -23,7 +23,7 @@ public class PlaceOrderPositiveTest : BaseAcceptanceTest
     }
 
     // Placing an order publishes an OrderPlaced event (docs/events/order-placed.md), read from the order-placed topic.
-    [Theory]
+    [SkippableTheory]
     [ChannelData(ChannelType.UI, ChannelType.API)]
     public async Task PlacingAnOrderShouldPublishAnOrderPlacedEvent(Channel channel)
     {

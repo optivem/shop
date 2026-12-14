@@ -11,6 +11,7 @@ using Driver.Port.External.Tax;
 using Dsl.Core.External.Tax;
 using Driver.Adapter.External.Erp;
 using Optivem.Testing;
+using Xunit;
 using Dsl.Core.Shared;
 using Driver.Adapter.External.Clock;
 using Driver.Adapter.External.Tax;
@@ -185,9 +186,23 @@ public class UseCaseDsl : IAsyncDisposable
     public IdentityProviderDsl IdentityProvider() => GetOrCreate(ref _identityProviderDsl, () => new IdentityProviderDsl(
         _identityProvider ??= new KeycloakIdentityProviderDriver(_configuration.KeycloakBaseUrl), _context));
 
-    /// <summary>The OrderPlaced events shop publishes, read from the order-placed topic.</summary>
-    public IOrderPlacedEventsDriver OrderPlacedEvents() => GetOrCreate(ref _orderPlacedEvents,
-        () => new KafkaOrderPlacedEventsDriver(_configuration.KafkaBootstrapServers));
+    /// <summary>KAFKA_BOOTSTRAP_SERVERS value of a stack that runs no Kafka broker.</summary>
+    private const string NoKafka = "none";
+
+    /// <summary>
+    /// The OrderPlaced events shop publishes, read from the order-placed topic. A stack with no Kafka broker (the cloud
+    /// stacks: KAFKA_BOOTSTRAP_SERVERS_&lt;MODE&gt;=none) skips the test (it must be a [SkippableTheory]); any other value,
+    /// unreachable included, is consumed and fails the test when no event arrives.
+    /// </summary>
+    public IOrderPlacedEventsDriver OrderPlacedEvents()
+    {
+        Skip.If(_configuration.KafkaBootstrapServers == NoKafka,
+            $"This stack has no Kafka broker (KAFKA_BOOTSTRAP_SERVERS={NoKafka}): the OrderPlaced event is not checked here.");
+        return GetOrCreate(ref _orderPlacedEvents, () => new KafkaOrderPlacedEventsDriver(_configuration.KafkaBootstrapServers));
+    }
+
+    /// <summary>The value this scenario's operations stored under the alias (e.g. the real order number), else the alias itself.</summary>
+    public string? ResultValue(string? alias) => _context.GetResultValue(alias);
 
     private async Task<IMyShopDriver> CreateMyShopDriverForChannelAsync(string channelType)
     {

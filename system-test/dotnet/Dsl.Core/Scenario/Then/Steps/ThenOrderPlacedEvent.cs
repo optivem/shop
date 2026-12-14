@@ -42,7 +42,9 @@ public class ThenOrderPlacedEvent : IThenOrderPlacedEvent
     private async Task Execute()
     {
         await _prelude();
-        var orderNumber = await _orderNumberFactory();
+        // The event is keyed by the order number shop assigned, not by the scenario's alias for the order.
+        var orderNumberAlias = await _orderNumberFactory();
+        var orderNumber = _app.ResultValue(orderNumberAlias) ?? orderNumberAlias;
         var orderPlaced = await _app.OrderPlacedEvents().AwaitOrderPlacedAsync(orderNumber, Timeout);
         foreach (var verification in _verifications)
         {

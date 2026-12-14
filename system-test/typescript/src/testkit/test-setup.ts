@@ -15,7 +15,7 @@ import { KeycloakIdentityProviderDriver } from './driver/adapter/external/identi
 import type { ErpDriver } from './driver/port/external/erp/erp-driver.js';
 import type { ClockDriver } from './driver/port/external/clock/clock-driver.js';
 import type { TaxDriver } from './driver/port/external/tax/tax-driver.js';
-import type { Browser } from '@playwright/test';
+import { test, type Browser } from '@playwright/test';
 import { ChannelType, type ChannelTypeValue } from './channel/channel-type.js';
 import { channelModeFromEnv } from './dsl/core/env.js';
 import type { ExternalSystemMode } from './dsl/port/external-system-mode.js';
@@ -46,11 +46,26 @@ export function createScenario(options: ScenarioOptions = {}): ScenarioDsl {
     clockDriver: createClockDriver(config, mode),
     taxDriver: createTaxDriver(config, mode),
     identityProviderDriverFactory: () => new KeycloakIdentityProviderDriver(config.keycloakUrl),
-    orderPlacedEventsDriverFactory: () => new KafkaOrderPlacedEventsDriver(config.kafka.bootstrapServers),
+    orderPlacedEventsDriverFactory: () => createOrderPlacedEventsDriver(config),
   });
 
   const useCaseContext = new UseCaseContext(mode);
   return new ScenarioDsl(app, useCaseContext);
+}
+
+/** KAFKA_BOOTSTRAP_SERVERS value of a stack that runs no Kafka broker. */
+const NO_KAFKA = 'none';
+
+/**
+ * A stack with no Kafka broker (the cloud stacks: KAFKA_BOOTSTRAP_SERVERS_<MODE>=none) skips the test that reads the
+ * order-placed topic; any other value, unreachable included, is consumed and fails the test when no event arrives.
+ */
+function createOrderPlacedEventsDriver(config: TestConfig) {
+  test.skip(
+    config.kafka.bootstrapServers === NO_KAFKA,
+    `This stack has no Kafka broker (KAFKA_BOOTSTRAP_SERVERS=${NO_KAFKA}): the OrderPlaced event is not checked here.`,
+  );
+  return new KafkaOrderPlacedEventsDriver(config.kafka.bootstrapServers);
 }
 
 function createMyShopDriverForChannel(config: TestConfig, channel: Channel, options: ScenarioOptions) {

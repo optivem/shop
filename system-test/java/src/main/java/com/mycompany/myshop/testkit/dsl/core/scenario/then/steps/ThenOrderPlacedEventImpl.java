@@ -22,10 +22,12 @@ public class ThenOrderPlacedEventImpl implements ThenOrderPlacedEvent {
 
     @Override
     public ThenOrderPlacedEventImpl isPublished() {
-        var orderNumber = executionResult.getOrderNumber();
-        if (orderNumber == null) {
+        var orderNumberAlias = executionResult.getOrderNumber();
+        if (orderNumberAlias == null) {
             throw new IllegalStateException("Cannot verify the OrderPlaced event: no order number available from the executed operation");
         }
+        // The event is keyed by the order number shop assigned, not by the scenario's alias for the order.
+        var orderNumber = app.resultValue(orderNumberAlias);
         var event = app.orderPlacedEvents().awaitOrderPlaced(orderNumber, TIMEOUT);
         assertThat(event)
                 .as("OrderPlaced event for order %s on the order-placed topic within %s", orderNumber, TIMEOUT)
