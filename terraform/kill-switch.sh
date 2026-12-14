@@ -126,6 +126,12 @@ _is_propagation_403() {
     && grep -Eq '^(│|[[:space:]])*with google_cloudfunctions2_function\.billing_kill_switch,' "$1"
 }
 
+# Prints the update/delete changes of the saved plan $1, one per line (nothing for a create-only plan)
+_plan_risky_changes() {
+  terraform show -json "$1" \
+    | jq -r '.resource_changes[]? | select(.change.actions | index("update") or index("delete")) | "    \(.change.actions | join("/")): \(.address)"'
+}
+
 # Applies the saved plan. On a brand-new project, Google refuses the kill-switch function's Eventarc trigger with a
 # 403 ("Caller does not have required permission to use project ... Propagation of the new permission may take a
 # few minutes") until the new IAM grants have propagated, and that can outlast any fixed wait. So only that 403 is
@@ -134,7 +140,7 @@ _is_propagation_403() {
 # Args: the plan file, then the -var arguments the plan was made with.
 apply_retrying_propagation_403() {
   local plan="$1"; shift
-  local deadline=$((SECONDS + 1200)) delay=5 log project
+  local deadline=$((SECONDS + 1200)) delay=5 log project risky
   log=$(mktemp)
   project=$(terraform show -json "$plan" | jq -r '[.resource_changes[]? | select(.address == "google_project.this") | .change.after.project_id][0] // "unknown"')
 
@@ -154,6 +160,16 @@ apply_retrying_propagation_403() {
     sleep "$delay"
     delay=$((delay * 2 > 60 ? 60 : delay * 2))
     terraform plan "${@}" -out="$plan" > /dev/null || { rm -f "$log"; return 1; }
+    # setup-gcp.sh asks before applying an update or delete; the re-plan is applied without asking, so only a
+    # create-only one is
+    risky=$(_plan_risky_changes "$plan")
+    if [[ -n "$risky" ]]; then
+      echo "❌ Project $project: the re-plan after the kill-switch 403 changes or deletes existing resources:" >&2
+      echo "$risky" >&2
+      echo "   Not applied without confirmation. Re-run ./setup-gcp.sh: it shows the plan and asks." >&2
+      rm -f "$log"
+      return 1
+    fi
   done
   rm -f "$log"
 }

@@ -47,4 +47,27 @@ google_cloudfunctions2_function.billing_kill_switch: Creating...
 T
 check "another error on the function is not retried" no-retry "$WORK/other"
 
+echo "apply_retrying_propagation_403: re-plan check"
+# terraform is stubbed: the first apply fails with the propagation 403, the re-plan holds an update (or only creates)
+terraform() {
+  case "$1" in
+    show) if [[ "$(basename "$2")" == "first" ]]; then echo '{"resource_changes":[{"address":"google_project.this","change":{"actions":["create"],"after":{"project_id":"shop-1"}}}]}'; else cat "$WORK/replan.json"; fi ;;
+    apply) echo x >> "$WORK/applies"; if (( $(wc -l < "$WORK/applies") == 1 )); then cat "$WORK/propagation"; return 1; fi; echo applied ;;
+    plan) ;;
+  esac
+}
+sleep() { :; }
+run_case() {  # run_case <name> <expected: applied|refused> <replan json>
+  echo "$3" > "$WORK/replan.json"; : > "$WORK/applies"
+  local out rc=0
+  out=$(apply_retrying_propagation_403 "$WORK/first" 2>&1) || rc=$?
+  local got=refused; (( $(wc -l < "$WORK/applies") == 2 && rc == 0 )) && got=applied
+  if [[ "$2" == "$got" ]]; then echo "  ✅ $1"; else echo "  ❌ $1: expected $2, got $got (rc=$rc)"; FAILED=1; fi
+  [[ "$2" == refused && "$out" != *"google_secret_manager_secret.x"* ]] && { echo "  ❌ $1: the change is not listed"; FAILED=1; }
+  return 0
+}
+run_case "a create-only re-plan is applied" applied '{"resource_changes":[{"address":"a.b","change":{"actions":["create"]}}]}'
+run_case "a re-plan with an update is not applied" refused '{"resource_changes":[{"address":"google_secret_manager_secret.x","change":{"actions":["update"]}}]}'
+run_case "a re-plan with a delete is not applied" refused '{"resource_changes":[{"address":"google_secret_manager_secret.x","change":{"actions":["delete","create"]}}]}'
+
 exit "$FAILED"
