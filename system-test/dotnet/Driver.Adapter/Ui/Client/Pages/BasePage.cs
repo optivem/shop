@@ -150,7 +150,7 @@ public abstract class BasePage
 
         var successSelector = WithNotificationId(NotificationSuccessSelector, notificationId);
 
-        var isSuccess = await PageClient.IsVisibleAsync(successSelector);
+        var isSuccess = await PageClient.IsShownNowAsync(successSelector);
 
 
 
@@ -166,7 +166,7 @@ public abstract class BasePage
 
         var errorSelector = WithNotificationId(NotificationErrorSelector, notificationId);
 
-        var isError = await PageClient.IsVisibleAsync(errorSelector);
+        var isError = await PageClient.IsShownNowAsync(errorSelector);
 
 
 
@@ -218,7 +218,7 @@ public abstract class BasePage
 
 
 
-        if (!await PageClient.IsVisibleAsync(selector))
+        if (!await PageClient.IsShownNowAsync(selector))
 
         {
 
