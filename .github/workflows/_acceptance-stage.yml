@@ -706,6 +706,7 @@ jobs:
       version: ${{ steps.rc-version.outputs.version }}
       image-urls: ${{ steps.tag-images.outputs.tagged-image-urls }}
       since: ${{ steps.tickets-start.outputs.since }}
+      tests-started: ${{ steps.tests-started.outputs.started }}
     steps:
       - name: Resolve System URLs
         run: |
@@ -914,6 +915,10 @@ jobs:
           timeout-seconds: '900'
 
       # === Run Smoke Tests ===
+      - name: Mark Tests Started
+        id: tests-started
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+
       - name: smoke-stub
         run: gh optivem system-test run --suite smoke-stub
       - name: smoke-real
@@ -945,7 +950,7 @@ jobs:
       # junit-results), uploaded also when tests fail. The ticket-status job downloads it and hands it
       # to `gh optivem tickets acceptance fail --results`.
       - name: Upload JUnit Results
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.tests-started.outputs.started == 'true' }}
         uses: actions/upload-artifact@v7
         with:
           name: junit-results-${{ env.PREFIX }}-${{ env.TEST_LANGUAGE }}-cloud
@@ -953,7 +958,7 @@ jobs:
             system-test/java/build/test-results/**/*.xml
             system-test/dotnet/SystemTests/TestResults/junit/*.xml
             system-test/typescript/junit-results/*.xml
-          if-no-files-found: ignore
+          if-no-files-found: error   # the tests ran, so a missing report is a failure, never a quiet skip
           retention-days: 14
 
       # === Keep Evidence on Failure ===
@@ -1023,8 +1028,9 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Download JUnit Results
-        if: needs.run.result != 'success'
-        continue-on-error: true   # no artifact when the run job failed before the tests
+        id: junit
+        if: needs.run.result != 'success' && needs.run.result != 'cancelled' && needs.run.outputs.tests-started == 'true'
+        continue-on-error: true   # outcome checked in Move Tickets, which fails loudly
         uses: actions/download-artifact@v8
         with:
           name: junit-results-${{ env.PREFIX }}-${{ env.TEST_LANGUAGE }}-cloud
@@ -1034,17 +1040,24 @@ jobs:
         env:
           RUN_RESULT: ${{ needs.run.result }}
           SINCE: ${{ needs.run.outputs.since }}
+          TESTS_STARTED: ${{ needs.run.outputs.tests-started }}
+          DOWNLOAD_OUTCOME: ${{ steps.junit.outcome }}
         run: |
           set -euo pipefail
           [[ -n "${GH_TOKEN:-}" ]] || { echo "::error::The WORKFLOW_TOKEN secret is not set: gh optivem tickets needs a token that can read workflow runs (github.token can't). Set WORKFLOW_TOKEN (the prod stage needs it too)."; exit 1; }
           run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
           if [[ "$RUN_RESULT" == success ]]; then
             gh optivem tickets acceptance pass --run-url "$run_url" ${SINCE:+--since "$SINCE"}
-          elif [[ -n "$(find junit-results -name '*.xml' 2>/dev/null | head -1)" ]]; then
-            gh optivem tickets acceptance fail --results junit-results --run-url "$run_url" ${SINCE:+--since "$SINCE"}
+          elif [[ "$TESTS_STARTED" != true ]]; then
+            # `fail` needs a failing test in the reports; the run failed (or was cancelled) before the acceptance tests started, so no ticket moves back.
+            echo "::warning::The run job ended ${RUN_RESULT} before the acceptance tests started: tickets stay In Acceptance."
+          elif [[ "$RUN_RESULT" == cancelled ]]; then
+            echo "::warning::The run job was cancelled: tickets stay In Acceptance."
+          elif [[ "$DOWNLOAD_OUTCOME" != success ]] || [[ -z "$(find junit-results -name '*.xml' 2>/dev/null | head -1)" ]]; then
+            echo "::error::The acceptance tests ran in ${run_url} but no JUnit results could be downloaded (download: ${DOWNLOAD_OUTCOME}). Tickets are NOT moved back; fix the run and re-run."
+            exit 1
           else
-            # `fail` needs a failing test in the reports; the run failed before the tests (build, deploy), so no ticket moves back.
-            echo "::warning::The run job failed without JUnit results (it failed before the acceptance tests): tickets stay In Acceptance."
+            gh optivem tickets acceptance fail --results junit-results --run-url "$run_url" ${SINCE:+--since "$SINCE"}
           fi
 
   # === Publish Git Tag ===

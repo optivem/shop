@@ -543,6 +543,10 @@ jobs:
         run: gh optivem system-test setup
 
       # === Latest Suites ===
+      - name: Mark Tests Started
+        id: tests-started
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+
       # === Run Smoke Tests ===
       - name: smoke-stub
         if: inputs.suite-set == 'latest'
@@ -664,15 +668,15 @@ jobs:
       # === Keep JUnit Results ===
       # The system tests' JUnit XML, uploaded also when tests fail (same layout as the cloud stage).
       - name: Upload JUnit Results
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.tests-started.outputs.started == 'true' }}
         uses: actions/upload-artifact@v7
         with:
           name: junit-results-${{ env.PREFIX }}-${{ env.TEST_LANGUAGE }}-${{ inputs.suite-set }}-${{ inputs.deploy-target }}
           path: |
-            system-test/java/build/test-results/**/*.xml
-            system-test/dotnet/SystemTests/TestResults/junit/*.xml
-            system-test/typescript/junit-results/*.xml
-          if-no-files-found: ignore
+            ${{ env.TEST_DIR }}/build/test-results/**/*.xml
+            ${{ env.TEST_DIR }}/SystemTests/TestResults/junit/*.xml
+            ${{ env.TEST_DIR }}/junit-results/*.xml
+          if-no-files-found: error   # the tests ran, so a missing report is a failure, never a quiet skip
           retention-days: 14
 
       # === Keep Evidence on Failure ===
