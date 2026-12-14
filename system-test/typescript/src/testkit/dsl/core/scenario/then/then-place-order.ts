@@ -12,12 +12,17 @@ import type { ShippingAddress } from '../../../../driver/port/dtos/ShippingAddre
 import { arrangeGiven } from '../given/arrange-given.js';
 import { Converter } from '../../../../common/converter.js';
 import { ViewOrderVerification } from '../../usecase/usecases/ViewOrderVerification.js';
+import type { ThenOrderPlacedEvent as ThenOrderPlacedEventPort } from '../../../port/then/steps/then-order-placed-event.js';
+
+// The relay polls the outbox every 2s and retries a failed send with backoff; 30s leaves room for both.
+const ORDER_PLACED_EVENT_TIMEOUT_MS = 30_000;
 
 export class ThenResultStage implements PromiseLike<void> {
   private _expectSuccess = true;
   private readonly _orderAssertions: ((order: ViewOrderResponse) => void)[] = [];
   private readonly _couponAssertions: { code: string; fns: ((coupon: BrowseCouponItem) => void)[] }[] = [];
   private readonly _clockAssertions: ((time: GetTimeResponse) => void)[] = [];
+  private readonly _orderNumberAssertions: ((orderNumber: string) => Promise<void>)[] = [];
   private readonly _errorAssertions: ((error: SystemError, useCaseContext: UseCaseContext, elapsedMs: number) => void)[] = [];
   private _executionPromise: Promise<void> | null = null;
 
@@ -58,6 +63,15 @@ export class ThenResultStage implements PromiseLike<void> {
 
   _addClockAssertion(fn: (time: GetTimeResponse) => void): void {
     this._clockAssertions.push(fn);
+  }
+
+  _addOrderNumberAssertion(fn: (orderNumber: string) => Promise<void>): void {
+    this._orderNumberAssertions.push(fn);
+  }
+
+  /** The OrderPlaced event of this order, read from the order-placed topic. */
+  async _awaitOrderPlacedEvent(orderNumber: string) {
+    return this.app.orderPlacedEvents().awaitOrderPlaced(orderNumber, ORDER_PLACED_EVENT_TIMEOUT_MS);
   }
 
   _addErrorAssertion(fn: (error: SystemError, useCaseContext: UseCaseContext, elapsedMs: number) => void): void {
@@ -130,6 +144,7 @@ export class ThenResultStage implements PromiseLike<void> {
       await this._runOrderAssertions(result.value.orderNumber);
       await this._runCouponAssertions();
       await this._runClockAssertions();
+      for (const fn of this._orderNumberAssertions) await fn(result.value.orderNumber);
     } else {
       expect(result.success, JSON.stringify(result)).toBe(false);
       if (result.success) return;
@@ -170,6 +185,11 @@ export class ThenSuccess implements PromiseLike<void> {
 
   clock(): ThenClock {
     return new ThenClock(this.stage);
+  }
+
+  /** The OrderPlaced event of the order the executed operation placed. */
+  orderPlacedEvent(): ThenOrderPlacedEvent {
+    return new ThenOrderPlacedEvent(this.stage);
   }
 
   then<TResult1 = void, TResult2 = never>(
@@ -353,6 +373,30 @@ export class ThenOrder implements PromiseLike<void> {
         city,
         country,
       });
+    });
+    return this;
+  }
+
+  then<TResult1 = void, TResult2 = never>(
+    onfulfilled?: ((value: void) => TResult1 | PromiseLike<TResult1>) | null,
+    onrejected?: ((reason: unknown) => TResult2 | PromiseLike<TResult2>) | null,
+  ): PromiseLike<TResult1 | TResult2> {
+    return this.stage.then(onfulfilled, onrejected);
+  }
+}
+
+export class ThenOrderPlacedEvent implements ThenOrderPlacedEventPort {
+  constructor(private readonly stage: ThenResultStage) {}
+
+  isPublished(): this {
+    this.stage._addOrderNumberAssertion(async (orderNumber) => {
+      const event = await this.stage._awaitOrderPlacedEvent(orderNumber);
+      expect(
+        event,
+        `OrderPlaced event for order ${orderNumber} on the order-placed topic within ${ORDER_PLACED_EVENT_TIMEOUT_MS / 1000}s`,
+      ).toBeDefined();
+      expect(event?.eventType).toBe('OrderPlaced');
+      expect(event?.orderNumber).toBe(orderNumber);
     });
     return this;
   }

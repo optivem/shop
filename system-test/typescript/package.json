@@ -46,6 +46,7 @@
     "typescript-eslint": "8.73.0"
   },
   "dependencies": {
+    "@confluentinc/kafka-javascript": "1.11.1",
     "@optivem/optivem-testing": "1.1.9"
   }
 }

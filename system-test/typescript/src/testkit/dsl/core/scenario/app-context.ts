@@ -4,6 +4,7 @@ import type { ErpDriver } from '../../../driver/port/external/erp/erp-driver.js'
 import type { ClockDriver } from '../../../driver/port/external/clock/clock-driver.js';
 import type { TaxDriver } from '../../../driver/port/external/tax/tax-driver.js';
 import type { IdentityProviderDriver } from '../../../driver/port/external/identity/identity-provider-driver.js';
+import type { OrderPlacedEventsDriver } from '../../../driver/port/events/order-placed-events-driver.js';
 import { UserIdentity } from '../../../driver/port/user-identity.js';
 import type { UserAccount } from '../../../driver/port/user-account.js';
 import type { UseCaseContext } from '../shared/use-case-context.js';
@@ -26,6 +27,8 @@ export class AppContext {
   readonly taxDriver: TaxDriver;
   private readonly identityProviderDriverFactory?: () => IdentityProviderDriver;
   private identityProviderDriver?: IdentityProviderDriver;
+  private readonly orderPlacedEventsDriverFactory?: () => OrderPlacedEventsDriver;
+  private orderPlacedEventsDriver?: OrderPlacedEventsDriver;
   private admin?: Promise<UserIdentity>;
 
   constructor(opts: {
@@ -37,6 +40,8 @@ export class AppContext {
     taxDriver: TaxDriver;
     /** Creates customers and admins of a scenario's own; without it a scenario cannot have a new customer or admin. */
     identityProviderDriverFactory?: () => IdentityProviderDriver;
+    /** Reads the order-placed topic; without it a scenario cannot check an OrderPlaced event. */
+    orderPlacedEventsDriverFactory?: () => OrderPlacedEventsDriver;
   }) {
     this.channelMode = opts.channelMode;
     this.channel = opts.channel;
@@ -45,6 +50,7 @@ export class AppContext {
     this.clockDriver = opts.clockDriver;
     this.taxDriver = opts.taxDriver;
     this.identityProviderDriverFactory = opts.identityProviderDriverFactory;
+    this.orderPlacedEventsDriverFactory = opts.orderPlacedEventsDriverFactory;
   }
 
   /**
@@ -119,6 +125,16 @@ export class AppContext {
     return this.identityProviderDriver;
   }
 
+  orderPlacedEvents(): OrderPlacedEventsDriver {
+    if (!this.orderPlacedEventsDriver) {
+      if (!this.orderPlacedEventsDriverFactory) {
+        throw new Error('This app context was built without an OrderPlaced events driver, so it cannot read the order-placed topic');
+      }
+      this.orderPlacedEventsDriver = this.orderPlacedEventsDriverFactory();
+    }
+    return this.orderPlacedEventsDriver;
+  }
+
   /** Selects who MyShop operations are performed as, until changed again. */
   actAs(identity: UserIdentity): void {
     this.identity = identity;
@@ -155,6 +171,7 @@ export class AppContext {
     await this.erpDriver.close();
     await this.clockDriver.close();
     await this.taxDriver.close();
+    await this.orderPlacedEventsDriver?.close();
     // Last: the shops' browser sessions may still be signed in as a created customer.
     await this.identityProviderDriver?.close();
   }

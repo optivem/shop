@@ -13,6 +13,10 @@ export interface TestConfig {
     frontendUrl: string;
     backendApiUrl: string;
   };
+  /** The stack's Kafka broker (its EXTERNAL listener on the host), where the order-placed topic is read. */
+  kafka: {
+    bootstrapServers: string;
+  };
   /**
    * Keycloak base URL, optional at load time; the latest
    * acceptance suites fail fast when it is unset.
@@ -67,6 +71,8 @@ export function loadConfiguration(overrides?: ConfigOverrides): TestConfig {
   config.externalSystems.tax.url = getEnvVarOrDefault('TAX_API_BASE_URL' + suffix, config.externalSystems.tax.url);
   config.externalSystems.payment.url = getEnvVarOrDefault('PAYMENT_API_BASE_URL' + suffix, config.externalSystems.payment.url);
   config.externalSystems.carrier.url = getEnvVarOrDefault('CARRIER_API_BASE_URL' + suffix, config.externalSystems.carrier.url);
+
+  config.kafka.bootstrapServers = getEnvVarOrDefault('KAFKA_BOOTSTRAP_SERVERS' + suffix, config.kafka.bootstrapServers);
 
   // KEYCLOAK_URL_<MODE> wins over the generic KEYCLOAK_URL; neither is in the JSON files.
   const keycloakUrl = getEnvVarOrDefault('KEYCLOAK_URL' + suffix, getEnvVarOrDefault('KEYCLOAK_URL', ''));

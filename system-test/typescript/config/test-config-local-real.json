@@ -3,6 +3,9 @@
     "frontendUrl": "http://localhost:3311",
     "backendApiUrl": "http://localhost:8311"
   },
+  "kafka": {
+    "bootstrapServers": "localhost:9391"
+  },
   "externalSystems": {
     "erp": {
       "url": "http://localhost:9311/erp"
