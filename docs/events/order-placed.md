@@ -34,7 +34,7 @@ The payload is deliberately minimal: it carries what every consumer needs to loo
 
 ## Broker
 
-Every Docker Compose stack (`docker/**/docker-compose.*.yml`) runs a single-node Kafka broker in KRaft mode (no ZooKeeper) as the `kafka` service, reachable inside the stack as `kafka:9092`. It has no host port, so the stacks of several languages can run side by side. The block is byte-identical in all 24 compose files, checked by the `kafka-block` job of [`compose-drift.yml`](../../.github/workflows/compose-drift.yml). It is a container in the stack, so the default pipeline stays at $0.
+Every Docker Compose stack (`docker/**/docker-compose.*.yml`) runs a single-node Kafka broker in KRaft mode (no ZooKeeper) as the `kafka` service, reachable inside the stack as `kafka:9092`. It has no host port, so the stacks of several languages can run side by side. It is declared once in [`docker/shared/compose.yml`](../../docker/shared/compose.yml), which the 24 compose files include, checked by [`compose-drift.yml`](../../.github/workflows/compose-drift.yml). It is a container in the stack, so the default pipeline stays at $0.
 
 ## Contract
 
