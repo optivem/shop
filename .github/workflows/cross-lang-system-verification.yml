@@ -245,7 +245,16 @@ jobs:
             # SUTs with auth ship a Keycloak component; test drivers acquire tokens from it.
             # SUTs without one leave KEYCLOAK_URL_* unset, which keeps auth opt-out.
             KEYCLOAK_URL=$(jq -r --arg lbl "$label" '.systems[] | select(.label == $lbl) | .components[] | select(.name == "Keycloak") | .url' <<< "$SYSTEM_JSON" | sed 's|/realms/.*$||')
+            # Kafka is not in systems.yaml: the SUT's compose file advertises the broker's host listener
+            # (EXTERNAL://localhost:<port>, a per-language port), which the OrderPlaced event test consumes.
+            COMPOSE_FILE=$(jq -r --arg lbl "$label" '.systems[] | select(.label == $lbl) | .composeFile' <<< "$SYSTEM_JSON")
+            KAFKA_SERVERS=$(grep -oE 'EXTERNAL://localhost:[0-9]+' "$(dirname "$SYSTEM_YAML")/$COMPOSE_FILE" | head -1 | sed 's|^EXTERNAL://||') || true
+            if [ -z "$KAFKA_SERVERS" ]; then
+              echo "::error::No Kafka host listener (EXTERNAL://localhost:<port>) in $(dirname "$SYSTEM_YAML")/$COMPOSE_FILE: the cross-lang tests cannot reach the ${{ matrix.system-lang }} stack's broker. Add the EXTERNAL listener to that compose file."
+              exit 1
+            fi
             {
+              echo "KAFKA_BOOTSTRAP_SERVERS_${SUFFIX}=${KAFKA_SERVERS}"
               echo "MYSHOP_UI_BASE_URL_${SUFFIX}=${UI_URL}"
               echo "MYSHOP_API_BASE_URL_${SUFFIX}=${API_URL}"
               echo "ERP_API_BASE_URL_${SUFFIX}=${ERP_URL}"
@@ -258,7 +267,7 @@ jobs:
             } >> "$GITHUB_ENV"
           done
           echo "::group::Exported URL env vars"
-          grep -E '^(MYSHOP|ERP|CLOCK|TAX|KEYCLOAK)_' "$GITHUB_ENV" || true
+          grep -E '^(MYSHOP|ERP|CLOCK|TAX|KEYCLOAK|KAFKA)_' "$GITHUB_ENV" || true
           echo "::endgroup::"
 
       # Cross-lang combos test (test-lang) suites against (system-lang)'s SUT,
