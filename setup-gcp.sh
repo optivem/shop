@@ -188,8 +188,9 @@ init_state_backend "$STATE_BUCKET" "$STATE_PREFIX"
 # Plan
 echo ""
 echo "Planning infrastructure..."
-terraform plan -var="github_repo=$REPO" -var="billing_account_id=$BILLING_ACCOUNT" -var="system_name=${SYSTEM_NAME:-}" -var="keycloak=$KEYCLOAK" -var="database_provider=$CS_DB_PROVIDER" -var="environment=$ENVIRONMENT" \
-  -var="region=$GCP_REGION" -var="billing_kill_switch_amount=$BILLING_KILL_SWITCH_AMOUNT" -out=tfplan
+TF_VARS=(-var="github_repo=$REPO" -var="billing_account_id=$BILLING_ACCOUNT" -var="system_name=${SYSTEM_NAME:-}" -var="keycloak=$KEYCLOAK" -var="database_provider=$CS_DB_PROVIDER" -var="environment=$ENVIRONMENT"
+  -var="region=$GCP_REGION" -var="billing_kill_switch_amount=$BILLING_KILL_SWITCH_AMOUNT")
+terraform plan "${TF_VARS[@]}" -out=tfplan
 
 # Apply: additions go ahead; updates/deletes need confirmation (or --yes)
 plan_json=$(terraform show -json tfplan)
@@ -214,7 +215,7 @@ fi
 if [[ -n "$RISKY" || "$CREATES" -gt 0 ]]; then
   echo ""
   echo "Applying infrastructure ($CREATES to add${RISKY:+, plus the changes above})..."
-  terraform apply tfplan
+  apply_retrying_propagation_403 tfplan "${TF_VARS[@]}"
 fi
 rm -f tfplan
 

@@ -100,3 +100,36 @@ _link_until_it_holds() {
   echo "   If the notices show the new limit, this month's cost is over it: raise BILLING_KILL_SWITCH_AMOUNT further." >&2
   return 1
 }
+
+# Applies the saved plan. On a brand-new project, Google refuses the kill-switch function's Eventarc trigger with a
+# 403 ("Caller does not have required permission to use project ... Propagation of the new permission may take a
+# few minutes") until the new IAM grants have propagated, and that can outlast any fixed wait. So only that 403 is
+# retried (re-planned each time, because a partly applied plan is stale), with exponential backoff up to 60 s,
+# for at most 20 minutes; any other error, or the timeout, fails loudly.
+# Args: the plan file, then the -var arguments the plan was made with.
+apply_retrying_propagation_403() {
+  local plan="$1"; shift
+  local deadline=$((SECONDS + 1200)) delay=5 log project
+  log=$(mktemp)
+  project=$(terraform show -json "$plan" | jq -r '[.resource_changes[]? | select(.address == "google_project.this") | .change.after.project_id][0] // "unknown"')
+
+  until terraform apply "$plan" 2>&1 | tee "$log" && [[ ${PIPESTATUS[0]} -eq 0 ]]; do
+    if ! grep -Eq '(403|Caller does not have required permission|Propagation of the new permission)' "$log" \
+       || ! grep -Eq 'billing.kill.switch' "$log"; then
+      rm -f "$log"
+      return 1   # not the propagation 403: do not retry
+    fi
+    if (( SECONDS + delay > deadline )); then
+      echo "❌ Project $project: the billing kill-switch function is still refused with a 403 after 20 minutes." >&2
+      echo "   Missing permission: the new project's IAM grants (Eventarc / Cloud Run invoker, Cloud Build builder) have not propagated." >&2
+      echo "   Wait a few minutes and re-run the same command." >&2
+      rm -f "$log"
+      return 1
+    fi
+    echo "  ⏳ Kill-switch function refused with a 403 on $project (IAM propagating); retrying in ${delay}s..."
+    sleep "$delay"
+    delay=$((delay * 2 > 60 ? 60 : delay * 2))
+    terraform plan "${@}" -out="$plan" > /dev/null || { rm -f "$log"; return 1; }
+  done
+  rm -f "$log"
+}

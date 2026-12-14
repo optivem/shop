@@ -118,23 +118,9 @@ resource "google_storage_bucket_object" "billing_kill_switch" {
   source = data.archive_file.billing_kill_switch.output_path
 }
 
-# On a brand-new project, the function's Eventarc trigger is refused with a 403 ("Caller does not have required
-# permission to use project ... Propagation of the new permission may take a few minutes") for several minutes after
-# the APIs and IAM grants land, although the caller is the project Owner. Wait once, on create only, so a first-time
-# ./setup-gcp.sh finishes in one run; a re-apply on the same project does not wait again.
-resource "time_sleep" "billing_kill_switch_propagation" {
-  create_duration = "8m"
-
-  triggers = {
-    project_id = google_project.this.project_id
-  }
-
-  depends_on = [
-    google_project_service.required_apis,
-    google_project_iam_member.billing_kill_switch_build,
-    google_project_iam_member.billing_kill_switch_invoker,
-  ]
-}
+# On a brand-new project, the function's Eventarc trigger is refused with a 403 for a while after the IAM grants
+# land, although the caller is the project Owner. setup-gcp.sh retries that 403 (apply_retrying_propagation_403 in
+# kill-switch.sh), so no fixed wait is needed here.
 
 resource "google_cloudfunctions2_function" "billing_kill_switch" {
   project  = google_project.this.project_id
@@ -174,6 +160,5 @@ resource "google_cloudfunctions2_function" "billing_kill_switch" {
   depends_on = [
     google_project_iam_member.billing_kill_switch_build,
     google_project_iam_member.billing_kill_switch_invoker,
-    time_sleep.billing_kill_switch_propagation,
   ]
 }
