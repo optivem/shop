@@ -88,8 +88,8 @@ services:
       - app-network
 
   # Kafka broker (single node, KRaft: no ZooKeeper) for the OrderPlaced event
-  # (docs/events/order-placed.md). Reachable from the stack as kafka:9092; no
-  # host port, so stacks of several languages can run side by side.
+  # (docs/events/order-placed.md). Reachable from the stack as kafka:9092; a stack
+  # that needs it from the host adds a host port and an EXTERNAL listener in its own compose file (Java: 9191 real, 9192 stub).
   # Declared once here; the 24 compose files include it (checked by compose-drift.yml).
   kafka:
     image: apache/kafka:4.4.0

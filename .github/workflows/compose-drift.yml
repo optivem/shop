@@ -56,7 +56,7 @@ jobs:
               echo "::error file=$f::$f does not include $SHARED."
               status=1
             fi
-            for svc in postgres db-migrate otel-lgtm kafka; do
+            for svc in postgres db-migrate otel-lgtm; do
               if [ "$(yq '.services | has("'"$svc"'")' "$f")" != "false" ]; then
                 echo "::error file=$f::$f declares $svc, which belongs only in docker/shared/compose.yml."
                 status=1
@@ -64,6 +64,10 @@ jobs:
             done
             if [ "$(yq '.services.keycloak | has("image")' "$f")" != "false" ]; then
               echo "::error file=$f::$f sets the keycloak image, which belongs only in docker/shared/compose.yml."
+              status=1
+            fi
+            if [ "$(yq '.services.kafka.image == null' "$f")" != "true" ]; then
+              echo "::error file=$f::$f sets the kafka image, which belongs only in docker/shared/compose.yml."
               status=1
             fi
             if [ "$(yq '.services | has("external-system-stubs")' "$f")" == "true" ]; then
