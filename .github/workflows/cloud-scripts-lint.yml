@@ -43,3 +43,5 @@ jobs:
         run: bash scripts/lint-cloud-scripts.test.sh
       - name: Test the prompt
         run: bash terraform/prompt.test.sh
+      - name: Test the kill-switch retry
+        run: bash terraform/kill-switch.test.sh
