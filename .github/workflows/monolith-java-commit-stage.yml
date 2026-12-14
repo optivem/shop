@@ -194,7 +194,7 @@ jobs:
           file: system/monolith/java/VERSION
 
       - name: Compose Dev Version
-        if: steps.check-on-main.outputs.on-branch == 'true'
+        if: steps.check-on-main.outputs.on-branch == 'true' && !startsWith(github.ref, 'refs/heads/rehearsal/')
         id: dev-version
         uses: optivem/actions/compose-prerelease-version@v1
         with:
@@ -215,8 +215,8 @@ jobs:
           annotations: org.opencontainers.image.revision=${{ env.COMMIT_SHA }}
           tags: |
             type=raw,value=sha-${{ env.COMMIT_SHA }}
-            type=raw,value=latest,enable=${{ steps.check-on-main.outputs.on-branch == 'true' }}
-            type=raw,value=${{ steps.dev-version.outputs.version }},enable=${{ steps.check-on-main.outputs.on-branch == 'true' }}
+            type=raw,value=latest,enable=${{ steps.check-on-main.outputs.on-branch == 'true' && !startsWith(github.ref, 'refs/heads/rehearsal/') }}
+            type=raw,value=${{ steps.dev-version.outputs.version }},enable=${{ steps.check-on-main.outputs.on-branch == 'true' && !startsWith(github.ref, 'refs/heads/rehearsal/') }}
 
       # === Publish Docker Image ===
       # A rehearsal branch pushes its sha-<sha> image only (never latest, never a dev version), so the
@@ -243,7 +243,7 @@ jobs:
           sbom: true
 
       - name: Compose Digest URL
-        if: steps.check-on-main.outputs.on-branch == 'true'
+        if: steps.check-on-main.outputs.on-branch == 'true' && !startsWith(github.ref, 'refs/heads/rehearsal/')
         id: digest-url
         uses: optivem/actions/compose-digest-url@v1
         with:
