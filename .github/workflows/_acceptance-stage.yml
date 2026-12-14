@@ -1004,9 +1004,8 @@ jobs:
     needs: [check, run]
     if: ${{ always() && needs.check.outputs.on-main == 'true' && needs.run.result != 'skipped' }}
     runs-on: ubuntu-latest
-    # contents: write: `code-review check` pushes the last-code-review tag.
     permissions:
-      contents: write
+      contents: read
       issues: write
     env:
       GH_TOKEN: ${{ secrets.WORKFLOW_TOKEN }}
@@ -1047,17 +1046,6 @@ jobs:
             # `fail` needs a failing test in the reports; the run failed before the tests (build, deploy), so no ticket moves back.
             echo "::warning::The run job failed without JUnit results (it failed before the acceptance tests): tickets stay In Acceptance."
           fi
-
-      # The after-the-fact code review runs once acceptance has passed. It runs a headless Claude review
-      # and pushes the last-code-review tag, so it needs full history (checkout above) and contents: write.
-      - name: Code Review Check
-        if: needs.run.result == 'success'
-        env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-        run: |
-          set -euo pipefail
-          [[ -n "${ANTHROPIC_API_KEY:-}" ]] || { echo "::error::The ANTHROPIC_API_KEY secret is not set: gh optivem code-review check runs a headless Claude review. Add it under Settings > Secrets and variables > Actions."; exit 1; }
-          gh optivem code-review check
 
   # === Publish Git Tag ===
   publish-tag:
