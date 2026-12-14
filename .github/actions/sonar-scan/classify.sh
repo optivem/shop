@@ -8,7 +8,7 @@ marker='=== sonar-scan attempt ==='
 # An HTTP 5xx from the server, in the phrasings the scanners use: the scanner
 # engine ("Error 500 on https://..."), the JS bootstrapper ("Request failed
 # with status code 502"), and plain HTTP status text.
-server_error_re='Error 5[0-9][0-9] on https://|HTTP 5[0-9][0-9]|status code 5[0-9][0-9]|received unexpected HTTP status:? 5[0-9][0-9]|Internal Server Error|Bad Gateway|Service Unavailable|Gateway Timeout'
+server_error_re='Error 5[0-9][0-9] on https://|HTTP 5[0-9][0-9]|status code 5[0-9][0-9]|status code does not indicate success: 5[0-9][0-9]|received unexpected HTTP status:? 5[0-9][0-9]|Internal Server Error|Bad Gateway|Service Unavailable|Gateway Time-?out'
 
 if [[ "$OUTCOME" == "success" ]]; then
   echo "skipped=false" >> "$GITHUB_OUTPUT"
