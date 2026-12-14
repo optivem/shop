@@ -49,11 +49,28 @@ restore_billing_if_killed() {
 
   echo "  ⚠️  Billing is unlinked on $project: the kill-switch has fired (or billing was removed by hand)"
   system_name=$(gh variable get SYSTEM_NAME)
-  # Matched here, not with --filter: gcloud's filter doesn't match a display name containing a space
-  budget=$(gcloud billing budgets list --billing-account="$billing_account" --billing-project="$billing_project" \
-    --format="value(name,displayName)" | awk -F'\t' -v want="${system_name} kill-switch" '$2 == want { print $1; exit }')
+  if [[ -n "$environment" ]]; then
+    # Every environment's budget has the same display name, so pick the one whose filter holds this project
+    # (optivem/shop#470); none, or more than one, is an error.
+    local project_number matches
+    project_number=$(gcloud projects describe "$project" --format="value(projectNumber)")
+    matches=$(gcloud billing budgets list --billing-account="$billing_account" --billing-project="$billing_project" --format=json \
+      | jq -r --arg want "${system_name} kill-switch" --arg p "projects/${project_number}" \
+          '.[] | select(.displayName == $want and ((.budgetFilter.projects // []) | index($p))) | .name')
+    if [[ -n "$matches" && "$(wc -l <<<"$matches")" -gt 1 ]]; then
+      echo "❌ More than one '${system_name} kill-switch' budget on billing account $billing_account holds project $project:" >&2
+      echo "$matches" >&2
+      echo "   Delete the extra budget, or link billing by hand: gcloud billing projects link $project --billing-account=$billing_account" >&2
+      return 1
+    fi
+    budget="$matches"
+  else
+    # Matched here, not with --filter: gcloud's filter doesn't match a display name containing a space
+    budget=$(gcloud billing budgets list --billing-account="$billing_account" --billing-project="$billing_project" \
+      --format="value(name,displayName)" | awk -F'\t' -v want="${system_name} kill-switch" '$2 == want { print $1; exit }')
+  fi
   if [[ -z "$budget" ]]; then
-    echo "❌ No '${system_name} kill-switch' budget on billing account $billing_account." >&2
+    echo "❌ No '${system_name} kill-switch' budget for project $project on billing account $billing_account." >&2
     echo "   Link billing by hand: gcloud billing projects link $project --billing-account=$billing_account" >&2
     return 1
   fi
