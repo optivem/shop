@@ -42,7 +42,7 @@ public abstract class BaseEmailContractTest : BaseConfigurableTest, IAsyncLifeti
     // The Email simulator and stub are served next to Payment, so the base URL is Payment's with /email in its place,
     // unless EMAIL_API_BASE_URL_<MODE> says otherwise.
     private static string EmailBaseUrl(Dsl.Core.Configuration configuration)
-        => Environment.GetEnvironmentVariable("EMAIL_API_BASE_URL_" + configuration.ExternalSystemMode.ToString().ToUpper())
+        => System.Environment.GetEnvironmentVariable("EMAIL_API_BASE_URL_" + configuration.ExternalSystemMode.ToString().ToUpper())
            ?? configuration.PaymentBaseUrl.Replace("/payment", "/email");
 
     [Fact]
