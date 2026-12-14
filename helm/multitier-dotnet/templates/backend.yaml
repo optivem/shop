@@ -2,7 +2,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: backend
-  labels: {{- include "multitier-dotnet.labels" . | nindent 4 }}
+  labels: {{- include "shop-common.labels" . | nindent 4 }}
 spec:
   type: NodePort
   selector:
@@ -17,7 +17,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: backend
-  labels: {{- include "multitier-dotnet.labels" . | nindent 4 }}
+  labels: {{- include "shop-common.labels" . | nindent 4 }}
 spec:
   replicas: 1
   selector:
@@ -73,9 +73,9 @@ spec:
             - { name: POSTGRES_DB_USER, value: {{ .Values.postgres.user | quote }} }
             - { name: POSTGRES_DB_PASSWORD, value: {{ .Values.postgres.password | quote }} }
             - { name: ALLOWED_ORIGINS, value: "http://localhost:{{ .Values.ports.ui.host }},http://frontend:3000" }
-            - { name: ERP_API_URL, value: "{{ include "multitier-dotnet.externalUrl" . }}/erp" }
-            - { name: CLOCK_API_URL, value: "{{ include "multitier-dotnet.externalUrl" . }}/clock" }
-            - { name: TAX_API_URL, value: "{{ include "multitier-dotnet.externalUrl" . }}/tax" }
+            - { name: ERP_API_URL, value: "{{ include "shop-common.externalUrl" . }}/erp" }
+            - { name: CLOCK_API_URL, value: "{{ include "shop-common.externalUrl" . }}/clock" }
+            - { name: TAX_API_URL, value: "{{ include "shop-common.externalUrl" . }}/tax" }
             - { name: EXTERNAL_SYSTEM_MODE, value: {{ .Values.mode | quote }} }
             {{- if eq .Values.mode "stub" }}
             # Stub only: a short breaker open time, and a breaker that opens only when every recent
@@ -92,7 +92,7 @@ spec:
             - { name: RESILIENCE_CIRCUITBREAKER_PERMITTEDCALLSINHALFOPENSTATE, value: "20" }
             - { name: EXTERNAL_BREAKER_HALF_OPEN_AFTER_MS, value: "100" }
             {{- end }}
-            - { name: AUTH_ISSUER_URI, value: "{{ include "multitier-dotnet.keycloakPublicUrl" . }}/realms/shop" }
+            - { name: AUTH_ISSUER_URI, value: "{{ include "shop-common.keycloakPublicUrl" . }}/realms/shop" }
             - { name: AUTH_JWK_SET_URI, value: http://keycloak:8080/realms/shop/protocol/openid-connect/certs }
             - { name: AUTH_AUDIENCE, value: shop-backend }
             - { name: OTEL_SERVICE_NAME, value: shop-dotnet-multitier-backend }

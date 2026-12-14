@@ -418,6 +418,7 @@ jobs:
           while read -r role; do
             [[ -n "$role" ]] && images+=(--set "$role.image=shop.local/$PREFIX-$role:under-test")
           done <<<"$SERVICE_NAMES"
+          helm dependency update "$chart"
           pids=()
           for target in real stub; do
             helm upgrade --install "shop-$target" "$chart" \

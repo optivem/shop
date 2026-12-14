@@ -4,3 +4,7 @@ description: Reference chart for the multitier-dotnet system and the dependencie
 type: application
 version: 0.1.0
 appVersion: "latest"
+dependencies:
+  - name: shop-common
+    version: 0.1.0
+    repository: file://../shop-common

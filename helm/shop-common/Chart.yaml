@@ -1,0 +1,5 @@
+apiVersion: v2
+name: shop-common
+description: Library chart with the templates shared by the shop kind charts (PostgreSQL, Keycloak, external systems and the helpers). Not installable on its own.
+type: library
+version: 0.1.0

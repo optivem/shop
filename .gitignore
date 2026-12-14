@@ -26,3 +26,7 @@ junit-results/
 # ATDD driver runtime artefacts
 classify.log
 .gh-optivem/
+
+# Helm library chart dependencies fetched at install time
+helm/*/charts/
+helm/*/Chart.lock

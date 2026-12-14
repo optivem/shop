@@ -2,7 +2,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: frontend
-  labels: {{- include "multitier-java.labels" . | nindent 4 }}
+  labels: {{- include "shop-common.labels" . | nindent 4 }}
 spec:
   type: NodePort
   selector:
@@ -17,7 +17,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: frontend
-  labels: {{- include "multitier-java.labels" . | nindent 4 }}
+  labels: {{- include "shop-common.labels" . | nindent 4 }}
 spec:
   replicas: 1
   selector:
@@ -37,7 +37,7 @@ spec:
           env:
             - { name: OTEL_BROWSER_EXPORTER_OTLP_ENDPOINT, value: "" }
             - { name: BACKEND_API_URL, value: "http://backend:8081" }
-            - { name: KEYCLOAK_URL, value: {{ include "multitier-java.keycloakPublicUrl" . | quote }} }
+            - { name: KEYCLOAK_URL, value: {{ include "shop-common.keycloakPublicUrl" . | quote }} }
             - { name: KEYCLOAK_REALM, value: shop }
             - { name: KEYCLOAK_CLIENT_ID, value: shop-frontend }
           readinessProbe:

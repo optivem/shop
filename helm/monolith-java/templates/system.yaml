@@ -2,7 +2,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: system
-  labels: {{- include "monolith-java.labels" . | nindent 4 }}
+  labels: {{- include "shop-common.labels" . | nindent 4 }}
 spec:
   type: NodePort
   selector:
@@ -22,7 +22,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: system
-  labels: {{- include "monolith-java.labels" . | nindent 4 }}
+  labels: {{- include "shop-common.labels" . | nindent 4 }}
 spec:
   replicas: 1
   selector:
@@ -77,9 +77,9 @@ spec:
             - { name: POSTGRES_DB_NAME, value: {{ .Values.postgres.database | quote }} }
             - { name: POSTGRES_DB_USER, value: {{ .Values.postgres.user | quote }} }
             - { name: POSTGRES_DB_PASSWORD, value: {{ .Values.postgres.password | quote }} }
-            - { name: ERP_API_URL, value: "{{ include "monolith-java.externalUrl" . }}/erp" }
-            - { name: CLOCK_API_URL, value: "{{ include "monolith-java.externalUrl" . }}/clock" }
-            - { name: TAX_API_URL, value: "{{ include "monolith-java.externalUrl" . }}/tax" }
+            - { name: ERP_API_URL, value: "{{ include "shop-common.externalUrl" . }}/erp" }
+            - { name: CLOCK_API_URL, value: "{{ include "shop-common.externalUrl" . }}/clock" }
+            - { name: TAX_API_URL, value: "{{ include "shop-common.externalUrl" . }}/tax" }
             - { name: EXTERNAL_SYSTEM_MODE, value: {{ .Values.mode | quote }} }
             {{- if eq .Values.mode "stub" }}
             # Stub only: a short breaker open time, and a breaker that opens only when every recent
@@ -88,7 +88,7 @@ spec:
             - { name: RESILIENCE_CIRCUITBREAKER_FAILURERATETHRESHOLD, value: "100" }
             - { name: RESILIENCE_CIRCUITBREAKER_PERMITTEDCALLSINHALFOPENSTATE, value: "20" }
             {{- end }}
-            - { name: AUTH_ISSUER_URI, value: "{{ include "monolith-java.keycloakPublicUrl" . }}/realms/shop" }
+            - { name: AUTH_ISSUER_URI, value: "{{ include "shop-common.keycloakPublicUrl" . }}/realms/shop" }
             - { name: AUTH_TOKEN_URI, value: http://keycloak:8080/realms/shop/protocol/openid-connect/token }
             - { name: AUTH_JWK_SET_URI, value: http://keycloak:8080/realms/shop/protocol/openid-connect/certs }
             - { name: AUTH_AUDIENCE, value: shop-backend }

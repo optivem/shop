@@ -20,5 +20,7 @@ nothing beyond the GitHub-hosted runner.
 The weekly `acceptance-stage-kind-weekly.yml` workflow (Sundays 05:00 UTC, or by dispatch) runs
 the same kind path for every chart under `helm/`, so the opt-in path stays green.
 
+The PostgreSQL, Keycloak and external-systems templates come from the `shop-common` library chart (`helm/shop-common`); run `helm dependency update` before `helm template` or `helm install`.
+
 The chart reads the Keycloak realm, the migrations and the stubs from the checkout (`repoPath`),
 so it targets a cluster with the repository mounted, like kind; it is not a production chart.
