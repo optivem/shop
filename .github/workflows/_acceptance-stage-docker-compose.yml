@@ -190,13 +190,13 @@ jobs:
         uses: optivem/actions/resolve-docker-image-digests@v1
         with:
           base-image-urls: ${{ needs.preflight.outputs.image-urls }}
-          tag: ${{ inputs.commit-sha && format('sha-{0}', inputs.commit-sha) || 'latest' }}
+          tag: ${{ inputs.commit-sha && format('sha-{0}', inputs.commit-sha) || startsWith(github.ref, 'refs/heads/rehearsal/') && format('sha-{0}', github.sha) || 'latest' }}
 
       # Each image carries the commit it was built from (OCI revision label, set by the commit stage).
       - name: Log Tested Image Commits
         env:
           DIGEST_URLS: ${{ steps.find-latest.outputs.image-digest-urls }}
-          EXPECTED_SHA: ${{ inputs.commit-sha }}
+          EXPECTED_SHA: ${{ inputs.commit-sha || (startsWith(github.ref, 'refs/heads/rehearsal/') && github.sha) || '' }}
         run: |
           set -euo pipefail
           echo "### Tested images (checkout: ${GITHUB_SHA:0:8})" >> "$GITHUB_STEP_SUMMARY"
@@ -214,6 +214,14 @@ jobs:
             echo "$url built from $revision"
             echo "- \`$url\` built from \`${revision:0:8}\`" >> "$GITHUB_STEP_SUMMARY"
           done
+
+      - name: Show Tested Images
+        env:
+          DIGEST_URLS: ${{ steps.find-latest.outputs.image-digest-urls }}
+          TAG: ${{ inputs.commit-sha && format('sha-{0}', inputs.commit-sha) || startsWith(github.ref, 'refs/heads/rehearsal/') && format('sha-{0}', github.sha) || 'latest' }}
+        run: |
+          set -euo pipefail
+          echo "::notice::Testing images tagged ${TAG}: $(jq -r 'join(", ")' <<<"$DIGEST_URLS")"
 
       - name: Get Last Workflow Run
         id: last-run
@@ -247,7 +255,7 @@ jobs:
           skip-conditions: |
             [
               {"when": ${{ steps.check-tag.outputs.exists == 'true' }}, "reason": "Release in progress — version already tagged, awaiting post-release VERSION bump."},
-              {"when": ${{ inputs.commit-sha == '' && inputs.deploy-target != 'kind' && steps.artifacts-changed.outputs.newer != 'true' && steps.test-changes.outputs.changed != 'true' }}, "reason": "No new artifacts since last run AND no test/workflow changes since last RC tag." }
+              {"when": ${{ inputs.commit-sha == '' && !startsWith(github.ref, 'refs/heads/rehearsal/') && inputs.deploy-target != 'kind' && steps.artifacts-changed.outputs.newer != 'true' && steps.test-changes.outputs.changed != 'true' }}, "reason": "No new artifacts since last run AND no test/workflow changes since last RC tag." }
             ]
 
   run:
@@ -265,6 +273,9 @@ jobs:
       # no -Denvironment), Environment.Acceptance (.NET, no override) and
       # test-config-acceptance-{stub,real}.json (TypeScript configuration-loader.ts).
       ENVIRONMENT: acceptance
+    outputs:
+      since: ${{ steps.tickets-start.outputs.since }}
+      tests-started: ${{ steps.tests-started.outputs.started }}
     steps:
       # === Checkout Code ===
       - name: Checkout Repository
@@ -543,6 +554,20 @@ jobs:
         run: gh optivem system-test setup
 
       # === Latest Suites ===
+      # Rehearsal runs only: the cloud stage owns ticket moves for main, so a story is never moved by two stages.
+      # The tickets named by the commits since the previous successful run of this workflow move to In Acceptance.
+      - name: Move Tickets To In Acceptance
+        id: tickets-start
+        if: inputs.suite-set == 'latest' && startsWith(github.ref, 'refs/heads/rehearsal/')
+        env:
+          GH_TOKEN: ${{ secrets.WORKFLOW_TOKEN }}
+        run: |
+          set -euo pipefail
+          [[ -n "${GH_TOKEN:-}" ]] || { echo "::error::The WORKFLOW_TOKEN secret is not set: gh optivem tickets needs a token that can read workflow runs (github.token can't)."; exit 1; }
+          since="$(gh run list --workflow "$GITHUB_WORKFLOW" --branch "${GITHUB_REF_NAME}" --status success --limit 1 --json headSha --jq '.[0].headSha // ""')"
+          echo "since=${since}" >> "$GITHUB_OUTPUT"
+          gh optivem tickets acceptance start --run-url "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" ${since:+--since "$since"}
+
       - name: Mark Tests Started
         id: tests-started
         run: echo "started=true" >> "$GITHUB_OUTPUT"
@@ -710,6 +735,63 @@ jobs:
           done
 
   # === Run Static Code Analysis ===
+  # === Move Tickets After Acceptance (rehearsal runs only) ===
+  # `pass` moves the tickets to In QA (or Done), `fail` moves them back to ready. On main the cloud
+  # stage owns the ticket moves, so this stage moves them only for a rehearsal branch.
+  ticket-status:
+    needs: [run]
+    if: ${{ always() && inputs.suite-set == 'latest' && startsWith(github.ref, 'refs/heads/rehearsal/') && needs.run.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ secrets.WORKFLOW_TOKEN }}
+      GH_OPTIVEM_CONFIG: gh-optivem-${{ inputs.architecture }}-${{ inputs.test-language || inputs.language }}.yaml
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          ref: ${{ env.COMMIT_SHA }}
+
+      - name: Install gh-optivem CLI extension
+        uses: optivem/actions/install-gh-optivem@v1
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Download JUnit Results
+        id: junit
+        if: needs.run.result != 'success' && needs.run.result != 'cancelled' && needs.run.outputs.tests-started == 'true'
+        continue-on-error: true   # outcome checked in Move Tickets, which fails loudly
+        uses: actions/download-artifact@v8
+        with:
+          name: junit-results-${{ env.PREFIX }}-${{ env.TEST_LANGUAGE }}-${{ inputs.suite-set }}-${{ inputs.deploy-target }}
+          path: junit-results
+
+      - name: Move Tickets
+        env:
+          RUN_RESULT: ${{ needs.run.result }}
+          SINCE: ${{ needs.run.outputs.since }}
+          TESTS_STARTED: ${{ needs.run.outputs.tests-started }}
+          DOWNLOAD_OUTCOME: ${{ steps.junit.outcome }}
+        run: |
+          set -euo pipefail
+          [[ -n "${GH_TOKEN:-}" ]] || { echo "::error::The WORKFLOW_TOKEN secret is not set: gh optivem tickets needs a token that can read workflow runs (github.token can't)."; exit 1; }
+          run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          if [[ "$RUN_RESULT" == success ]]; then
+            gh optivem tickets acceptance pass --run-url "$run_url" ${SINCE:+--since "$SINCE"}
+          elif [[ "$TESTS_STARTED" != true ]]; then
+            echo "::warning::The run job ended ${RUN_RESULT} before the acceptance tests started: tickets stay In Acceptance."
+          elif [[ "$RUN_RESULT" == cancelled ]]; then
+            echo "::warning::The run job was cancelled: tickets stay In Acceptance."
+          elif [[ "$DOWNLOAD_OUTCOME" != success ]] || [[ -z "$(find junit-results -name '*.xml' 2>/dev/null | head -1)" ]]; then
+            echo "::error::The acceptance tests ran in ${run_url} but no JUnit results could be downloaded (download: ${DOWNLOAD_OUTCOME}). Tickets are NOT moved back; fix the run and re-run."
+            exit 1
+          else
+            gh optivem tickets acceptance fail --results junit-results --run-url "$run_url" ${SINCE:+--since "$SINCE"}
+          fi
+
   # Latest only. It does not depend on the deploy target, so the cloud stage runs it too.
   sonar:
     needs: run
@@ -790,7 +872,7 @@ jobs:
               || needs.run.result }}
         environment: acceptance
         # Gate only: no RC version is computed, so report the image tag that was tested.
-        success-version: ${{ inputs.commit-sha && format('sha-{0}', inputs.commit-sha) || 'latest' }}
+        success-version: ${{ inputs.commit-sha && format('sha-{0}', inputs.commit-sha) || startsWith(github.ref, 'refs/heads/rehearsal/') && format('sha-{0}', github.sha) || 'latest' }}
         skipped-reason: ${{ needs.preflight.outputs.skip-reason || needs.check.outputs.skip-reason }}
         latest-artifact-ids: ${{ needs.check.outputs.image-digest-urls }}
         latest-updated-at: ${{ needs.check.outputs.latest-updated-at }}

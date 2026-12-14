@@ -93,7 +93,7 @@ jobs:
 
       - name: Note Build Only (not on main)
         if: steps.check-on-main.outputs.on-branch != 'true'
-        run: 'echo "::notice::This commit is not on main (e.g. a rehearsal branch): built and tested only, nothing is tagged latest or published."'
+        run: 'echo "::notice::This commit is not on main (e.g. a rehearsal branch): built and tested; a rehearsal push publishes only its sha-<sha> image, never latest or a release."'
 
       # === Compile Code ===
       - name: Setup Node
@@ -228,8 +228,10 @@ jobs:
             type=raw,value=${{ steps.dev-version.outputs.version }},enable=${{ steps.check-on-main.outputs.on-branch == 'true' }}
 
       # === Publish Docker Image ===
+      # A rehearsal branch pushes its sha-<sha> image only (never latest, never a dev version), so the
+      # acceptance stage can test that branch head; same credentials as main.
       - name: Log in to GHCR
-        if: steps.check-on-main.outputs.on-branch == 'true'
+        if: steps.check-on-main.outputs.on-branch == 'true' || startsWith(github.ref, 'refs/heads/rehearsal/')
         uses: optivem/actions/docker-login@v1
         with:
           registry: ghcr.io
@@ -242,7 +244,7 @@ jobs:
         with:
           context: system/multitier/frontend-react
           file: system/multitier/frontend-react/Dockerfile
-          push: ${{ steps.check-on-main.outputs.on-branch == 'true' }}
+          push: ${{ steps.check-on-main.outputs.on-branch == 'true' || startsWith(github.ref, 'refs/heads/rehearsal/') }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           annotations: ${{ steps.meta.outputs.annotations }}
