@@ -41,6 +41,8 @@ class PlaceOrderNegativeTest extends BaseAcceptanceTest {
     }
 
     // Stock: an order above the available quantity is rejected with the number of units in stock.
+    @Tag("UC-001.19")
+    @Tag("narrative-5c")
     @Disabled("optivem/shop#432 / #433")
     @TestTemplate
     @Channel({ChannelType.UI, ChannelType.API})

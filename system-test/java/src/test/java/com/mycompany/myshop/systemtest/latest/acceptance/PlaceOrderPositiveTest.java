@@ -41,6 +41,7 @@ class PlaceOrderPositiveTest extends BaseAcceptanceTest {
     }
 
     // Stock: an order for exactly the available quantity is placed.
+    @Tag("UC-001.19")
     @TestTemplate
     @Channel({ChannelType.UI, ChannelType.API})
     void shouldPlaceAnOrderWithinTheStock() {

@@ -27,6 +27,7 @@ public class BrowseCatalogPositiveIsolatedTest : BaseBrowseCatalogTest
     // Stock: the catalog reports each product's available quantity as the ERP reports it.
     [Theory]
     [ChannelData(ChannelType.API)]
+    [Trait("tag", "UC-006.11")]
     public async Task ShouldReportTheAvailableQuantityTheErpReports(Channel channel)
     {
         await GivenTheCatalog(channel)
@@ -43,6 +44,8 @@ public class BrowseCatalogPositiveIsolatedTest : BaseBrowseCatalogTest
     // check on the page comes with the markup that shows it.
     [Theory(Skip = "optivem/shop#432 / #433")]
     [ChannelData(ChannelType.UI)]
+    [Trait("tag", "UC-006.11")]
+    [Trait("tag", "narrative-3a")]
     public async Task AProductWithNoStockShouldBeShownAsOutOfStock(Channel channel)
     {
         await GivenTheCatalog(channel)

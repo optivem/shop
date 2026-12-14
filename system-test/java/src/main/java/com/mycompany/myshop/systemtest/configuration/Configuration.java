@@ -15,6 +15,7 @@ public class Configuration {
     private final String taxBaseUrl;
     private final String paymentBaseUrl;
     private final String carrierBaseUrl;
+    private final String emailBaseUrl;
     private final String keycloakBaseUrl;
     private final ExternalSystemMode externalSystemMode;
     private final ChannelMode channelMode;

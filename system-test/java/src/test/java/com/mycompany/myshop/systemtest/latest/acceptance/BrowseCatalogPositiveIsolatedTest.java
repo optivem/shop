@@ -68,6 +68,7 @@ class BrowseCatalogPositiveIsolatedTest extends BaseBrowseCatalogTest {
     }
 
     // Stock: the catalog reports each product's available quantity as the ERP reports it.
+    @Tag("UC-006.11")
     @TestTemplate
     @Channel(ChannelType.API)
     void shouldReportTheAvailableQuantityTheErpReports() {
@@ -83,6 +84,8 @@ class BrowseCatalogPositiveIsolatedTest extends BaseBrowseCatalogTest {
 
     // Stock: a product with no stock is shown as out of stock and cannot be added to the cart. The out-of-stock
     // check on the page comes with the markup that shows it.
+    @Tag("UC-006.11")
+    @Tag("narrative-3a")
     @Disabled("optivem/shop#432 / #433")
     @TestTemplate
     @Channel(ChannelType.UI)

@@ -5,6 +5,7 @@ import com.mycompany.myshop.testkit.dsl.core.usecase.UseCaseDsl;
 import com.mycompany.myshop.testkit.driver.port.external.carrier.CarrierDriver;
 import com.mycompany.myshop.testkit.driver.port.external.clock.ClockDriver;
 import com.mycompany.myshop.testkit.driver.port.external.erp.ErpDriver;
+import com.mycompany.myshop.testkit.driver.port.external.email.EmailDriver;
 import com.mycompany.myshop.testkit.driver.port.external.payment.PaymentDriver;
 import com.mycompany.myshop.testkit.driver.port.external.tax.TaxDriver;
 import com.mycompany.myshop.testkit.channel.ChannelType;
@@ -17,6 +18,8 @@ import com.mycompany.myshop.testkit.driver.adapter.external.clock.ClockRealDrive
 import com.mycompany.myshop.testkit.driver.adapter.external.clock.ClockStubDriver;
 import com.mycompany.myshop.testkit.driver.adapter.external.erp.ErpRealDriver;
 import com.mycompany.myshop.testkit.driver.adapter.external.erp.ErpStubDriver;
+import com.mycompany.myshop.testkit.driver.adapter.external.email.EmailRealDriver;
+import com.mycompany.myshop.testkit.driver.adapter.external.email.EmailStubDriver;
 import com.mycompany.myshop.testkit.driver.adapter.external.payment.PaymentRealDriver;
 import com.mycompany.myshop.testkit.driver.adapter.external.payment.PaymentStubDriver;
 import com.mycompany.myshop.testkit.driver.adapter.external.tax.TaxRealDriver;
@@ -117,6 +120,13 @@ public abstract class BaseConfigurableTest {
         return switch (configuration.getExternalSystemMode()) {
             case REAL -> new CarrierRealDriver(configuration.getCarrierBaseUrl());
             case STUB -> new CarrierStubDriver(configuration.getCarrierBaseUrl());
+        };
+    }
+
+    protected EmailDriver createEmailDriver(Configuration configuration) {
+        return switch (configuration.getExternalSystemMode()) {
+            case REAL -> new EmailRealDriver(configuration.getEmailBaseUrl());
+            case STUB -> new EmailStubDriver(configuration.getEmailBaseUrl());
         };
     }
 }

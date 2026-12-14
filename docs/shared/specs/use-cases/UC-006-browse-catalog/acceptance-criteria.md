@@ -157,4 +157,19 @@ Scenario: Should keep the rest of the site working when the ERP is unavailable
   When the customer browses the catalog
   Then the customer is told "Products are temporarily unavailable."
   And the customer can still open My orders
+
+@UC-006.11
+Scenario: Should report the available quantity the ERP reports
+  Given the ERP reports 0 units in stock for DELL-XPS and 2 units for HP-15
+  When the visitor browses the catalog
+  Then product DELL-XPS has available quantity 0
+  And product HP-15 has available quantity 2
+
+@UC-006.11 @narrative-3a
+Scenario: Should show a product with no stock as out of stock
+  Given the ERP reports 0 units in stock for DELL-XPS
+  When the visitor browses the catalog
+  Then DELL-XPS is shown as out of stock
+  And DELL-XPS cannot be added to the cart
+  And the catalog shows products HP-15, DELL-XPS, LENOVO-T14, DELL-U2723QE, LG-27UL500, LOGI-MX3S
 ```

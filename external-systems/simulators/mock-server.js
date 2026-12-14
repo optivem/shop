@@ -1,5 +1,5 @@
 // Mock API server using json-server
-// Serves ERP, Tax, Clock, Payment and Carrier APIs under namespaced paths
+// Serves ERP, Tax, Clock, Payment, Carrier and Email APIs under namespaced paths
 const fs = require('fs');
 const path = require('path');
 const jsonServer = require('json-server');
@@ -54,6 +54,15 @@ server.get('/carrier/health', (req, res) => {
   res.status(200).json({
     status: 'UP',
     subsystem: 'Carrier',
+    timestamp: new Date().toISOString()
+  });
+});
+
+// Email subsystem health check
+server.get('/email/health', (req, res) => {
+  res.status(200).json({
+    status: 'UP',
+    subsystem: 'Email',
     timestamp: new Date().toISOString()
   });
 });
@@ -329,6 +338,48 @@ server.post('/carrier/api/shipments/:trackingNumber/deliver', (req, res) => {
   res.status(200).json(shipment);
 });
 
+// Email API - accepts a message to send and records it for lookup. Email is outbound only: the shop
+// sends, nothing is read back except to check what was sent. The recipient picks the outcome:
+//   unavailable@example.com -> 503, the email service is down
+//   anything else           -> 202 with the recorded message (status SENT)
+const emails = new Map();
+let emailSequence = 0;
+server.get('/email/api', (req, res) => {
+  res.status(200).json({
+    message: 'Email API',
+    endpoints: ['/email/api/emails', '/email/api/emails/:id']
+  });
+});
+server.post('/email/api/emails', (req, res) => {
+  const { to, type, orderNumber } = req.body || {};
+  if (to === 'unavailable@example.com') {
+    return res.status(503).json({ message: 'Email service is temporarily unavailable' });
+  }
+  if (typeof to !== 'string' || to.trim() === '') {
+    return res.status(400).json({ message: 'to is required' });
+  }
+  if (!['ORDER_PLACED', 'ORDER_CANCELLED', 'ORDER_DELIVERED'].includes(type)) {
+    return res.status(400).json({ message: 'type must be ORDER_PLACED, ORDER_CANCELLED or ORDER_DELIVERED' });
+  }
+  emailSequence += 1;
+  const email = {
+    id: `EML-${String(emailSequence).padStart(6, '0')}`,
+    to,
+    type,
+    orderNumber: orderNumber || null,
+    status: 'SENT'
+  };
+  emails.set(email.id, email);
+  res.status(202).json(email);
+});
+server.get('/email/api/emails/:id', (req, res) => {
+  const email = emails.get(req.params.id);
+  if (!email) {
+    return res.status(404).json({ message: 'Email not found' });
+  }
+  res.status(200).json(email);
+});
+
 const port = 9000;
 server.listen(port, () => {
   console.log(`Mock API Server running on http://localhost:${port}`);
@@ -342,4 +393,6 @@ server.listen(port, () => {
   console.log(`Payment API: http://localhost:${port}/payment/api/payments`);
   console.log(`Carrier Health: http://localhost:${port}/carrier/health`);
   console.log(`Carrier API: http://localhost:${port}/carrier/api/shipments`);
+  console.log(`Email Health: http://localhost:${port}/email/health`);
+  console.log(`Email API: http://localhost:${port}/email/api/emails`);
 });

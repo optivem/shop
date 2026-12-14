@@ -44,7 +44,7 @@ test.describe('@isolated', () => {
 
     // Stock: the catalog reports each product's available quantity as the ERP reports it.
     forChannels(ChannelType.API)(() => {
-        test('shouldReportTheAvailableQuantityTheErpReports', async ({ scenario }) => {
+        test('shouldReportTheAvailableQuantityTheErpReports', criteria('UC-006.11'), async ({ scenario }) => {
             await givenTheCatalog(scenario)
                 .withAvailableQuantity(DELL_XPS, 0)
                 .withAvailableQuantity(HP_15, 2)
@@ -61,7 +61,7 @@ test.describe('@isolated', () => {
     // Stock: a product with no stock is shown as out of stock and cannot be added to the cart. The out-of-stock
     // check on the page comes with the markup that shows it (optivem/shop#432 / #433).
     forChannels(ChannelType.UI)(() => {
-        test.fixme('aProductWithNoStockShouldBeShownAsOutOfStock', async ({ scenario }) => {
+        test.fixme('aProductWithNoStockShouldBeShownAsOutOfStock', criteria('UC-006.11', 'narrative-3a'), async ({ scenario }) => {
             await givenTheCatalog(scenario)
                 .withAvailableQuantity(DELL_XPS, 0)
                 .when()

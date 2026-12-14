@@ -24,7 +24,7 @@ forChannels(ChannelType.UI, ChannelType.API)(() => {
     });
 
     // Stock: an order for exactly the available quantity is placed.
-    test('shouldPlaceAnOrderWithinTheStock', async ({ scenario }) => {
+    test('shouldPlaceAnOrderWithinTheStock', criteria('UC-001.19'), async ({ scenario }) => {
         await scenario
             .given()
             .product()

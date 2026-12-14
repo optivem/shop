@@ -22,9 +22,22 @@ public class PlaceOrderPositiveTest : BaseAcceptanceTest
             .Then().ShouldSucceed();
     }
 
+    // Placing an order publishes an OrderPlaced event (docs/events/order-placed.md), read from the order-placed topic.
+    [Theory]
+    [ChannelData(ChannelType.UI, ChannelType.API)]
+    public async Task PlacingAnOrderShouldPublishAnOrderPlacedEvent(Channel channel)
+    {
+        await Scenario(channel)
+            .When().PlaceOrder()
+            .Then().ShouldSucceed()
+            .And().OrderPlacedEvent()
+            .IsPublished();
+    }
+
     // Stock: an order for exactly the available quantity is placed.
     [Theory]
     [ChannelData(ChannelType.UI, ChannelType.API)]
+    [Trait("tag", "UC-001.19")]
     public async Task ShouldPlaceAnOrderWithinTheStock(Channel channel)
     {
         await Scenario(channel)

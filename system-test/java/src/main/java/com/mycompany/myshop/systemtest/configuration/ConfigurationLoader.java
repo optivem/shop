@@ -37,6 +37,8 @@ public class ConfigurationLoader {
                 getNestedStringValue(config, "test", "payment", "api", BASE_URL));
         var carrierBaseUrl = getEnvVarOrDefault("CARRIER_API_BASE_URL" + suffix,
                 getNestedStringValue(config, "test", "carrier", "api", BASE_URL));
+        var emailBaseUrl = getEnvVarOrDefault("EMAIL_API_BASE_URL" + suffix,
+                getNestedStringValue(config, "test", "email", "api", BASE_URL));
 
         // Optional at load time (legacy suites run without it); latest acceptance suites require it.
         var keycloakBaseUrl = getEnvVarOrDefault("KEYCLOAK_URL" + suffix,
@@ -45,7 +47,7 @@ public class ConfigurationLoader {
         var kafkaBootstrapServers = getEnvVarOrDefault("KAFKA_BOOTSTRAP_SERVERS" + suffix,
                 getNestedStringValue(config, "test", "kafka", "bootstrapServers"));
 
-        return new Configuration(myShopUiBaseUrl, myShopApiBaseUrl, erpBaseUrl, clockBaseUrl, taxBaseUrl, paymentBaseUrl, carrierBaseUrl,
+        return new Configuration(myShopUiBaseUrl, myShopApiBaseUrl, erpBaseUrl, clockBaseUrl, taxBaseUrl, paymentBaseUrl, carrierBaseUrl, emailBaseUrl,
                 keycloakBaseUrl, externalSystemMode, channelMode, kafkaBootstrapServers);
     }
 
