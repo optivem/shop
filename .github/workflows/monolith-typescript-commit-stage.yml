@@ -5,7 +5,7 @@ name: monolith-typescript-commit-stage
 # local actions it uses.
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "main", "rehearsal/**" ]
     paths:
         - 'system/monolith/typescript/**'
         - 'system-test/typescript/**'
@@ -93,6 +93,10 @@ jobs:
         uses: optivem/actions/check-sha-on-branch@v1
         with:
           commit-sha: ${{ env.COMMIT_SHA }}
+
+      - name: Note Build Only (not on main)
+        if: steps.check-on-main.outputs.on-branch != 'true'
+        run: 'echo "::notice::This commit is not on main (e.g. a rehearsal branch): built and tested only, nothing is tagged latest or published."'
 
       # === Compile Code ===
       - name: Setup Node
@@ -205,7 +209,7 @@ jobs:
           annotations: org.opencontainers.image.revision=${{ env.COMMIT_SHA }}
           tags: |
             type=raw,value=sha-${{ env.COMMIT_SHA }}
-            type=raw,value=latest
+            type=raw,value=latest,enable=${{ steps.check-on-main.outputs.on-branch == 'true' }}
             type=raw,value=${{ steps.dev-version.outputs.version }},enable=${{ steps.check-on-main.outputs.on-branch == 'true' }}
 
       # === Publish Docker Image ===

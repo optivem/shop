@@ -1,0 +1,38 @@
+# The CI layer of the story's scope rule, on each push to trunk (optivem/gh-optivem#292, #397):
+# a story's test-side push changes only the test side and the use cases folder; its code-side
+# push changes no test-side file except by deleting its story's disable annotation lines. Also
+# runs on rehearsal branches (rehearsal/**), which stand in for trunk (optivem/shop#504).
+name: push-side
+
+on:
+  push:
+    branches: [ "main", "rehearsal/**" ]
+
+permissions:
+  contents: read
+
+jobs:
+  check-side:
+    # Trunk or a rehearsal branch, never a branch deletion.
+    if: >-
+      (github.ref == format('refs/heads/{0}', github.event.repository.default_branch) || startsWith(github.ref, 'refs/heads/rehearsal/'))
+      && !github.event.deleted
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The check reads the test side's history to tell a story's commits from others.
+          fetch-depth: 0
+
+      - name: Install gh-optivem CLI Extension
+        uses: optivem/actions/install-gh-optivem@v1
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Check the push stays on its side
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE_SHA: ${{ github.event.before }}
+          AFTER_SHA: ${{ github.event.after }}
+        run: gh optivem push check-side --before "$BEFORE_SHA" --after "$AFTER_SHA"

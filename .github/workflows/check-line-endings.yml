@@ -3,7 +3,7 @@ name: check-line-endings
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, "rehearsal/**"]
 
 permissions:
   contents: read

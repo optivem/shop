@@ -173,6 +173,11 @@ jobs:
         with:
           tag: ${{ env.PREFIX }}-v${{ steps.read-base-version.outputs.base-version }}
 
+      # A rehearsal branch (rehearsal/**) runs the branch's tests; this stage never tags or releases.
+      - name: Note Rehearsal Run
+        if: startsWith(github.ref, 'refs/heads/rehearsal/')
+        run: 'echo "::notice::Rehearsal run on $GITHUB_REF_NAME: tests only, nothing is tagged, released or deployed."'
+
       - name: Log in to GHCR
         uses: optivem/actions/docker-login@v1
         with:

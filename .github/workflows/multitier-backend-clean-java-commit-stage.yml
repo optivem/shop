@@ -20,7 +20,7 @@ name: multitier-backend-clean-java-commit-stage
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "main", "rehearsal/**" ]
     paths:
         - 'system/multitier/backend-clean-java/**'
         - '.github/workflows/multitier-backend-clean-java-commit-stage.yml'
