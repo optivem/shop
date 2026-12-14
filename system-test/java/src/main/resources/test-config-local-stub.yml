@@ -19,3 +19,5 @@ test:
   carrier:
     api:
       baseUrl: http://localhost:9112/carrier
+  kafka:
+    bootstrapServers: localhost:9192

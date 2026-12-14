@@ -16,6 +16,7 @@ import com.mycompany.myshop.testkit.driver.port.MyShopDriver;
 import com.mycompany.myshop.testkit.driver.port.UserAccount;
 import com.mycompany.myshop.testkit.driver.port.UserIdentity;
 import com.mycompany.myshop.testkit.driver.port.external.identity.IdentityProviderDriver;
+import com.mycompany.myshop.testkit.driver.port.events.OrderPlacedEventsDriver;
 import com.mycompany.myshop.testkit.dsl.port.ChannelMode;
 import com.mycompany.myshop.testkit.dsl.port.ExternalSystemMode;
 import com.optivem.testing.contexts.ChannelContext;
@@ -39,6 +40,7 @@ public class UseCaseDsl implements Closeable {
     private final Supplier<ClockDriver> clockDriverSupplier;
     private final Supplier<TaxDriver> taxDriverSupplier;
     private final Supplier<IdentityProviderDriver> identityProviderDriverSupplier;
+    private final Supplier<OrderPlacedEventsDriver> orderPlacedEventsDriverSupplier;
 
     private final Map<String, MyShopDsl> shops = new HashMap<>();
     private UserIdentity identity = UserIdentity.DEFAULT;
@@ -46,6 +48,7 @@ public class UseCaseDsl implements Closeable {
     private ClockDriver clockDriver;
     private TaxDriver taxDriver;
     private IdentityProviderDriver identityProviderDriver;
+    private OrderPlacedEventsDriver orderPlacedEventsDriver;
     private UserIdentity admin;
 
     private ErpDsl erp;
@@ -73,6 +76,21 @@ public class UseCaseDsl implements Closeable {
                      Supplier<ClockDriver> clockDriverSupplier,
                      Supplier<TaxDriver> taxDriverSupplier,
                      Supplier<IdentityProviderDriver> identityProviderDriverSupplier) {
+        this(externalSystemMode, channelMode, myShopDriverFactory, erpDriverSupplier, clockDriverSupplier,
+                taxDriverSupplier, identityProviderDriverSupplier, () -> {
+                    throw new IllegalStateException("This DSL was built without an OrderPlaced events driver, so it cannot"
+                            + " read the order-placed topic");
+                });
+    }
+
+    public UseCaseDsl(ExternalSystemMode externalSystemMode,
+                     ChannelMode channelMode,
+                     Function<String, MyShopDriver> myShopDriverFactory,
+                     Supplier<ErpDriver> erpDriverSupplier,
+                     Supplier<ClockDriver> clockDriverSupplier,
+                     Supplier<TaxDriver> taxDriverSupplier,
+                     Supplier<IdentityProviderDriver> identityProviderDriverSupplier,
+                     Supplier<OrderPlacedEventsDriver> orderPlacedEventsDriverSupplier) {
         this.context = new UseCaseContext(externalSystemMode);
         this.channelMode = channelMode;
         this.myShopDriverFactory = myShopDriverFactory;
@@ -80,6 +98,7 @@ public class UseCaseDsl implements Closeable {
         this.clockDriverSupplier = clockDriverSupplier;
         this.taxDriverSupplier = taxDriverSupplier;
         this.identityProviderDriverSupplier = identityProviderDriverSupplier;
+        this.orderPlacedEventsDriverSupplier = orderPlacedEventsDriverSupplier;
     }
 
     @Override
@@ -103,6 +122,8 @@ public class UseCaseDsl implements Closeable {
         } else {
             Closer.close(taxDriver);
         }
+
+        Closer.close(orderPlacedEventsDriver);
 
         // Last: the shops' browser sessions may still be signed in as a created customer or admin.
         Closer.close(identityProviderDriver);
@@ -215,6 +236,11 @@ public class UseCaseDsl implements Closeable {
         };
         log.info("[ChannelMode] mode={} → channel={}", mode, channel);
         return channel;
+    }
+
+    public OrderPlacedEventsDriver orderPlacedEvents() {
+        orderPlacedEventsDriver = getOrCreate(orderPlacedEventsDriver, orderPlacedEventsDriverSupplier);
+        return orderPlacedEventsDriver;
     }
 
     public ErpDsl erp() {

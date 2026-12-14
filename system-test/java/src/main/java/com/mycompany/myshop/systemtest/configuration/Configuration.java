@@ -18,4 +18,6 @@ public class Configuration {
     private final String keycloakBaseUrl;
     private final ExternalSystemMode externalSystemMode;
     private final ChannelMode channelMode;
+    /** The stack's Kafka broker as the host reaches it (its EXTERNAL listener), e.g. localhost:9192. */
+    private final String kafkaBootstrapServers;
 }

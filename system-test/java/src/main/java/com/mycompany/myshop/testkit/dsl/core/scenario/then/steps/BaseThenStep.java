@@ -79,6 +79,10 @@ public abstract class BaseThenStep<R, V extends ResponseVerification<R>> {
         return new ThenCountryImpl(app, executionResult, verification);
     }
 
+    public ThenOrderPlacedEventImpl orderPlacedEvent() {
+        return new ThenOrderPlacedEventImpl(app, executionResult);
+    }
+
     public ThenCouponImpl<R, V> coupon(String couponCode) {
         return new ThenCouponImpl<>(app, executionResult, couponCode, successVerification);
     }

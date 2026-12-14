@@ -1,5 +1,6 @@
 package com.mycompany.myshop.systemtest.configuration;
 
+import com.mycompany.myshop.testkit.driver.adapter.events.KafkaOrderPlacedEventsDriver;
 import com.mycompany.myshop.testkit.dsl.core.usecase.UseCaseDsl;
 import com.mycompany.myshop.testkit.driver.port.external.carrier.CarrierDriver;
 import com.mycompany.myshop.testkit.driver.port.external.clock.ClockDriver;
@@ -68,7 +69,8 @@ public abstract class BaseConfigurableTest {
                 () -> createClockDriver(configuration),
                 () -> createTaxDriver(configuration),
                 // Unchecked: the smoke check works without KEYCLOAK_URL; creating a user still requires it.
-                () -> new KeycloakIdentityProviderDriver(configuration.getKeycloakBaseUrl())
+                () -> new KeycloakIdentityProviderDriver(configuration.getKeycloakBaseUrl()),
+                () -> new KafkaOrderPlacedEventsDriver(configuration.getKafkaBootstrapServers())
         );
     }
 

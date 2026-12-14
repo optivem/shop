@@ -1,6 +1,7 @@
 package com.mycompany.myshop.testkit.dsl.port.then.steps.base;
 
 import com.mycompany.myshop.testkit.dsl.port.then.steps.ThenCart;
+import com.mycompany.myshop.testkit.dsl.port.then.steps.ThenOrderPlacedEvent;
 import com.mycompany.myshop.testkit.dsl.port.then.steps.ThenCheckout;
 import com.mycompany.myshop.testkit.dsl.port.then.steps.ThenCatalog;
 import com.mycompany.myshop.testkit.dsl.port.then.steps.ThenClock;
@@ -56,4 +57,7 @@ public interface ThenStep<T> {
     ThenProduct product(String skuAlias);
 
     ThenCountry country(String countryAlias);
+
+    /** The OrderPlaced event of the order the executed operation placed. */
+    ThenOrderPlacedEvent orderPlacedEvent();
 }

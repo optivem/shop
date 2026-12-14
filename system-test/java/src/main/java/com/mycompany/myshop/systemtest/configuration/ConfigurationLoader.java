@@ -42,8 +42,11 @@ public class ConfigurationLoader {
         var keycloakBaseUrl = getEnvVarOrDefault("KEYCLOAK_URL" + suffix,
                 getEnvVarOrDefault("KEYCLOAK_URL", null));
 
+        var kafkaBootstrapServers = getEnvVarOrDefault("KAFKA_BOOTSTRAP_SERVERS" + suffix,
+                getNestedStringValue(config, "test", "kafka", "bootstrapServers"));
+
         return new Configuration(myShopUiBaseUrl, myShopApiBaseUrl, erpBaseUrl, clockBaseUrl, taxBaseUrl, paymentBaseUrl, carrierBaseUrl,
-                keycloakBaseUrl, externalSystemMode, channelMode);
+                keycloakBaseUrl, externalSystemMode, channelMode, kafkaBootstrapServers);
     }
 
     private static String getEnvVarOrDefault(String envVarName, String fileValue) {

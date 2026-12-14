@@ -29,6 +29,17 @@ class PlaceOrderPositiveTest extends BaseAcceptanceTest {
                 .then().shouldSucceed();
     }
 
+    // Placing an order publishes an OrderPlaced event (docs/events/order-placed.md), read from the order-placed topic.
+    @TestTemplate
+    @Channel({ChannelType.UI, ChannelType.API})
+    void placingAnOrderShouldPublishAnOrderPlacedEvent() {
+        scenario
+                .when().placeOrder()
+                .then().shouldSucceed()
+                    .and().orderPlacedEvent()
+                        .isPublished();
+    }
+
     // Stock: an order for exactly the available quantity is placed.
     @TestTemplate
     @Channel({ChannelType.UI, ChannelType.API})
