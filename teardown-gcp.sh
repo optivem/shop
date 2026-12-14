@@ -15,6 +15,8 @@ set -euo pipefail
 
 # shellcheck source=terraform/prompt.sh
 source "$(dirname "$0")/terraform/prompt.sh"
+# shellcheck source=terraform/timing.sh
+source "$(dirname "$0")/terraform/timing.sh"
 # shellcheck source=terraform/state-backend.sh
 source "$(dirname "$0")/terraform/state-backend.sh"
 parse_script_args false "$@" || exit 1
@@ -29,6 +31,7 @@ echo " GCP Infrastructure Teardown${ENVIRONMENT:+ ($ENVIRONMENT environment)}"
 echo "========================================="
 echo ""
 
+step_start "Checking prerequisites and what exists"
 # Check prerequisites
 if ! command -v terraform &> /dev/null; then
   echo "❌ terraform CLI not found."
@@ -136,6 +139,7 @@ echo "⚠️  This will permanently delete:"
 [[ -n "$DB_TEARDOWN" ]] && echo "     - $DB_TEARDOWN"
 [[ ${#LEFTOVER_VARIABLES[@]} -gt 0 ]] && echo "     - GitHub $VARIABLES_SCOPE variables: ${LEFTOVER_VARIABLES[*]}"
 echo ""
+step_start "Waiting for the confirmation"
 CONFIRM_VALUE="${PROJECT_ID:-$SYSTEM}"
 if [[ -n "$PROJECT_ID" ]]; then
   ask "  Are you sure? Type the GCP project ID to confirm: " CONFIRM || CONFIRM=""
@@ -154,12 +158,14 @@ echo ""
 # which the sync from shop never overwrites. It runs before the core steps, while the project still exists;
 # a failure stops the teardown before anything is deleted.
 if [[ -f "$(dirname "$0")/teardown-gcp.local.sh" ]]; then
+  step_start "Running teardown-gcp.local.sh"
   echo "Running teardown-gcp.local.sh..."
   (cd "$(dirname "$0")" && PROJECT_ID="$PROJECT_ID" SYSTEM="$SYSTEM" REPO="$REPO" ENVIRONMENT="$ENVIRONMENT" bash ./teardown-gcp.local.sh)   # from the repo root
   echo "  ✅ teardown-gcp.local.sh done"
   echo ""
 fi
 
+step_start "Step 1/3: Destroying infrastructure with Terraform"
 echo "Step 1/3: Destroying infrastructure with Terraform..."
 if [[ -n "$PROJECT_ID" ]]; then
   # Billing account (needed for terraform destroy)
@@ -188,6 +194,7 @@ else
 fi
 echo ""
 
+step_start "Step 2/3: Deleting the databases ($CS_DB_PROVIDER)"
 echo "Step 2/3: Deleting the databases ($CS_DB_PROVIDER)..."
 if [[ -n "$DB_TEARDOWN" ]]; then
   if [[ -n "$ENVIRONMENT" ]]; then db_delete_env; else db_delete; fi
@@ -197,6 +204,7 @@ fi
 echo ""
 
 # Remove GitHub variables
+step_start "Step 3/3: Removing GitHub $VARIABLES_SCOPE variables"
 echo "Step 3/3: Removing GitHub $VARIABLES_SCOPE variables..."
 # Best-effort deletes — variable/secret may already be gone. Soft-fail but
 # surface any non-"not found" stderr so auth/scope issues stay visible.

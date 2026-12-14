@@ -24,8 +24,11 @@ done
 
 # shellcheck source=terraform/prompt.sh
 source "$(dirname "$0")/terraform/prompt.sh"
+# shellcheck source=terraform/timing.sh
+source "$(dirname "$0")/terraform/timing.sh"
 # shellcheck source=terraform/neon.sh
 source "$(dirname "$0")/terraform/neon.sh"
+step_start "Checking the Neon and Google Cloud accounts"
 neon_check_auth || exit 1
 
 gcloud_account=$(gcloud auth list --filter=status:ACTIVE --format="value(account)")
@@ -34,6 +37,7 @@ echo "  ✅ Google Cloud authenticated as: $gcloud_account"
 echo ""
 
 # GCP projects
+step_start "Listing the GCP and Neon projects"
 GCP_PROJECTS=$(gcloud projects list --filter="lifecycleState:ACTIVE" --format="value(projectId)" | sort)
 
 # Neon projects: every organization, or the personal account when there are none (with orgs, an org-less
@@ -76,6 +80,7 @@ fi
 
 echo "⚠️  This permanently deletes ALL of the above, including projects unrelated to this repo"
 echo "    and the shared Terraform state project. Neon data cannot be recovered."
+step_start "Waiting for the confirmation"
 ask "  Type 'delete everything' to confirm: " CONFIRM || CONFIRM=""
 if [[ "$CONFIRM" != "delete everything" ]]; then
   echo "  Aborted."
@@ -85,6 +90,7 @@ echo ""
 
 FAILED=()
 
+step_start "Deleting Neon projects"
 echo "Deleting Neon projects..."
 for id in $(jq -r '.[].id' <<< "$NEON_PROJECTS"); do
   if neon_cli projects delete "$id" < /dev/null > /dev/null; then
@@ -96,6 +102,7 @@ for id in $(jq -r '.[].id' <<< "$NEON_PROJECTS"); do
 done
 echo ""
 
+step_start "Deleting GCP projects"
 echo "Deleting GCP projects..."
 for id in $GCP_PROJECTS; do
   if gcloud projects delete "$id" --quiet 2> /dev/null; then

@@ -35,6 +35,8 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 # shellcheck source=terraform/prompt.sh
 source "$(dirname "$0")/terraform/prompt.sh"
+# shellcheck source=terraform/timing.sh
+source "$(dirname "$0")/terraform/timing.sh"
 # shellcheck source=terraform/state-backend.sh
 source "$(dirname "$0")/terraform/state-backend.sh"
 parse_script_args true "$@" || exit 1
@@ -54,6 +56,7 @@ done
 
 # Check the tools first, before cloud.yaml is read (that needs yq): every missing tool is listed with its
 # install line (winget, brew, or a link), so one round of installs is enough.
+step_start "Checking prerequisites"
 echo "Checking prerequisites..."
 if ! "$(dirname "$0")/check-prereqs.sh" --cloud; then
   echo "❌ Install the missing tools above (then restart the terminal; in VS Code, restart VS Code), then run this script again." >&2
@@ -149,12 +152,14 @@ STATE_PREFIX="$REPO${ENVIRONMENT:+/$ENVIRONMENT}"   # one Terraform state per en
 echo ""
 
 # The state project comes first: the billing lookup below needs a project to run against
+step_start "Checking the Terraform state project"
 echo "Checking Terraform state project..."
 STATE_PROJECT=$(ensure_state_project)
 echo "  ✅ State project: $STATE_PROJECT"
 echo ""
 
 # Get or prompt for billing account
+step_start "Checking the GCP billing account"
 echo "Checking GCP billing account..."
 BILLING_ACCOUNT=$(gcloud billing accounts list --billing-project="$STATE_PROJECT" --format="value(name)" --limit=1) || {
   rc=$?
@@ -173,11 +178,13 @@ echo "  ✅ Billing account: $BILLING_ACCOUNT"
 echo ""
 
 # Before Terraform: with billing unlinked, its plan can't even read the project's resources
+step_start "Checking the billing kill-switch"
 echo "Checking the billing kill-switch..."
 restore_billing_if_killed "$BILLING_ACCOUNT" "$STATE_PROJECT" "$BILLING_KILL_SWITCH_AMOUNT" "$AUTO_APPROVE" "$ENVIRONMENT"
 echo ""
 
 # Initialize Terraform
+step_start "Initializing Terraform"
 echo "Initializing Terraform (remote state in GCS)..."
 cd "$(dirname "$0")/terraform"
 STATE_BUCKET=$(ensure_state_backend "$STATE_PROJECT" "$BILLING_ACCOUNT")
@@ -187,6 +194,7 @@ init_state_backend "$STATE_BUCKET" "$STATE_PREFIX"
 
 # Plan
 echo ""
+step_start "Planning infrastructure"
 echo "Planning infrastructure..."
 TF_VARS=(-var="github_repo=$REPO" -var="billing_account_id=$BILLING_ACCOUNT" -var="system_name=${SYSTEM_NAME:-}" -var="keycloak=$KEYCLOAK" -var="database_provider=$CS_DB_PROVIDER" -var="environment=$ENVIRONMENT"
   -var="region=$GCP_REGION" -var="billing_kill_switch_amount=$BILLING_KILL_SWITCH_AMOUNT")
@@ -214,6 +222,7 @@ fi
 
 if [[ -n "$RISKY" || "$CREATES" -gt 0 ]]; then
   echo ""
+  step_start "Applying infrastructure"
   echo "Applying infrastructure ($CREATES to add${RISKY:+, plus the changes above})..."
   apply_retrying_propagation_403 tfplan "${TF_VARS[@]}"
 fi
@@ -223,6 +232,7 @@ rm -f tfplan
 echo ""
 echo "✅ Infrastructure ready"
 echo ""
+step_start "Retrieving outputs"
 echo "Retrieving outputs..."
 PROJECT_ID=$(terraform output -raw project_id)
 REGION=$(terraform output -raw region)
@@ -236,6 +246,7 @@ set_adc_quota_project "$PROJECT_ID"
 
 # Configure GitHub repo with variables
 echo ""
+step_start "Configuring the GitHub repository"
 echo "Configuring GitHub repository..."
 if [[ -z "$ENVIRONMENT" ]]; then
   gh variable set GCP_PROJECT_ID --body "$PROJECT_ID"
@@ -276,6 +287,7 @@ echo "  ✅ SYSTEM_NAME = $SYSTEM"
 source "$SCRIPT_DIR/terraform/secrets-check.sh"   # absolute: the script has cd'd into terraform/ by now
 
 echo ""
+step_start "Provisioning the database ($CS_DB_PROVIDER)"
 echo "Provisioning the database ($CS_DB_PROVIDER)..."
 db_provision
 
@@ -320,6 +332,7 @@ fi
 
 # Every required runtime secret must hold a value now: an empty one would only fail later, at deploy-keycloak
 echo ""
+step_start "Checking the runtime secrets"
 echo "Checking the runtime secrets have a value..."
 REQUIRED_SECRETS=()
 # database.provider none: no databases and no <system>-db secret (terraform/database.sh)
@@ -346,6 +359,7 @@ fi
 
 # GitHub secrets the cloud workflows need (not created by this script)
 echo ""
+step_start "Checking the GitHub secrets"
 MISSING_GH_SECRETS=()
 repo_secrets=$(gh secret list --json name --jq '.[].name')
 # Organization secrets shared with this repo satisfy the workflows too (best-effort: user repos have none)
