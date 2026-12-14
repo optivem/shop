@@ -1,0 +1,45 @@
+name: cloud-scripts-lint
+
+# The cloud scripts run on people's Windows machines (Git Bash): lint them for the pitfalls that broke them there,
+# and run the prompt test, on a Windows runner.
+on:
+  pull_request:
+    paths:
+      - 'setup-gcp.sh'
+      - 'teardown-*.sh'
+      - 'terraform/**/*.sh'
+      - 'scripts/lint-cloud-scripts.sh'
+      - 'scripts/lint-cloud-scripts.test.sh'
+      - '.github/workflows/cloud-scripts-lint.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'setup-gcp.sh'
+      - 'teardown-*.sh'
+      - 'terraform/**/*.sh'
+      - 'scripts/lint-cloud-scripts.sh'
+      - 'scripts/lint-cloud-scripts.test.sh'
+      - '.github/workflows/cloud-scripts-lint.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloud-scripts-lint-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - name: Lint the cloud scripts
+        run: bash scripts/lint-cloud-scripts.sh
+      - name: Test the lint
+        run: bash scripts/lint-cloud-scripts.test.sh
+      - name: Test the prompt
+        run: bash terraform/prompt.test.sh
