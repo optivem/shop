@@ -111,6 +111,10 @@ error:
 external:
   system-mode: ${EXTERNAL_SYSTEM_MODE:real}
 
+# The broker the OrderPlaced event is published to (docs/events/order-placed.md). Unset: no Kafka publisher.
+kafka:
+  bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:}
+
 erp:
   url: ${ERP_API_URL:http://localhost:9001/erp}
 clock:

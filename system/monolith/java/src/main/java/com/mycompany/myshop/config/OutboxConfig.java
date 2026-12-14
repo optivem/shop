@@ -1,0 +1,28 @@
+package com.mycompany.myshop.config;
+
+import com.mycompany.myshop.core.outbox.OutboxRelaySettings;
+import com.mycompany.myshop.core.outbox.OutboxStore;
+import io.micrometer.core.instrument.Gauge;
+import io.micrometer.core.instrument.binder.MeterBinder;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+// Transactional outbox (a worked example): binds outbox.relay.* into
+// OutboxRelaySettings and publishes the backlog as the outbox.pending gauge (outbox_pending in
+// Prometheus/Grafana under the otel-lgtm profile). The gauge is read when metrics are published, so it
+// keeps counting while the relay is switched off. OutboxRelayScheduler runs on the @EnableScheduling of
+// MyShopApplication.
+@Configuration
+@EnableConfigurationProperties(OutboxRelaySettings.class)
+public class OutboxConfig {
+
+    public static final String PENDING_GAUGE = "outbox.pending";
+
+    @Bean
+    public MeterBinder outboxPendingGauge(OutboxStore store) {
+        return registry -> Gauge.builder(PENDING_GAUGE, store, OutboxStore::countPending)
+                .description("Outbox events not yet delivered, including those that ran out of attempts")
+                .register(registry);
+    }
+}

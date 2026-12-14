@@ -1,5 +1,6 @@
 package com.mycompany.myshop.core.services;
 
+import com.mycompany.myshop.core.outbox.OutboxStore;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -43,6 +44,9 @@ class OrderServiceCustomerFilterTest {
     private CouponService couponService;
     @Mock
     private IdempotencyKeyStore idempotencyKeyStore;
+
+    @Mock
+    private OutboxStore outboxStore;
 
     @InjectMocks
     private OrderService orderService;

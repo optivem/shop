@@ -70,6 +70,22 @@ class OutboxRelayTest {
     }
 
     @Test
+    void everyHandlerOfTheEventTypeGetsTheEvent() {
+        var second = new FakeHandler();
+        var observations = ObservationRegistry.create();
+        var twoHandlers = new OutboxRelay(store, List.of(handler, second), TransactionOperations.withoutTransaction(),
+                observations, SETTINGS, Clock.fixed(NOW, ZoneOffset.UTC));
+        var placed = event(OrderPlaced.EVENT_TYPE, 0);
+        when(store.claimBatch(50, 5, NOW)).thenReturn(List.of(placed));
+
+        twoHandlers.relayBatch();
+
+        assertThat(handler.handled).containsExactly(placed);
+        assertThat(second.handled).containsExactly(placed);
+        verify(store).markSent(placed.id(), NOW);
+    }
+
+    @Test
     void emptyBatchDeliversNothing() {
         when(store.claimBatch(50, 5, NOW)).thenReturn(List.of());
 

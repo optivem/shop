@@ -1,5 +1,6 @@
 package com.mycompany.myshop.core.services;
 
+import com.mycompany.myshop.core.outbox.OutboxStore;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
@@ -57,6 +58,9 @@ class OrderServiceTest {
     private CouponService couponService;
     @Mock
     private IdempotencyKeyStore idempotencyKeyStore;
+
+    @Mock
+    private OutboxStore outboxStore;
 
     @InjectMocks
     private OrderService orderService;
