@@ -118,6 +118,14 @@ _link_until_it_holds() {
   return 1
 }
 
+# True when the terraform output in $1 holds the propagation 403 of the kill-switch function itself: an Error line
+# with Google's permission text, and the "with google_cloudfunctions2_function.billing_kill_switch" line that names
+# the failed resource. Progress lines ("...billing_kill_switch: Creating...") and other errors do not count.
+_is_propagation_403() {
+  grep -Eq 'Error.*(Caller does not have required permission|Propagation of the new permission)' "$1" \
+    && grep -Eq '^(│|[[:space:]])*with google_cloudfunctions2_function\.billing_kill_switch,' "$1"
+}
+
 # Applies the saved plan. On a brand-new project, Google refuses the kill-switch function's Eventarc trigger with a
 # 403 ("Caller does not have required permission to use project ... Propagation of the new permission may take a
 # few minutes") until the new IAM grants have propagated, and that can outlast any fixed wait. So only that 403 is
@@ -131,8 +139,7 @@ apply_retrying_propagation_403() {
   project=$(terraform show -json "$plan" | jq -r '[.resource_changes[]? | select(.address == "google_project.this") | .change.after.project_id][0] // "unknown"')
 
   until terraform apply "$plan" 2>&1 | tee "$log" && [[ ${PIPESTATUS[0]} -eq 0 ]]; do
-    if ! grep -Eq '(403|Caller does not have required permission|Propagation of the new permission)' "$log" \
-       || ! grep -Eq 'billing.kill.switch' "$log"; then
+    if ! _is_propagation_403 "$log"; then
       rm -f "$log"
       return 1   # not the propagation 403: do not retry
     fi
