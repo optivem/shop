@@ -340,4 +340,22 @@ Scenario: Should place order for exactly the available stock
   Given the ERP reports 2 units in stock for "DELL-XPS"
   When the customer places an order for 2 units of "DELL-XPS"
   Then the order is placed successfully
+
+@UC-001.20
+Scenario: Should email the customer when the order is placed
+  When the customer places an order
+  Then the order is placed successfully
+  And the customer is sent an "order placed" email with the order number
+
+@UC-001.21 @narrative-10a
+Scenario: Should place the order when the email service is down
+  Given the email service is unavailable
+  When the customer places an order
+  Then the order is placed successfully
+  And the email is sent once the email service is back
+
+@UC-001.22
+Scenario: The Notification system consumes OrderPlaced
+  Given an order has been placed
+  Then the Notification system receives the "OrderPlaced" event and records the "order placed" email for that order
 ```
