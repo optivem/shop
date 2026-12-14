@@ -14,6 +14,8 @@
     <PackageReference Include="Deque.AxeCore.Playwright" Version="4.14.0" />
     <PackageReference Include="WireMock.Net" Version="2.31.0" />
     <PackageReference Include="Shouldly" Version="4.3.0" />
+    <!-- Consumes the order-placed topic (KafkaOrderPlacedEventsDriver) -->
+    <PackageReference Include="Confluent.Kafka" Version="2.16.0" />
   </ItemGroup>
 
   <ItemGroup>

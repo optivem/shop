@@ -17,6 +17,8 @@ using Driver.Adapter.External.Tax;
 using Driver.Adapter.External.Identity;
 using Driver.Port.External.Identity;
 using Dsl.Core.External.Identity;
+using Driver.Adapter.Events;
+using Driver.Port.Events;
 using MyCompany.MyShop.SystemTest.Channel;
 
 namespace Dsl.Core;
@@ -36,6 +38,7 @@ public class UseCaseDsl : IAsyncDisposable
     private ClockDsl? _clock;
     private IIdentityProviderDriver? _identityProvider;
     private IdentityProviderDsl? _identityProviderDsl;
+    private IOrderPlacedEventsDriver? _orderPlacedEvents;
     private UserIdentity? _admin;
 
     public UseCaseDsl(Configuration configuration)
@@ -182,6 +185,10 @@ public class UseCaseDsl : IAsyncDisposable
     public IdentityProviderDsl IdentityProvider() => GetOrCreate(ref _identityProviderDsl, () => new IdentityProviderDsl(
         _identityProvider ??= new KeycloakIdentityProviderDriver(_configuration.KeycloakBaseUrl), _context));
 
+    /// <summary>The OrderPlaced events shop publishes, read from the order-placed topic.</summary>
+    public IOrderPlacedEventsDriver OrderPlacedEvents() => GetOrCreate(ref _orderPlacedEvents,
+        () => new KafkaOrderPlacedEventsDriver(_configuration.KafkaBootstrapServers));
+
     private async Task<IMyShopDriver> CreateMyShopDriverForChannelAsync(string channelType)
     {
         return channelType switch
@@ -235,6 +242,9 @@ public class UseCaseDsl : IAsyncDisposable
 
         if (_clock != null)
             await _clock.DisposeAsync();
+
+        if (_orderPlacedEvents != null)
+            await _orderPlacedEvents.DisposeAsync();
 
         // Last: the shops' browser sessions may still be signed in as a created customer.
         if (_identityProvider != null)

@@ -15,10 +15,11 @@ public class Configuration
     private readonly ChannelMode channelMode;
     private readonly string? paymentBaseUrl;
     private readonly string? carrierBaseUrl;
+    private readonly string? kafkaBootstrapServers;
 
     public Configuration(string shopUiBaseUrl, string shopApiBaseUrl, string erpBaseUrl, string taxBaseUrl,
         string clockBaseUrl, string? keycloakBaseUrl, ExternalSystemMode externalSystemMode, ChannelMode channelMode = ChannelMode.Dynamic,
-        string? paymentBaseUrl = null, string? carrierBaseUrl = null)
+        string? paymentBaseUrl = null, string? carrierBaseUrl = null, string? kafkaBootstrapServers = null)
     {
         this.shopUiBaseUrl = shopUiBaseUrl;
         this.shopApiBaseUrl = shopApiBaseUrl;
@@ -30,6 +31,7 @@ public class Configuration
         this.channelMode = channelMode;
         this.paymentBaseUrl = paymentBaseUrl;
         this.carrierBaseUrl = carrierBaseUrl;
+        this.kafkaBootstrapServers = kafkaBootstrapServers;
     }
 
     public string MyShopUiBaseUrl => shopUiBaseUrl;
@@ -51,4 +53,11 @@ public class Configuration
     /// <summary>Only the Carrier contract tests need it; fail fast if it is missing.</summary>
     public string CarrierBaseUrl => carrierBaseUrl
         ?? throw new InvalidOperationException("Carrier base URL is not configured. Set Carrier:ApiBaseUrl in the appsettings file or CARRIER_API_BASE_URL_<MODE>.");
+
+    /// <summary>
+    /// The stack's Kafka broker as the host reaches it (its EXTERNAL listener), e.g. localhost:9292. Only the tests that
+    /// read the order-placed topic need it; fail fast if it is missing.
+    /// </summary>
+    public string KafkaBootstrapServers => kafkaBootstrapServers
+        ?? throw new InvalidOperationException("Kafka bootstrap servers are not configured. Set Kafka:BootstrapServers in the appsettings file or KAFKA_BOOTSTRAP_SERVERS_<MODE>.");
 }

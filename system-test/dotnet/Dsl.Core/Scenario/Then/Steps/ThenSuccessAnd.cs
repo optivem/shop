@@ -55,6 +55,15 @@ public class ThenSuccessAnd<TSuccessResponse, TSuccessVerification>
         return Steps.ThenProfile.Refetched(_thenClause.App, _thenClause.Channel!, VerifySuccess);
     }
 
+    public IThenOrderPlacedEvent OrderPlacedEvent()
+    {
+        return new Steps.ThenOrderPlacedEvent(_thenClause.App, async () =>
+        {
+            var result = await _thenClause.GetExecutionResult();
+            return result.OrderNumber ?? throw new InvalidOperationException("Cannot verify the OrderPlaced event: no order number available from the executed operation");
+        }, VerifySuccess);
+    }
+
     private async Task VerifySuccess()
     {
         var result = await _thenClause.GetExecutionResult();

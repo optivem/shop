@@ -23,4 +23,7 @@ public interface IThenSuccessAnd
 
     /// <summary>The acting user's profile, fetched afresh.</summary>
     IThenProfile Profile();
+
+    /// <summary>The OrderPlaced event of the order the executed operation placed.</summary>
+    IThenOrderPlacedEvent OrderPlacedEvent();
 }

@@ -25,11 +25,12 @@ public static class SystemConfigurationLoader
         var clockBaseUrl = GetEnvVarOrDefault("CLOCK_API_BASE_URL" + suffix, GetValue(configuration, "Clock:ApiBaseUrl"));
         var paymentBaseUrl = GetEnvVarOrDefault("PAYMENT_API_BASE_URL" + suffix, GetValue(configuration, "Payment:ApiBaseUrl"));
         var carrierBaseUrl = GetEnvVarOrDefault("CARRIER_API_BASE_URL" + suffix, GetValue(configuration, "Carrier:ApiBaseUrl"));
+        var kafkaBootstrapServers = GetOptionalEnvVarOrDefault("KAFKA_BOOTSTRAP_SERVERS" + suffix, configuration["Kafka:BootstrapServers"]);
 
         var keycloakBaseUrl = ResolveKeycloakBaseUrl(externalSystemMode);
 
         return new Dsl.Core.Configuration(shopUiBaseUrl, shopApiBaseUrl, erpBaseUrl, taxBaseUrl, clockBaseUrl,
-            keycloakBaseUrl, externalSystemMode, channelMode, paymentBaseUrl, carrierBaseUrl);
+            keycloakBaseUrl, externalSystemMode, channelMode, paymentBaseUrl, carrierBaseUrl, kafkaBootstrapServers);
     }
 
     /// <summary>
@@ -45,6 +46,12 @@ public static class SystemConfigurationLoader
     }
 
     private static string GetEnvVarOrDefault(string envVarName, string fileValue)
+    {
+        var envValue = System.Environment.GetEnvironmentVariable(envVarName);
+        return string.IsNullOrWhiteSpace(envValue) ? fileValue : envValue;
+    }
+
+    private static string? GetOptionalEnvVarOrDefault(string envVarName, string? fileValue)
     {
         var envValue = System.Environment.GetEnvironmentVariable(envVarName);
         return string.IsNullOrWhiteSpace(envValue) ? fileValue : envValue;
