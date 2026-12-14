@@ -59,6 +59,7 @@ services:
       - CLOCK_API_URL=http://external-system-stubs:8080/clock
       - TAX_API_URL=http://external-system-stubs:8080/tax
       - EXTERNAL_SYSTEM_MODE=stub
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
       - AUTH_ISSUER_URI=http://localhost:8292/realms/shop
       - AUTH_JWK_SET_URI=http://keycloak:8080/realms/shop/protocol/openid-connect/certs
       - AUTH_AUDIENCE=shop-backend
@@ -66,6 +67,8 @@ services:
       - OTEL_EXPORTER_OTLP_ENDPOINT
       - OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
     depends_on:
+      kafka:
+        condition: service_healthy
       db-migrate:
         condition: service_completed_successfully
       keycloak:
@@ -74,6 +77,16 @@ services:
         condition: service_started
     networks:
       - app-network
+
+  # The rest of kafka is in ../../shared/compose.yml; this stack adds a host port so a test can consume
+  # order-placed: an EXTERNAL listener advertised as localhost:9292 next to the in-stack kafka:9092.
+  kafka:
+    environment:
+      - KAFKA_LISTENERS=PLAINTEXT://:9092,CONTROLLER://:9093,EXTERNAL://:9094
+      - KAFKA_ADVERTISED_LISTENERS=PLAINTEXT://kafka:9092,EXTERNAL://localhost:9292
+      - KAFKA_LISTENER_SECURITY_PROTOCOL_MAP=CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,EXTERNAL:PLAINTEXT
+    ports:
+      - "9292:9094"
 
   # The rest of keycloak is in ../../shared/compose.yml; this stack adds its hostname and host port.
   keycloak:

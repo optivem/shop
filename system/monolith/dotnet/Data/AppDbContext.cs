@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using MyCompany.MyShop.Monolith.Core.Entities;
+using MyCompany.MyShop.Monolith.Core.Outbox;
 
 namespace MyCompany.MyShop.Monolith.Data;
 
@@ -16,6 +17,7 @@ public class AppDbContext : DbContext
     public DbSet<Coupon> Coupons { get; set; } = null!;
     public DbSet<IdempotencyKey> IdempotencyKeys { get; set; } = null!;
     public DbSet<CustomerProfile> CustomerProfiles { get; set; } = null!;
+    public DbSet<OutboxEvent> OutboxEvents { get; set; } = null!;
 
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
@@ -70,6 +72,12 @@ public class AppDbContext : DbContext
         {
             entity.HasIndex(e => e.Owner).IsUnique().HasDatabaseName("uq_customer_profiles_owner");
             entity.Property(e => e.UpdatedAt).HasDefaultValueSql("now()");
+        });
+
+        modelBuilder.Entity<OutboxEvent>(entity =>
+        {
+            entity.Property(e => e.Payload).HasColumnType("jsonb");
+            entity.Property(e => e.LastError).HasColumnType("text");
         });
     }
 }

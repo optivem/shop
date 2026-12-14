@@ -6,6 +6,7 @@ using MyCompany.MyShop.Backend.Api.Exception;
 using MyCompany.MyShop.Backend.Api.Observability;
 using MyCompany.MyShop.Backend.Api.Resilience;
 using MyCompany.MyShop.Backend.Api.Security;
+using MyCompany.MyShop.Backend.Core.Outbox;
 using MyCompany.MyShop.Backend.Core.Services;
 using MyCompany.MyShop.Backend.Core.Services.External;
 using MyCompany.MyShop.Backend.Data;
@@ -78,6 +79,8 @@ builder.Services.AddShopExternalSystemClients(builder.Configuration);
 builder.Services.AddScoped<CouponService>();
 builder.Services.AddScoped<OrderService>();
 builder.Services.AddHostedService<IdempotencyKeyPurgeService>();
+// OrderPlaced to Kafka through the transactional outbox; only when KAFKA_BOOTSTRAP_SERVERS is set.
+builder.Services.AddOrderPlacedPublishing(builder.Configuration);
 builder.Services.AddScoped<ProfileService>();
 builder.Services.AddScoped<ProductService>();
 builder.Services.AddScoped<StatusService>();

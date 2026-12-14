@@ -7,6 +7,7 @@ using Npgsql;
 using MyCompany.MyShop.Monolith.Core.Dtos;
 using MyCompany.MyShop.Monolith.Core.Entities;
 using MyCompany.MyShop.Monolith.Core.Exceptions;
+using MyCompany.MyShop.Monolith.Core.Outbox;
 using MyCompany.MyShop.Monolith.Core.Services.External;
 using MyCompany.MyShop.Monolith.Data;
 
@@ -177,6 +178,10 @@ public class OrderService
         }
 
         _dbContext.Orders.Add(order);
+        // Transactional outbox: the event row commits or rolls back with the order, so the relay can publish it
+        // later without a dual write (see Core/Outbox).
+        _dbContext.OutboxEvents.Add(OutboxEvent.Create(OrderPlaced.AggregateType, orderNumber, OrderPlaced.EventType,
+            new OrderPlaced(orderNumber, sku, quantity, order.TotalPrice, orderTimestamp), DateTime.UtcNow));
         await _dbContext.SaveChangesAsync();
         await transaction.CommitAsync();
 
