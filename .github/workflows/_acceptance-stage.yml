@@ -940,6 +940,22 @@ jobs:
       - name: e2e-ui
         run: gh optivem system-test run --suite e2e-ui
 
+      # === Keep JUnit Results ===
+      # The system tests' JUnit XML (Java build/test-results, .NET TestResults/junit, Playwright
+      # junit-results), uploaded also when tests fail. The ticket-status job downloads it and hands it
+      # to `gh optivem tickets acceptance fail --results`.
+      - name: Upload JUnit Results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: junit-results-${{ env.PREFIX }}-${{ env.TEST_LANGUAGE }}-cloud
+          path: |
+            system-test/java/build/test-results/**/*.xml
+            system-test/dotnet/SystemTests/TestResults/junit/*.xml
+            system-test/typescript/junit-results/*.xml
+          if-no-files-found: ignore
+          retention-days: 14
+
       # === Keep Evidence on Failure ===
       # The stub server's journal + mappings, fetched from the deployed stub-stack external-systems
       # service (WireMock, unauthenticated). Cloud Run container logs are not collected here: this
@@ -988,8 +1004,9 @@ jobs:
     needs: [check, run]
     if: ${{ always() && needs.check.outputs.on-main == 'true' && needs.run.result != 'skipped' }}
     runs-on: ubuntu-latest
+    # contents: write: `code-review check` pushes the last-code-review tag.
     permissions:
-      contents: read
+      contents: write
       issues: write
     env:
       GH_TOKEN: ${{ secrets.WORKFLOW_TOKEN }}
@@ -1006,6 +1023,14 @@ jobs:
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Download JUnit Results
+        if: needs.run.result != 'success'
+        continue-on-error: true   # no artifact when the run job failed before the tests
+        uses: actions/download-artifact@v8
+        with:
+          name: junit-results-${{ env.PREFIX }}-${{ env.TEST_LANGUAGE }}-cloud
+          path: junit-results
+
       - name: Move Tickets
         env:
           RUN_RESULT: ${{ needs.run.result }}
@@ -1013,8 +1038,26 @@ jobs:
         run: |
           set -euo pipefail
           [[ -n "${GH_TOKEN:-}" ]] || { echo "::error::The WORKFLOW_TOKEN secret is not set: gh optivem tickets needs a token that can read workflow runs (github.token can't). Set WORKFLOW_TOKEN (the prod stage needs it too)."; exit 1; }
-          verb="$([[ "$RUN_RESULT" == success ]] && echo pass || echo fail)"
-          gh optivem tickets acceptance "$verb" --run-url "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" ${SINCE:+--since "$SINCE"}
+          run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          if [[ "$RUN_RESULT" == success ]]; then
+            gh optivem tickets acceptance pass --run-url "$run_url" ${SINCE:+--since "$SINCE"}
+          elif [[ -n "$(find junit-results -name '*.xml' 2>/dev/null | head -1)" ]]; then
+            gh optivem tickets acceptance fail --results junit-results --run-url "$run_url" ${SINCE:+--since "$SINCE"}
+          else
+            # `fail` needs a failing test in the reports; the run failed before the tests (build, deploy), so no ticket moves back.
+            echo "::warning::The run job failed without JUnit results (it failed before the acceptance tests): tickets stay In Acceptance."
+          fi
+
+      # The after-the-fact code review runs once acceptance has passed. It runs a headless Claude review
+      # and pushes the last-code-review tag, so it needs full history (checkout above) and contents: write.
+      - name: Code Review Check
+        if: needs.run.result == 'success'
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          set -euo pipefail
+          [[ -n "${ANTHROPIC_API_KEY:-}" ]] || { echo "::error::The ANTHROPIC_API_KEY secret is not set: gh optivem code-review check runs a headless Claude review. Add it under Settings > Secrets and variables > Actions."; exit 1; }
+          gh optivem code-review check
 
   # === Publish Git Tag ===
   publish-tag:

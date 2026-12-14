@@ -656,6 +656,20 @@ jobs:
         if: inputs.suite-set == 'legacy'
         run: gh optivem system-test run --suite mod11-e2e-ui
 
+      # === Keep JUnit Results ===
+      # The system tests' JUnit XML, uploaded also when tests fail (same layout as the cloud stage).
+      - name: Upload JUnit Results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: junit-results-${{ env.PREFIX }}-${{ env.TEST_LANGUAGE }}-${{ inputs.suite-set }}-${{ inputs.deploy-target }}
+          path: |
+            system-test/java/build/test-results/**/*.xml
+            system-test/dotnet/SystemTests/TestResults/junit/*.xml
+            system-test/typescript/junit-results/*.xml
+          if-no-files-found: ignore
+          retention-days: 14
+
       # === Keep Evidence on Failure ===
       # Stub server journal + mappings and the container logs of both stacks, so a red run can be
       # diagnosed after the runner (and its throwaway stacks) is gone. Diagnostic only: never
