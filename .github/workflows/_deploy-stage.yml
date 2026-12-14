@@ -515,6 +515,7 @@ jobs:
             echo "TAX_API_BASE_URL_REAL=$(url "${p}-sim")/tax"
             echo "PAYMENT_API_BASE_URL_REAL=$(url "${p}-sim")/payment"
             echo "CARRIER_API_BASE_URL_REAL=$(url "${p}-sim")/carrier"
+            echo "EMAIL_API_BASE_URL_REAL=$(url "${p}-sim")/email"
             if [[ "$HAS_KEYCLOAK" == true ]]; then
               echo "KEYCLOAK_BASE_URL=$(kc_url)"
               # The identity-provider smoke test checks this stage's realm (shop-qa, shop-prod), anonymously.

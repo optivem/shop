@@ -241,6 +241,7 @@ jobs:
             TAX_URL="${ERP_URL%/erp}/tax"
             PAYMENT_URL="${ERP_URL%/erp}/payment"
             CARRIER_URL="${ERP_URL%/erp}/carrier"
+            EMAIL_URL="${ERP_URL%/erp}/email"
             # SUTs with auth ship a Keycloak component; test drivers acquire tokens from it.
             # SUTs without one leave KEYCLOAK_URL_* unset, which keeps auth opt-out.
             KEYCLOAK_URL=$(jq -r --arg lbl "$label" '.systems[] | select(.label == $lbl) | .components[] | select(.name == "Keycloak") | .url' <<< "$SYSTEM_JSON" | sed 's|/realms/.*$||')
@@ -252,6 +253,7 @@ jobs:
               echo "TAX_API_BASE_URL_${SUFFIX}=${TAX_URL}"
               echo "PAYMENT_API_BASE_URL_${SUFFIX}=${PAYMENT_URL}"
               echo "CARRIER_API_BASE_URL_${SUFFIX}=${CARRIER_URL}"
+              echo "EMAIL_API_BASE_URL_${SUFFIX}=${EMAIL_URL}"
               if [ -n "$KEYCLOAK_URL" ]; then echo "KEYCLOAK_URL_${SUFFIX}=${KEYCLOAK_URL}"; fi
             } >> "$GITHUB_ENV"
           done
