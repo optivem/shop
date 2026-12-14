@@ -36,7 +36,7 @@ The payload is deliberately minimal: it carries what every consumer needs to loo
 
 Every Docker Compose stack (`docker/**/docker-compose.*.yml`) runs a single-node Kafka broker in KRaft mode (no ZooKeeper) as the `kafka` service, reachable inside the stack as `kafka:9092`. It is declared once in [`docker/shared/compose.yml`](../../docker/shared/compose.yml), which the 24 compose files include, checked by [`compose-drift.yml`](../../.github/workflows/compose-drift.yml). It is a container in the stack, so the default pipeline stays at $0.
 
-A stack whose acceptance tests consume `order-placed` adds a host port in its own compose file, the way it adds Keycloak's: an `EXTERNAL` listener advertised as `localhost:<port>`, one port per language and mode so the stacks can run side by side (Java 9191 real, 9192 stub; monolith and multitier share them). The Java backends publish through the transactional outbox when `KAFKA_BOOTSTRAP_SERVERS` is set; a stage with no broker (the Cloud Run stages) leaves it unset and registers no Kafka publisher.
+A stack whose acceptance tests consume `order-placed` adds a host port in its own compose file, the way it adds Keycloak's: an `EXTERNAL` listener advertised as `localhost:<port>`, one port per language and mode so the stacks can run side by side (Java 9191 real, 9192 stub; .NET 9291 real, 9292 stub; TypeScript 9391 real, 9392 stub; monolith and multitier share them). The Java, .NET and TypeScript backends publish through the transactional outbox when `KAFKA_BOOTSTRAP_SERVERS` is set; a stage with no broker (the Cloud Run stages) leaves it unset and registers no Kafka publisher.
 
 ## Contract
 
