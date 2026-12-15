@@ -8,7 +8,7 @@ kind: component
 
 project:
   provider: github
-  url: https://github.com/orgs/optivem/projects/20
+  url: https://github.com/optivem/shop
 
 component:
   name: frontend

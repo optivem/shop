@@ -2,7 +2,7 @@ schema-version: 1
 kind: system
 project:
     provider: github
-    url: https://github.com/orgs/optivem/projects/20
+    url: https://github.com/optivem/shop
 repo-strategy: mono-repo
 channels: [api, ui]
 sonar:
