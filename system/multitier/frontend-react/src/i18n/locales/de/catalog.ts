@@ -40,6 +40,7 @@ export const catalog: Messages<typeof en> = {
     brandAria: 'Produktmarke',
     priceAria: 'Angezeigter Preis',
     addToCart: 'In den Warenkorb',
+    outOfStock: 'Nicht vorrätig',
     addToCartAria: '{{title}} in den Warenkorb legen',
   },
   serviceTiles: {

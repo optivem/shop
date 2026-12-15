@@ -40,6 +40,11 @@ export function ProductCard({ product, onAddToCart, testHooks = true }: Readonly
         <div className="price product-card-price" aria-label={testHooks ? t('productCard.priceAria') : undefined}>
           {formatMoney(product.price)}
         </div>
+        {product.availableQuantity !== undefined && product.availableQuantity <= 0 ? (
+          <p className="mt-auto mb-0 text-muted fw-semibold" aria-label={t('productCard.outOfStock')}>
+            {t('productCard.outOfStock')}
+          </p>
+        ) : (
         <button
           type="button"
           className="btn btn-cta w-100 mt-auto"
@@ -49,6 +54,7 @@ export function ProductCard({ product, onAddToCart, testHooks = true }: Readonly
         >
           {t('productCard.addToCart')}
         </button>
+        )}
       </div>
     </article>
   );

@@ -95,7 +95,7 @@ public class OrderService {
             }
         }
 
-        var unitPrice = getUnitPrice(sku);
+        var unitPrice = getUnitPrice(sku, quantity);
         var promotion = erpGateway.getPromotionDetails();
         var promotionFactor = promotion.isPromotionActive() ? promotion.getDiscount() : BigDecimal.ONE;
         var basePrice = unitPrice.multiply(BigDecimal.valueOf(quantity));
@@ -156,10 +156,16 @@ public class OrderService {
         return value.setScale(RATE_SCALE, RoundingMode.HALF_UP);
     }
 
-    private BigDecimal getUnitPrice(String sku) {
+    private BigDecimal getUnitPrice(String sku, int quantity) {
         var productDetails = erpGateway.getProductDetails(sku);
         if (productDetails.isEmpty()) {
             throw new ValidationException("sku", "Product does not exist for SKU: " + sku);
+        }
+
+        // A null stock means the ERP does not say, so nothing is rejected on it.
+        var availableQuantity = productDetails.get().getAvailableQuantity();
+        if (availableQuantity != null && quantity > Math.max(0, availableQuantity)) {
+            throw new ValidationException("quantity", "Only " + Math.max(0, availableQuantity) + " units are in stock");
         }
 
         return productDetails.get().getPrice();

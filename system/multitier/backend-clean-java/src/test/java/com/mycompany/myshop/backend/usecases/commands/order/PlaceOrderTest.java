@@ -76,6 +76,15 @@ class PlaceOrderTest {
     }
 
     @Test
+    void placeOrderRefusesWhenQuantityIsAboveTheStock() {
+        givenNormalTime();
+        when(erpGateway.getProductDetails(Sku.of("BOOK-123")))
+                .thenReturn(Optional.of(new Product(Sku.of("BOOK-123"), Money.of("10.00"), 2)));
+
+        assertRefusal(buildRequest("BOOK-123", 3, "US"), "quantity", "Only 2 units are in stock");
+    }
+
+    @Test
     void placeOrderRefusesWhenSkuUnknown() {
         givenNormalTime();
         when(erpGateway.getProductDetails(Sku.of("UNKNOWN"))).thenReturn(Optional.empty());

@@ -148,7 +148,7 @@ export class OrderService {
       }
     }
 
-    const unitPrice = await this.getUnitPrice(sku);
+    const unitPrice = await this.getUnitPrice(sku, quantity);
     const promotion = await this.erpGateway.getPromotionDetails();
     const promotionFactor = promotion.promotionActive
       ? new Decimal(promotion.discount)
@@ -230,12 +230,25 @@ export class OrderService {
     return value.toDecimalPlaces(4, Decimal.ROUND_HALF_UP);
   }
 
-  private async getUnitPrice(sku: string): Promise<Decimal> {
+  private async getUnitPrice(sku: string, quantity: number): Promise<Decimal> {
     const productDetails = await this.erpGateway.getProductDetails(sku);
     if (productDetails === null) {
       throw new ValidationException(
         'sku',
         `Product does not exist for SKU: ${sku}`,
+      );
+    }
+
+    // A null or absent stock means the ERP does not say, so nothing is rejected on it.
+    const available = productDetails.availableQuantity;
+    if (
+      available !== null &&
+      available !== undefined &&
+      quantity > Math.max(0, available)
+    ) {
+      throw new ValidationException(
+        'quantity',
+        `Only ${Math.max(0, available)} units are in stock`,
       );
     }
 

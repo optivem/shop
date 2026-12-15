@@ -58,7 +58,7 @@ public class PlaceOrder implements UseCase<PlaceOrderRequest, PlaceOrderResponse
         YearEndBlackoutPolicy.requirePlacementAllowed(orderTimestamp);
 
         var sku = Sku.of(request.getSku());
-        var unitPrice = unitPriceOf(sku);
+        var unitPrice = unitPriceOf(sku, request.getQuantity());
         var promotionFactor = erpGateway.getPromotionDetails().factor();
         var coupon = findCoupon(couponCode);
         var discountRate = coupon
@@ -112,10 +112,15 @@ public class PlaceOrder implements UseCase<PlaceOrderRequest, PlaceOrderResponse
         return coupon;
     }
 
-    private Money unitPriceOf(Sku sku) {
+    private Money unitPriceOf(Sku sku, int quantity) {
         var product = erpGateway.getProductDetails(sku);
         if (product.isEmpty()) {
             throw new ValidationException(Sku.FIELD_NAME, "Product does not exist for SKU: " + sku);
+        }
+
+        var availableQuantity = product.get().availableQuantity();
+        if (availableQuantity != null && quantity > Math.max(0, availableQuantity)) {
+            throw new ValidationException("quantity", "Only " + Math.max(0, availableQuantity) + " units are in stock");
         }
 
         return product.get().price();

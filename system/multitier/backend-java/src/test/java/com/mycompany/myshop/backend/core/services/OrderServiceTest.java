@@ -69,6 +69,21 @@ class OrderServiceTest {
     private static final Instant DEC_31_CANCEL_BLACKOUT = Instant.parse("2025-12-31T22:15:00Z");
 
     @Test
+    void placeOrderAboveStockIsRejectedWithQuantityFieldError() {
+        givenNormalTime();
+        var product = new ErpProductDetailsResponse();
+        product.setPrice(new BigDecimal("10.00"));
+        product.setAvailableQuantity(2);
+        when(erpGateway.getProductDetails("BOOK-123")).thenReturn(Optional.of(product));
+
+        var ex = catchThrowableOfType(ValidationException.class,
+                () -> orderService.placeOrder(buildRequest("BOOK-123", 3, "US"), CUSTOMER));
+
+        assertThat(ex.getFieldName()).isEqualTo("quantity");
+        assertThat(ex.getMessage()).isEqualTo("Only 2 units are in stock");
+    }
+
+    @Test
     void placeOrderReturnsOrderNumberStartingWithOrd() {
         givenNormalTime();
         givenProductExists("BOOK-123", new BigDecimal("10.00"));

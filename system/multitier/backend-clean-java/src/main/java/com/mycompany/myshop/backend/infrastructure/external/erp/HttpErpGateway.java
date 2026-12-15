@@ -55,7 +55,7 @@ public class HttpErpGateway implements ErpGateway {
     @Override
     public Optional<Product> getProductDetails(Sku sku) {
         return fetchProductDetails(sku.value())
-                .map(wire -> new Product(Sku.of(wire.getId()), Money.of(wire.getPrice())));
+                .map(wire -> new Product(Sku.of(wire.getId()), Money.of(wire.getPrice()), wire.getAvailableQuantity()));
     }
 
     // Private, and that is the whole point of the class. The two methods above are the boundary: they

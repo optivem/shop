@@ -38,6 +38,7 @@ export const catalog = {
     brandAria: 'Product Brand',
     priceAria: 'Display Price',
     addToCart: 'Add to cart',
+    outOfStock: 'Out of stock',
     addToCartAria: 'Add to cart: {{title}}',
   },
   serviceTiles: {

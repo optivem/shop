@@ -140,6 +140,11 @@ export function ProductDetail() {
             <p className="price product-detail-price" aria-label={t('productDetail.priceAria')}>
               {formatMoney(product.price)}
             </p>
+            {product.availableQuantity !== undefined && product.availableQuantity <= 0 ? (
+              <p className="text-muted fw-semibold mb-0" aria-label={t('productCard.outOfStock')}>
+                {t('productCard.outOfStock')}
+              </p>
+            ) : (
             <div className="product-buy-row">
               <label htmlFor="product-quantity" className="visually-hidden">
                 {t('productDetail.quantity')}
@@ -167,6 +172,7 @@ export function ProductDetail() {
               </button>
               <WishlistButton title={product.title} className="wishlist-button-boxed" />
             </div>
+            )}
           </form>
           <ServiceTiles compact />
           <section className="market-panel product-about" aria-labelledby="product-about-heading">

@@ -140,6 +140,19 @@ describe('OrderService', () => {
       ).rejects.toThrow('December 31');
     });
 
+    it('throws when the quantity is above the stock', async () => {
+      givenNormalTime();
+      erpGateway.getProductDetails.mockResolvedValue({ price: 10, availableQuantity: 2 } as never);
+
+      const error = await service
+        .placeOrder(buildRequest('BOOK-123', 3, 'US'), CUSTOMER)
+        .catch((e: unknown) => e);
+
+      expect(error).toBeInstanceOf(ValidationException);
+      expect((error as ValidationException).fieldName).toBe('quantity');
+      expect((error as ValidationException).message).toBe('Only 2 units are in stock');
+    });
+
     it('throws when SKU is unknown', async () => {
       givenNormalTime();
       erpGateway.getProductDetails.mockResolvedValue(null);

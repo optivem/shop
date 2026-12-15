@@ -10,4 +10,6 @@ import java.math.BigDecimal;
 class ErpProductDetailsResponse {
     private String id;
     private BigDecimal price;
+    // Units the ERP has in stock; null when the ERP does not say.
+    private Integer availableQuantity;
 }

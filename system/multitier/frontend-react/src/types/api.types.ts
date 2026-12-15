@@ -89,6 +89,8 @@ export interface Product {
   price: string;
   /** The shop's own image URL (`/api/products/{sku}/image`), proxied from the ERP; null when the ERP has no photo. */
   imageUrl: string | null;
+  /** Units in stock as the ERP reports them; absent when the response carries none. */
+  availableQuantity?: number;
 }
 
 // Customer profile types (GET/PUT /api/account/profile)

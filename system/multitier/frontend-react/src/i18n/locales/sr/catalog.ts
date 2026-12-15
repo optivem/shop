@@ -40,6 +40,7 @@ export const catalog: Messages<typeof en> = {
     brandAria: 'Бренд производа',
     priceAria: 'Приказана цена',
     addToCart: 'Додај у корпу',
+    outOfStock: 'Нема на залихама',
     addToCartAria: 'Додај {{title}} у корпу',
   },
   serviceTiles: {
