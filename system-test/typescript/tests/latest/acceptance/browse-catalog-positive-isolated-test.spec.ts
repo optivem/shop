@@ -61,7 +61,7 @@ test.describe('@isolated', () => {
     // Stock: a product with no stock is shown as out of stock and cannot be added to the cart. The out-of-stock
     // check on the page comes with the markup that shows it (optivem/shop#432 / #433).
     forChannels(ChannelType.UI)(() => {
-        test.fixme('aProductWithNoStockShouldBeShownAsOutOfStock', criteria('UC-006.11', 'narrative-3a'), async ({ scenario }) => {
+        test('aProductWithNoStockShouldBeShownAsOutOfStock', criteria('UC-006.11', 'narrative-3a'), async ({ scenario }) => {
             await givenTheCatalog(scenario)
                 .withAvailableQuantity(DELL_XPS, 0)
                 .when()

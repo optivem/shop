@@ -59,7 +59,7 @@ forChannels(ChannelType.UI, ChannelType.API)(() => {
 
     // Stock: an order above the available quantity is rejected with the number of units in stock
     // (optivem/shop#432 / #433).
-    test.fixme('shouldRejectAnOrderAboveTheStock', criteria('UC-001.19', 'narrative-5c'), async ({ scenario }) => {
+    test('shouldRejectAnOrderAboveTheStock', criteria('UC-001.19', 'narrative-5c'), async ({ scenario }) => {
         await scenario
             .given()
             .product()

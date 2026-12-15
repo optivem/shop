@@ -42,7 +42,7 @@ public class BrowseCatalogPositiveIsolatedTest : BaseBrowseCatalogTest
 
     // Stock: a product with no stock is shown as out of stock and cannot be added to the cart. The out-of-stock
     // check on the page comes with the markup that shows it.
-    [Theory(Skip = "optivem/shop#432 / #433")]
+    [Theory]
     [ChannelData(ChannelType.UI)]
     [Trait("tag", "UC-006.11")]
     [Trait("tag", "narrative-3a")]

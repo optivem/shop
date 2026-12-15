@@ -6,7 +6,6 @@ import com.mycompany.myshop.testkit.channel.ChannelType;
 import com.mycompany.myshop.testkit.dsl.port.when.steps.WhenPlaceOrder;
 import com.optivem.testing.Channel;
 import com.optivem.testing.DataSource;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.TestTemplate;
 import org.junit.jupiter.params.provider.ArgumentsSource;
@@ -43,7 +42,6 @@ class PlaceOrderNegativeTest extends BaseAcceptanceTest {
     // Stock: an order above the available quantity is rejected with the number of units in stock.
     @Tag("UC-001.19")
     @Tag("narrative-5c")
-    @Disabled("optivem/shop#432 / #433")
     @TestTemplate
     @Channel({ChannelType.UI, ChannelType.API})
     void shouldRejectAnOrderAboveTheStock() {

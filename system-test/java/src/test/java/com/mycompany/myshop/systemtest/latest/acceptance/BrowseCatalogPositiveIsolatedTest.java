@@ -4,7 +4,6 @@ import com.mycompany.myshop.systemtest.latest.acceptance.base.BaseBrowseCatalogT
 import com.mycompany.myshop.testkit.channel.ChannelType;
 import com.optivem.testing.Channel;
 import com.optivem.testing.Isolated;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.TestTemplate;
 import org.junit.jupiter.params.provider.Arguments;
@@ -86,7 +85,6 @@ class BrowseCatalogPositiveIsolatedTest extends BaseBrowseCatalogTest {
     // check on the page comes with the markup that shows it.
     @Tag("UC-006.11")
     @Tag("narrative-3a")
-    @Disabled("optivem/shop#432 / #433")
     @TestTemplate
     @Channel(ChannelType.UI)
     void aProductWithNoStockShouldBeShownAsOutOfStock() {

@@ -34,7 +34,7 @@ public class PlaceOrderNegativeTest : BaseAcceptanceTest
     }
 
     // Stock: an order above the available quantity is rejected with the number of units in stock.
-    [Theory(Skip = "optivem/shop#432 / #433")]
+    [Theory]
     [ChannelData(ChannelType.UI, ChannelType.API)]
     [Trait("tag", "UC-001.19")]
     [Trait("tag", "narrative-5c")]
