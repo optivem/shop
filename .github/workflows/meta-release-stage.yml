@@ -49,6 +49,7 @@ jobs:
       commit-sha: ${{ steps.resolve.outputs.commit-sha }}
       version: ${{ steps.resolve.outputs.version }}
       release_tag: ${{ steps.resolve.outputs.release_tag }}
+      superseded: ${{ steps.superseded.outputs.superseded }}
       monolith-java-rc: ${{ steps.flavor-rcs.outputs.monolith-java-rc }}
       monolith-dotnet-rc: ${{ steps.flavor-rcs.outputs.monolith-dotnet-rc }}
       monolith-typescript-rc: ${{ steps.flavor-rcs.outputs.monolith-typescript-rc }}
@@ -136,7 +137,45 @@ jobs:
             echo "release_tag=${RELEASE_TAG}"
           } >> "$GITHUB_OUTPUT"
 
+      # A superseded RC: a second RC built at the same version while the first one
+      # waited for the production-release approval. Once the first is released, the
+      # release tag exists and VERSION on main has moved past it, so this RC has
+      # nothing to release (its commits ship in the next version). It ends green
+      # with a notice instead of failing; the release tag is never overwritten.
+      - name: Detect superseded RC
+        id: superseded
+        env:
+          RC_TAG: ${{ steps.rc.outputs.rc_tag }}
+          VERSION: ${{ steps.resolve.outputs.version }}
+          RELEASE_TAG: ${{ steps.resolve.outputs.release_tag }}
+        run: |
+          set -euo pipefail
+          rc=0
+          git ls-remote --exit-code --tags origin "refs/tags/${RELEASE_TAG}" >/dev/null || rc=$?
+          if [[ "${rc}" -eq 2 ]]; then
+            echo "superseded=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          elif [[ "${rc}" -ne 0 ]]; then
+            echo "::error::Could not check whether ${RELEASE_TAG} exists (git ls-remote exit ${rc})"
+            exit 1
+          fi
+          git fetch --no-tags origin main
+          MAIN_VERSION=$(git show FETCH_HEAD:VERSION | tr -d '[:space:]')
+          LOWEST=$(printf '%s\n%s\n' "${VERSION}" "${MAIN_VERSION}" | sort -V | head -n 1)
+          if [[ "${MAIN_VERSION}" != "${VERSION}" && "${LOWEST}" == "${VERSION}" ]]; then
+            echo "::notice::${RC_TAG} is superseded: ${RELEASE_TAG} was already released and VERSION on main is ${MAIN_VERSION}. Nothing to release; its commits ship in the next version."
+            {
+              echo "## Superseded RC, nothing to release"
+              echo ""
+              echo "\`${RELEASE_TAG}\` was already released from an earlier RC, and VERSION on main is \`${MAIN_VERSION}\`."
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "superseded=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "superseded=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Verify meta release tag does not already exist
+        if: steps.superseded.outputs.superseded != 'true'
         uses: ./.github/actions/verify-meta-tag-does-not-exist
         with:
           release-tag: ${{ steps.resolve.outputs.release_tag }}
@@ -149,6 +188,7 @@ jobs:
       # plans/20260514-0652-shop-meta-release-manifest.md.
       - name: Find flavor RCs to promote
         id: flavor-rcs
+        if: steps.superseded.outputs.superseded != 'true'
         uses: ./.github/actions/find-flavor-rcs
         with:
           rc-tag: ${{ steps.rc.outputs.rc_tag }}
@@ -156,6 +196,7 @@ jobs:
 
   promote-monolith-java:
     needs: check
+    if: needs.check.outputs.superseded != 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -169,6 +210,7 @@ jobs:
 
   promote-monolith-dotnet:
     needs: check
+    if: needs.check.outputs.superseded != 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -182,6 +224,7 @@ jobs:
 
   promote-monolith-typescript:
     needs: check
+    if: needs.check.outputs.superseded != 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -195,6 +238,7 @@ jobs:
 
   promote-multitier-java:
     needs: check
+    if: needs.check.outputs.superseded != 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -208,6 +252,7 @@ jobs:
 
   promote-multitier-dotnet:
     needs: check
+    if: needs.check.outputs.superseded != 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -221,6 +266,7 @@ jobs:
 
   promote-multitier-typescript:
     needs: check
+    if: needs.check.outputs.superseded != 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -234,7 +280,7 @@ jobs:
 
   tag-meta-release:
     needs: [check, promote-monolith-java, promote-monolith-dotnet, promote-monolith-typescript, promote-multitier-java, promote-multitier-dotnet, promote-multitier-typescript]
-    if: ${{ !failure() && !cancelled() }}
+    if: ${{ !failure() && !cancelled() && needs.check.outputs.superseded != 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
