@@ -385,6 +385,7 @@ class StorefrontPagesTest {
         product.setBrand(brand);
         product.setCategory(category);
         product.setPrice(new BigDecimal(price));
+        product.setAvailableQuantity(10);
         product.setDescription(title);
         return product;
     }

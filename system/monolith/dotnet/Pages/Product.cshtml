@@ -46,6 +46,12 @@ else
                     SKU <span class="font-monospace text-body" aria-label="Product SKU">@product.Sku</span>
                 </p>
                 <p class="price product-detail-price" aria-label="Display Price">@Money.Format(product.Price)</p>
+                @if (product.AvailableQuantity <= 0)
+                {
+                    <p class="text-muted fw-semibold mb-0" aria-label="Out of stock">Out of stock</p>
+                }
+                else
+                {
                 <div class="product-buy-row">
                     <label for="product-quantity" class="visually-hidden">Quantity</label>
                     <div class="input-group quantity-stepper quantity-stepper-lg">
@@ -60,6 +66,7 @@ else
                         @Icons.Svg("shopping-cart", 18, "me-2")Add to cart
                     </button>
                 </div>
+                }
             </form>
             <ul class="service-tiles service-tiles-compact" aria-label="Our services">
                 <li class="service-tile">

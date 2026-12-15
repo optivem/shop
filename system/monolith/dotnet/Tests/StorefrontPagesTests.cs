@@ -19,9 +19,9 @@ namespace MyCompany.MyShop.Monolith.Tests;
 public partial class StorefrontPagesTests : IClassFixture<ShopWebApplicationFactory>
 {
     private const string Catalog = """
-        [{"id":"HP-15","title":"HP Laptop 15","description":"HP Laptop 15","brand":"HP","category":"Laptops","price":699.99},
-         {"id":"DELL-XPS","title":"Dell XPS 13","description":"Dell XPS 13","brand":"Dell","category":"Laptops","price":1299.99},
-         {"id":"LOGI-MX3S","title":"Logitech MX Master 3S","description":"Logitech MX Master 3S","brand":"Logitech","category":"Accessories","price":99.99}]
+        [{"id":"HP-15","title":"HP Laptop 15","description":"HP Laptop 15","brand":"HP","category":"Laptops","price":699.99,"availableQuantity":10},
+         {"id":"DELL-XPS","title":"Dell XPS 13","description":"Dell XPS 13","brand":"Dell","category":"Laptops","price":1299.99,"availableQuantity":10},
+         {"id":"LOGI-MX3S","title":"Logitech MX Master 3S","description":"Logitech MX Master 3S","brand":"Logitech","category":"Accessories","price":99.99,"availableQuantity":10}]
         """;
 
     private readonly ShopWebApplicationFactory _factory;
@@ -51,9 +51,9 @@ public partial class StorefrontPagesTests : IClassFixture<ShopWebApplicationFact
     private static StubErpHandler ExternalSystems() => new StubErpHandler()
         .Returns("/api/products", HttpStatusCode.OK, Catalog)
         .Returns("/api/products/HP-15", HttpStatusCode.OK,
-            """{"id":"HP-15","title":"HP Laptop 15","description":"HP Laptop 15","brand":"HP","category":"Laptops","price":699.99}""")
+            """{"id":"HP-15","title":"HP Laptop 15","description":"HP Laptop 15","brand":"HP","category":"Laptops","price":699.99,"availableQuantity":10}""")
         .Returns("/api/products/DELL-XPS", HttpStatusCode.OK,
-            """{"id":"DELL-XPS","title":"Dell XPS 13","description":"Dell XPS 13","brand":"Dell","category":"Laptops","price":1299.99}""")
+            """{"id":"DELL-XPS","title":"Dell XPS 13","description":"Dell XPS 13","brand":"Dell","category":"Laptops","price":1299.99,"availableQuantity":10}""")
         .Returns("/api/promotion", HttpStatusCode.OK, """{"promotionActive":false,"discount":1.0}""")
         .Returns("/api/time", HttpStatusCode.OK, """{"time":"2025-06-15T10:00:00Z"}""")
         .Returns("/api/countries/US", HttpStatusCode.OK, """{"id":"US","countryName":"USA","taxRate":0.00}""")
@@ -172,9 +172,9 @@ public partial class StorefrontPagesTests : IClassFixture<ShopWebApplicationFact
 
     private static StubErpHandler ExternalSystemsWithPhotos() => ExternalSystems()
         .Returns("/api/products", HttpStatusCode.OK,
-            """[{"id":"HP-15","title":"HP Laptop 15","brand":"HP","category":"Laptops","price":699.99,"imageUrl":"/erp/images/HP-15.jpg"},{"id":"DELL-XPS","title":"Dell XPS 13","brand":"Dell","category":"Laptops","price":1299.99}]""")
+            """[{"id":"HP-15","title":"HP Laptop 15","brand":"HP","category":"Laptops","price":699.99,"availableQuantity":10,"imageUrl":"/erp/images/HP-15.jpg"},{"id":"DELL-XPS","title":"Dell XPS 13","brand":"Dell","category":"Laptops","price":1299.99,"availableQuantity":10}]""")
         .Returns("/api/products/HP-15", HttpStatusCode.OK,
-            """{"id":"HP-15","title":"HP Laptop 15","brand":"HP","category":"Laptops","price":699.99,"imageUrl":"/erp/images/HP-15.jpg"}""");
+            """{"id":"HP-15","title":"HP Laptop 15","brand":"HP","category":"Laptops","price":699.99,"availableQuantity":10,"imageUrl":"/erp/images/HP-15.jpg"}""");
 
     [Fact]
     public async Task CatalogCardShowsThePhotoOfTheProductAndAPlaceholderWhenThereIsNone()

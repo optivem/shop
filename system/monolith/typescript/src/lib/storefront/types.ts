@@ -10,6 +10,8 @@ export interface Product {
   price: string;
   /** The shop's URL for the product photo; null or absent when the ERP has none. */
   imageUrl?: string | null;
+  /** Units in stock as GET /api/products reports them; absent when the page has no stock to show. */
+  availableQuantity?: number;
 }
 
 export interface ShippingAddress {

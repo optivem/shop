@@ -23,7 +23,8 @@
            th:text="${product.description}">Description</p>
         <div class="price product-card-price" th:attr="aria-label=${hooks ? 'Display Price' : null}"
              th:text="${money.format(product.price)}">$0.00</div>
-        <form method="post" th:action="@{/cart/add}" class="mt-auto">
+        <p th:if="${product.availableQuantity <= 0}" class="mt-auto mb-0 text-muted fw-semibold" aria-label="Out of stock">Out of stock</p>
+        <form th:unless="${product.availableQuantity <= 0}" method="post" th:action="@{/cart/add}" class="mt-auto">
             <input type="hidden" name="sku" th:value="${product.sku}">
             <input type="hidden" name="quantity" value="1">
             <input type="hidden" name="returnUrl" th:value="${returnUrl}">

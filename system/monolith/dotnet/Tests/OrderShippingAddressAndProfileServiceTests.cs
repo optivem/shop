@@ -34,7 +34,7 @@ public class OrderShippingAddressAndProfileServiceTests : IDisposable
             .Options);
 
         var externalSystems = new StubErpHandler()
-            .Returns("/api/products/BOOK-123", HttpStatusCode.OK, "{\"id\":\"BOOK-123\",\"price\":10.00}")
+            .Returns("/api/products/BOOK-123", HttpStatusCode.OK, "{\"id\":\"BOOK-123\",\"price\":10.00,\"availableQuantity\":5}")
             .Returns("/api/promotion", HttpStatusCode.OK, "{\"promotionActive\":false,\"discount\":1.0}")
             .Returns("/api/time", HttpStatusCode.OK, "{\"time\":\"2025-06-15T10:00:00Z\"}")
             .Returns("/api/countries/US", HttpStatusCode.OK, "{\"id\":\"US\",\"countryName\":\"USA\",\"taxRate\":0.10}")
@@ -193,6 +193,18 @@ public class OrderShippingAddressAndProfileServiceTests : IDisposable
         var row = await _dbContext.CustomerProfiles.SingleAsync();
         Assert.Equal("sub-ana", row.Owner);
         Assert.Equal("1 High St", row.Street);
+    }
+
+    [Fact]
+    public async Task PlaceOrder_AboveTheStock_IsRejectedWithAQuantityFieldError()
+    {
+        var request = Request("US");
+        request.Quantity = 6;
+
+        var ex = await Assert.ThrowsAsync<ValidationException>(() => _orderService.PlaceOrderAsync(request, Ana));
+
+        Assert.Equal("quantity", ex.FieldName);
+        Assert.Equal("Only 5 units are in stock", ex.Message);
     }
 
     [Fact]

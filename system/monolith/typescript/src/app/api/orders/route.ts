@@ -10,6 +10,7 @@ import {
   type OrderFilter,
 } from '@/lib/db';
 import { ErpUnavailableError, getCurrentTime, getProductDetails, getPromotionDetails, getTaxDetails } from '@/lib/external';
+import { stockError } from '@/lib/stock';
 import { parsePlaceOrderRequest } from '@/lib/validation';
 import {
   badRequestResponse,
@@ -162,6 +163,11 @@ async function priceOrder(input: {
   const product = await getProductDetails(sku);
   if (!product) {
     return { ok: false, response: validationErrorResponse([{ field: 'sku', message: `Product does not exist for SKU: ${sku}` }]) };
+  }
+
+  const stockFieldError = stockError(product.availableQuantity, quantity);
+  if (stockFieldError) {
+    return { ok: false, response: validationErrorResponse([stockFieldError]) };
   }
 
   const unitPrice = new Decimal(product.price);

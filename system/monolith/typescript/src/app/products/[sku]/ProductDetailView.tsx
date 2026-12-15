@@ -83,6 +83,11 @@ export function ProductDetail({ product }: Readonly<{ product: Product | null }>
             <p className="price product-detail-price" aria-label="Display Price">
               {formatMoney(product.price)}
             </p>
+            {product.availableQuantity !== undefined && product.availableQuantity <= 0 ? (
+              <p className="text-muted fw-semibold mb-0" aria-label="Out of stock">
+                Out of stock
+              </p>
+            ) : (
             <div className="product-buy-row">
               <label htmlFor="product-quantity" className="visually-hidden">
                 Quantity
@@ -109,6 +114,7 @@ export function ProductDetail({ product }: Readonly<{ product: Product | null }>
                 Add to cart
               </button>
             </div>
+            )}
           </form>
           <ServiceTiles compact />
           <section className="market-panel product-about" aria-labelledby="product-about-heading">

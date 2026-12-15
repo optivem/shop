@@ -38,6 +38,11 @@ export function ProductCard({ product, onAddToCart, testHooks = true }: Readonly
         <div className="price product-card-price" aria-label={testHooks ? "Display Price" : undefined}>
           {formatMoney(product.price)}
         </div>
+        {product.availableQuantity !== undefined && product.availableQuantity <= 0 ? (
+          <p className="mt-auto mb-0 text-muted fw-semibold" aria-label="Out of stock">
+            Out of stock
+          </p>
+        ) : (
         <button
           type="button"
           className="btn btn-cta w-100 mt-auto"
@@ -47,6 +52,7 @@ export function ProductCard({ product, onAddToCart, testHooks = true }: Readonly
         >
           Add to cart
         </button>
+        )}
       </div>
     </article>
   );

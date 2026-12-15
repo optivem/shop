@@ -22,6 +22,12 @@
             <p class="product-card-spec">@product.Description</p>
         }
         <div class="price product-card-price" aria-label="@(Model.TestHooks ? "Display Price" : null)">@Money.Format(product.Price)</div>
+        @if (product.AvailableQuantity <= 0)
+        {
+            <p class="mt-auto mb-0 text-muted fw-semibold" aria-label="Out of stock">Out of stock</p>
+        }
+        else
+        {
         <form method="post" action="/cart/add" asp-antiforgery="true" class="mt-auto">
             <input type="hidden" name="sku" value="@product.Sku">
             <input type="hidden" name="quantity" value="1">
@@ -30,5 +36,6 @@
                     data-testid="@(Model.TestHooks ? "add-to-cart-" + product.Sku : null)"
                     aria-label="@(Model.TestHooks ? null : "Add to cart: " + product.Title)">Add to cart</button>
         </form>
+        }
     </div>
 </article>

@@ -38,7 +38,8 @@
                         SKU <span class="font-monospace text-body" aria-label="Product SKU" th:text="${product.sku}">SKU</span>
                     </p>
                     <p class="price product-detail-price" aria-label="Display Price" th:text="${money.format(product.price)}">$0.00</p>
-                    <div class="product-buy-row">
+                    <p th:if="${product.availableQuantity <= 0}" class="text-muted fw-semibold mb-0" aria-label="Out of stock">Out of stock</p>
+                    <div class="product-buy-row" th:unless="${product.availableQuantity <= 0}">
                         <label for="product-quantity" class="visually-hidden">Quantity</label>
                         <div class="input-group quantity-stepper quantity-stepper-lg">
                             <button type="button" class="btn btn-outline-secondary" aria-label="Decrease Quantity"

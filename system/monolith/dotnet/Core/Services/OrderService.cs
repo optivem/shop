@@ -120,7 +120,7 @@ public class OrderService
             }
         }
 
-        var unitPrice = await GetUnitPriceAsync(sku);
+        var unitPrice = await GetUnitPriceAsync(sku, quantity);
         var promotion = await _erpGateway.GetPromotionDetailsAsync();
         var promotionFactor = promotion.PromotionActive ? promotion.Discount : 1.0m;
         var basePrice = unitPrice * quantity;
@@ -267,12 +267,18 @@ public class OrderService
 
     private static decimal RoundRate(decimal value) => Math.Round(value, RateScale, MidpointRounding.AwayFromZero);
 
-    private async Task<decimal> GetUnitPriceAsync(string sku)
+    private async Task<decimal> GetUnitPriceAsync(string sku, int quantity)
     {
         var productDetails = await _erpGateway.GetProductDetailsAsync(sku);
         if (productDetails == null)
         {
             throw new ValidationException("sku", $"Product does not exist for SKU: {sku}");
+        }
+
+        // A null stock means the ERP does not say, so nothing is rejected on it.
+        if (productDetails.AvailableQuantity is { } available && quantity > Math.Max(0, available))
+        {
+            throw new ValidationException("quantity", $"Only {Math.Max(0, available)} units are in stock");
         }
 
         return productDetails.Price;

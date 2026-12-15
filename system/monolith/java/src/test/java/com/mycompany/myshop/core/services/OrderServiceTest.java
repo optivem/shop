@@ -66,6 +66,24 @@ class OrderServiceTest {
     private OrderService orderService;
 
     @Test
+    void placeOrderAboveStockIsRejectedWithQuantityFieldError() {
+        when(clockGateway.getCurrentTime()).thenReturn(NORMAL_TIME);
+        var product = new ErpProductDetailsResponse();
+        product.setPrice(new BigDecimal("10.00"));
+        product.setAvailableQuantity(2);
+        when(erpGateway.getProductDetails("SKU-1")).thenReturn(Optional.of(product));
+        var request = new PlaceOrderRequest();
+        request.setSku("SKU-1");
+        request.setQuantity(3);
+        request.setCountry("US");
+
+        var ex = catchThrowableOfType(ValidationException.class, () -> orderService.placeOrder(request, CUSTOMER));
+
+        assertThat(ex.getFieldName()).isEqualTo("quantity");
+        assertThat(ex.getMessage()).isEqualTo("Only 2 units are in stock");
+    }
+
+    @Test
     void placeOrderRecordsCallerAsOwner() {
         when(clockGateway.getCurrentTime()).thenReturn(NORMAL_TIME);
         var product = new ErpProductDetailsResponse();
