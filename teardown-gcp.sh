@@ -13,6 +13,11 @@ set -euo pipefail
 # Settings: the system name comes from the Terraform state, else from cloud.yaml's system (terraform/README.md,
 #   "Cloud settings"), else from the repo name.
 
+# The repo whose cloud.yaml and teardown-gcp.local.sh the run uses: CLOUD_REPO_ROOT when set (the scripts run from a
+# copy in another folder), else the script's own folder. Exported, so terraform/cloud-settings.sh reads the same repo.
+REPO_ROOT="$(cd "${CLOUD_REPO_ROOT:-$(dirname "$0")}" && pwd)"
+export CLOUD_REPO_ROOT="$REPO_ROOT"
+
 # shellcheck source=terraform/prompt.sh
 source "$(dirname "$0")/terraform/prompt.sh"
 # shellcheck source=terraform/timing.sh
@@ -154,13 +159,13 @@ fi
 
 echo ""
 
-# Extension point: a system made from shop removes its own additions in teardown-gcp.local.sh (next to this script),
+# Extension point: a system made from shop removes its own additions in teardown-gcp.local.sh (in the repo root, $REPO_ROOT),
 # which the sync from shop never overwrites. It runs before the core steps, while the project still exists;
 # a failure stops the teardown before anything is deleted.
-if [[ -f "$(dirname "$0")/teardown-gcp.local.sh" ]]; then
+if [[ -f "$REPO_ROOT/teardown-gcp.local.sh" ]]; then
   step_start "Running teardown-gcp.local.sh"
   echo "Running teardown-gcp.local.sh..."
-  (cd "$(dirname "$0")" && PROJECT_ID="$PROJECT_ID" SYSTEM="$SYSTEM" REPO="$REPO" ENVIRONMENT="$ENVIRONMENT" bash ./teardown-gcp.local.sh)   # from the repo root
+  (cd "$REPO_ROOT" && PROJECT_ID="$PROJECT_ID" SYSTEM="$SYSTEM" REPO="$REPO" ENVIRONMENT="$ENVIRONMENT" bash ./teardown-gcp.local.sh)   # from the repo root
   echo "  ✅ teardown-gcp.local.sh done"
   echo ""
 fi

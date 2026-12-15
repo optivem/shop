@@ -111,7 +111,7 @@ check "$cloud_kind" "terraform CLI" "terraform version" "" "" "" Hashicorp.Terra
 # database.provider of cloud.yaml (neon, or none: no databases): the Neon tools are needed only for neon. Unreadable
 # (no cloud.yaml, no yq, an unset key): neon, the default. yq itself is checked below.
 DB_PROVIDER=neon
-CLOUD_YAML="${CLOUD_SETTINGS_FILE:-$(dirname "$0")/cloud.yaml}"
+CLOUD_YAML="${CLOUD_SETTINGS_FILE:-${CLOUD_REPO_ROOT:-$(dirname "$0")}/cloud.yaml}"   # CLOUD_REPO_ROOT: the repo, when run from a copy
 if [[ -f "$CLOUD_YAML" ]] && command -v yq >/dev/null 2>&1; then
   db_provider_read=$(yq -r '.database.provider // ""' "$CLOUD_YAML" 2>/dev/null | tr -d '\r') || db_provider_read=""
   [[ -z "$db_provider_read" ]] || DB_PROVIDER="$db_provider_read"

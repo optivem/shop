@@ -45,3 +45,5 @@ jobs:
         run: bash terraform/prompt.test.sh
       - name: Test the kill-switch retry
         run: bash terraform/kill-switch.test.sh
+      - name: Test the repo root of the cloud settings
+        run: bash terraform/cloud-settings.test.sh

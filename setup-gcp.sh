@@ -32,6 +32,11 @@ set -euo pipefail
 
 # The script cd's into terraform/ later, so files sourced after that use this absolute path
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+# The repo whose cloud.yaml, setup-gcp.local.sh, docker/keycloak/Dockerfile and .tmp/logs the run uses: CLOUD_REPO_ROOT
+# when set (the scripts run from a copy in another folder), else the script's own folder. Exported, so the
+# scripts this one runs (check-prereqs.sh, terraform/cloud-settings.sh) read the same repo.
+REPO_ROOT="$(cd "${CLOUD_REPO_ROOT:-$SCRIPT_DIR}" && pwd)"
+export CLOUD_REPO_ROOT="$REPO_ROOT"
 
 # shellcheck source=terraform/prompt.sh
 source "$(dirname "$0")/terraform/prompt.sh"
@@ -96,7 +101,7 @@ cs_map_domain KEYCLOAK_DOMAIN auth
 
 # Mirror everything (stdout and stderr, prompts included) to a log file, so a run can be followed
 # or reviewed later (newest: ls -t .tmp/logs/setup-gcp-*.log | head -1); .tmp/ is gitignored.
-LOG_DIR="$(cd "$(dirname "$0")" && pwd)/.tmp/logs"
+LOG_DIR="$REPO_ROOT/.tmp/logs"
 mkdir -p "$LOG_DIR"
 LOG_FILE="$LOG_DIR/setup-gcp-$(date -u +%Y%m%dT%H%M%SZ).log"
 exec > >(tee -a "$LOG_FILE") 2>&1
@@ -379,11 +384,11 @@ done
 
 echo ""
 
-# Extension point: a system made from shop adds its own setup steps in setup-gcp.local.sh (next to this script),
+# Extension point: a system made from shop adds its own setup steps in setup-gcp.local.sh (in the repo root, $REPO_ROOT),
 # which the sync from shop never overwrites. It runs after the core steps; a failure stops the setup.
-if [[ -f ../setup-gcp.local.sh ]]; then   # cwd is terraform/ (see above)
+if [[ -f "$REPO_ROOT/setup-gcp.local.sh" ]]; then
   echo "Running setup-gcp.local.sh..."
-  (cd .. && PROJECT_ID="$PROJECT_ID" REGION="$REGION" SYSTEM="$SYSTEM" REPO="$REPO" bash ./setup-gcp.local.sh)   # from the repo root
+  (cd "$REPO_ROOT" && PROJECT_ID="$PROJECT_ID" REGION="$REGION" SYSTEM="$SYSTEM" REPO="$REPO" bash ./setup-gcp.local.sh)   # from the repo root
   echo "  ✅ setup-gcp.local.sh done"
   echo ""
 fi

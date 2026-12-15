@@ -4,8 +4,9 @@
 # reader. Every key and its default: terraform/README.md, "Cloud settings (cloud.yaml)".
 # Without cloud.yaml every setting takes its default, so a system that has none yet works as before.
 
-# The file to read; the cloud-settings and detect-keycloak actions point it at their checkout
-CLOUD_SETTINGS_FILE="${CLOUD_SETTINGS_FILE:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/cloud.yaml}"
+# The file to read; the cloud-settings and detect-keycloak actions point it at their checkout. Else cloud.yaml in
+# CLOUD_REPO_ROOT (the scripts run from a copy in another folder), else in the folder above this one.
+CLOUD_SETTINGS_FILE="${CLOUD_SETTINGS_FILE:-$(cd "${CLOUD_REPO_ROOT:-$(dirname "${BASH_SOURCE[0]}")/..}" && pwd)/cloud.yaml}"
 
 CS_DEFAULT_DB_PROVIDER=neon
 # Database providers: each but none is terraform/<provider>.sh (contract: terraform/database.sh)

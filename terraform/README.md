@@ -52,6 +52,8 @@ The script will:
 
 `cloud.yaml` in the repo root holds the system's cloud settings. `./setup-gcp.sh`, `./teardown-gcp.sh` and the cloud pipelines read it through one reader, [cloud-settings.sh](cloud-settings.sh) (with `yq`), which checks the whole file first and stops on a mistake (an unknown key, an unsupported provider, a value of the wrong form). Without `cloud.yaml` every key takes its default, so a system that has none yet works as before.
 
+**Running the scripts from another folder (`CLOUD_REPO_ROOT`).** The scripts find the repo next to themselves: `cloud.yaml`, the `setup-gcp.local.sh` / `teardown-gcp.local.sh` hooks, the `docker/keycloak/Dockerfile` sign-in check and the `.tmp/logs` run logs. To run them from a copy in another folder (e.g. a bundle unpacked to a temp folder), set `CLOUD_REPO_ROOT` to the repo's root and they read all of those from there: `CLOUD_REPO_ROOT="$PWD" /path/to/copy/setup-gcp.sh`. Unset, it is the scripts' own folder, so a run in place works as before. `setup-gcp.sh`, `teardown-gcp.sh`, `check-prereqs.sh` and `terraform/cloud-settings.sh` read it (`setup-custom-domains.sh` reads no repo file). [cloud-settings.test.sh](cloud-settings.test.sh) checks it.
+
 ```yaml
 system: shop
 database:
@@ -352,8 +354,8 @@ Set the value once, by hand (`printf '%s' "$VALUE" | gcloud secrets versions add
 
 ### Setup and teardown hooks
 
-- `setup-gcp.local.sh`, next to `setup-gcp.sh`: runs after the core steps (Terraform, Neon, secrets, custom domains, GitHub secrets check), before the summary.
-- `teardown-gcp.local.sh`, next to `teardown-gcp.sh`: runs after the confirmation and before the core steps, while the GCP project still exists, so it can remove what the system added.
+- `setup-gcp.local.sh`, in the repo root (next to `setup-gcp.sh`, or in `CLOUD_REPO_ROOT`): runs after the core steps (Terraform, Neon, secrets, custom domains, GitHub secrets check), before the summary.
+- `teardown-gcp.local.sh`, in the repo root (next to `teardown-gcp.sh`, or in `CLOUD_REPO_ROOT`): runs after the confirmation and before the core steps, while the GCP project still exists, so it can remove what the system added.
 
 Both run with `bash` (no executable bit needed) from the repo root, and get `PROJECT_ID`, `SYSTEM` and `REPO` in the environment (setup also `REGION`; in teardown `PROJECT_ID` is empty when the state holds no project). A hook that fails stops the script: setup before its summary, teardown before anything is deleted. A setup that is cancelled at the plan confirmation exits before the hook.
 
