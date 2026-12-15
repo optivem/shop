@@ -35,4 +35,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           BEFORE_SHA: ${{ github.event.before }}
           AFTER_SHA: ${{ github.event.after }}
-        run: gh optivem push check-side --before "$BEFORE_SHA" --after "$AFTER_SHA"
+        # Shop has one config per variant and no gh-optivem.yaml: check the push against
+        # each variant's test side (optivem/shop#525). A kind: component config (no
+        # system-test: section) has no test side and is skipped.
+        run: |
+          mapfile -t configs < <(grep -l '^system-test:' gh-optivem-*.yaml)
+          if [ ${#configs[@]} -eq 0 ]; then
+            echo "::error::no gh-optivem-*.yaml with a system-test: section at the repo root: nothing to read the test side from"
+            exit 1
+          fi
+          failed=0
+          for c in "${configs[@]}"; do
+            echo "::group::$c"
+            gh optivem push check-side -c "$c" --before "$BEFORE_SHA" --after "$AFTER_SHA" || failed=1
+            echo "::endgroup::"
+          done
+          exit $failed
