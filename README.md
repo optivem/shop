@@ -44,7 +44,7 @@ The full environment then looks like this: allowed hosts `dot.net`, `builds.dotn
 
 - [Playwright MCP with Claude Code](docs/ai/playwright-mcp.md): Claude Code drives a real browser to write the shop's E2E tests and triage failing or flaky ones. Setup is in `.mcp.json`; start Claude Code in the repo root and approve the `playwright` server. Cost: Playwright MCP is free and runs locally; Claude Code usage counts against your own plan; the tests it writes run in the normal CI at no extra cost.
 - [LLM eval for AI-generated tests](docs/ai/llm-eval.md): scores the E2E tests Claude Code writes from acceptance criteria (deterministic checks: expected DSL steps present, typecheck, runs green). Run `node evals/e2e-test-generation/run-eval.mjs`; each case counts against your Claude plan, `--reference` is free. Not part of CI.
-- [AI test-gap review on pull requests](docs/ai/test-gap-review.md): opt-in workflow (add the `ai-test-gap-review` label to a PR from a branch of this repo, or run it by hand) where Claude comments with the acceptance or E2E tests missing for the change. Comment only, never blocks a merge. Needs the `ANTHROPIC_API_KEY` secret; each run is billed to that API key.
+- [AI test-gap review on pull requests](docs/ai/test-gap-review.md): run `scripts/ai-test-gap-review.sh <pr-number>` on your PC; Claude Code reads the PR's diff and comments with the acceptance or E2E tests missing for the change. Comment only, never blocks a merge, never runs in CI.
 - [Test environment MCP server](docs/ai/test-env-mcp.md): read-only database queries and container logs of the local Docker stack for Claude Code (`tools/test-env-mcp`, registered in `.mcp.json`; build once with `npm ci && npm run build`). Local only, no secrets, free.
 
 ## Test Users
