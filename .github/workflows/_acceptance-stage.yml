@@ -914,6 +914,25 @@ jobs:
           wait-seconds: '10'
           timeout-seconds: '900'
 
+      # The deployed stacks scale to zero too. A re-run or a schedule that finds the backend asleep
+      # had its first UI test wait out the backend's cold start (about 35 s) behind the wake-up dialog,
+      # past Playwright's 30 s click timeout (optivem/shop#536). Wake every service of both stacks here.
+      - name: Wake the Deployed Stacks (cold start)
+        uses: optivem/actions/wait-for-endpoints@v1
+        with:
+          endpoints: |
+            [
+              { "name": "Stub frontend", "url": "${{ env.MYSHOP_UI_BASE_URL_STUB }}" },
+              { "name": "Stub backend", "url": "${{ env.MYSHOP_API_BASE_URL_STUB }}/health" },
+              { "name": "Stub external systems", "url": "${{ env.ERP_API_BASE_URL_STUB }}/health" },
+              { "name": "Real frontend", "url": "${{ env.MYSHOP_UI_BASE_URL_REAL }}" },
+              { "name": "Real backend", "url": "${{ env.MYSHOP_API_BASE_URL_REAL }}/health" },
+              { "name": "Real external systems", "url": "${{ env.ERP_API_BASE_URL_REAL }}/health" }
+            ]
+          max-attempts: '60'
+          wait-seconds: '10'
+          timeout-seconds: '900'
+
       # === Run Smoke Tests ===
       - name: Mark Tests Started
         id: tests-started
