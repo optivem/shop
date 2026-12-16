@@ -1,8 +1,0 @@
-# Terraform state files (generated, should not commit)
-.terraform/
-.terraform.lock.hcl
-*.tfstate
-*.tfstate.*
-tfplan
-# archive_file output (billing-kill-switch.tf)
-.build/

@@ -63,7 +63,7 @@ To tear everything down later: `gh optivem cloud teardown`
 
 ## Pinned tool versions
 
-Versions are pinned in [devcontainer.json](devcontainer.json), except `neonctl`, which is pinned by `NEONCTL_VERSION` in [terraform/neon.sh](../terraform/neon.sh), and Claude Code, which `post-create.sh` installs at `latest` and which then auto-updates. Update in one place; every dev and CI gets the same env.
+Versions are pinned in [devcontainer.json](devcontainer.json), except `neonctl`, which is pinned by `NEONCTL_VERSION` in [post-create.sh](post-create.sh), and Claude Code, which `post-create.sh` installs at `latest` and which then auto-updates. Update in one place; every dev and CI gets the same env.
 
 | Tool      | Version |
 |-----------|---------|

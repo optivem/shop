@@ -1,24 +1,21 @@
 #!/usr/bin/env bash
 # Lints the cloud scripts for the three pitfalls that broke them on Windows (Git Bash). Prints file:line: message for each
 # one and exits 1; exits 0 when there is none.
-#   1. a `read -p` (any read option cluster with p) anywhere but terraform/prompt.sh: on Windows a stray newline left by
-#      a CLI is taken as the answer; use `ask` from terraform/prompt.sh
+#   1. a `read -p` (any read option cluster with p): on Windows a stray newline left by a CLI is taken as the answer;
+#      take the answer as an argument or an environment variable instead
 #   2. a `psql` call with an option after the connection string: psql on Windows stops reading options at the first
 #      other argument, ignores the rest and waits at its prompt; put the connection string last
 #   3. a CLI call (gh, gcloud, psql, ...) inside a loop that reads its list from stdin, when the call is not detached
 #      (`< /dev/null`) and not fed otherwise: the CLI eats the rest of the loop's input; read the list on another fd
 #      (`read ... <&3`, `done 3< ...`)
-# Usage: bash scripts/lint-cloud-scripts.sh [file...]   (default: teardown-*.sh, terraform/**/*.sh)
+# Usage: bash scripts/lint-cloud-scripts.sh [file...]   (default: quick-deploy.sh)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 if (( $# > 0 )); then
   files=("$@")
 else
-  files=()
-  while IFS= read -r f; do files+=("$f"); done < <(
-    { ls teardown-*.sh 2> /dev/null; find terraform -name '*.sh' ! -name '*.test.sh' 2> /dev/null; } | sort -u
-  )
+  files=(quick-deploy.sh)
 fi
 
 status=0
@@ -76,7 +73,7 @@ for f in "${files[@]}"; do
         for (k = w + 1; k <= to; k++) {
           t = TOK[k]
           if (t !~ /^-[A-Za-z]+$/) break
-          if (t ~ /p/) { if (file !~ /(^|\/)prompt\.sh$/) report(ln, "read -p outside terraform/prompt.sh: use ask (a stray newline answers it on Windows)"); break }
+          if (t ~ /p/) { report(ln, "read -p: a stray newline answers it on Windows; take the answer as an argument or an environment variable"); break }
           if (substr(t, length(t)) ~ /[adinNtu]/) k++
         }
         return

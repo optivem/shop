@@ -9,9 +9,7 @@ sudo find "$HOME/.claude" -path "$HOME/.claude/commands" -prune -o -exec chown "
 # Claude Code is installed here rather than by a devcontainer feature, because features install as root
 # and Claude Code's auto-updater then fails with no_permissions. Owned by vscode, it updates itself.
 npm install -g --no-audit --no-fund @anthropic-ai/claude-code
-# terraform/neon.sh holds the one pin for neonctl (NEONCTL_VERSION)
-# shellcheck source=terraform/neon.sh
-source terraform/neon.sh
+NEONCTL_VERSION=8.13.2
 npm install -g --no-audit --no-fund "neonctl@${NEONCTL_VERSION}"
 
 # yq (mikefarah, v4) reads cloud.yaml in gh optivem cloud setup and gh optivem cloud teardown. Ubuntu's apt "yq" is a

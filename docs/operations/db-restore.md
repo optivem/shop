@@ -4,7 +4,7 @@
 
 ## What exists
 
-- One Neon project per system, named after it (`terraform/neon.sh`, created by `gh optivem cloud setup`), with one database per stack and stage: `<system>_<architecture>_<language>_production` (dashes become underscores), plus Keycloak's.
+- One Neon project per system, named after it (created by `gh optivem cloud setup`), with one database per stack and stage: `<system>_<architecture>_<language>_production` (dashes become underscores), plus Keycloak's.
 - Neon keeps the write-ahead history of the project's branches for the plan's restore window (Neon console → project **Settings → Instant restore** shows it; the free plan's window is short, hours rather than days). Inside that window any point in time can be restored. Older than that, only a `pg_dump` you took helps.
 - The connection details live in Secret Manager (`<system>-db`, JSON with `host`, `port`, `user`, `password`), which is what the deploys read.
 
@@ -15,16 +15,18 @@
 3. Make a branch at that point and check it, without touching the live branch:
 
    ```bash
-   source terraform/neon.sh && neon_resolve_org
-   PROJECT_ID=$(neon_find_project <system>)
-   neon_cli branches create --project-id "$PROJECT_ID" --name restore-check --parent 2026-11-18T10:00:00Z   # a timestamp on the default branch
-   neon_cli connection-string restore-check --project-id "$PROJECT_ID" --role-name neondb_owner --database-name <database>
+   neonctl login   # or export NEON_API_KEY=<key>
+   neonctl orgs list   # your organization's id
+   neonctl projects list --org-id <org id>   # the id of the project named <system>
+   PROJECT_ID=<project id>
+   neonctl branches create --project-id "$PROJECT_ID" --name restore-check --parent 2026-11-18T10:00:00Z   # a timestamp on the default branch
+   neonctl connection-string restore-check --project-id "$PROJECT_ID" --role-name neondb_owner --database-name <database>
    psql "<that connection string>" -c 'select count(*) from orders;'
    ```
 
-4. When the branch looks right, restore the default branch to that point: in the console, **Branches → <default branch> → Restore** (point in time), or `neon_cli branches restore <default branch> "^self@<timestamp>" --project-id "$PROJECT_ID"`. Neon keeps a backup branch of the state it replaced, so the restore itself can be undone.
+4. When the branch looks right, restore the default branch to that point: in the console, **Branches → <default branch> → Restore** (point in time), or `neonctl branches restore <default branch> "^self@<timestamp>" --project-id "$PROJECT_ID"`. Neon keeps a backup branch of the state it replaced, so the restore itself can be undone.
 5. Bring the app back ([deploy](deploy.md) or `update-traffic`), check `/readyz` and the order list.
-6. Delete the `restore-check` branch (`neon_cli branches delete restore-check --project-id "$PROJECT_ID"`). Branches count against the free plan's limits.
+6. Delete the `restore-check` branch (`neonctl branches delete restore-check --project-id "$PROJECT_ID"`). Branches count against the free plan's limits.
 
 The connection host stays the same after a restore, so Secret Manager and the services need no change.
 
