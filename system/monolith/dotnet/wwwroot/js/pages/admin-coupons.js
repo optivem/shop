@@ -125,6 +125,8 @@ async function createCoupon(event) {
 }
 
 document.getElementById('createCouponForm').addEventListener('submit', createCoupon);
+// The page renders the button disabled: a click before this script has loaded would submit the form natively and lose it.
+document.querySelector('.coupon-submit').disabled = false;
 document.querySelector('.coupon-refresh').addEventListener('click', function () { void loadCoupons(); });
 
 await loadCoupons();

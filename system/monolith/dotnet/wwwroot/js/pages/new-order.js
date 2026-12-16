@@ -68,3 +68,6 @@ document.getElementById('placeOrderForm').addEventListener('submit', async funct
         submitBtn.textContent = 'Place Order';
     }
 });
+
+// The page renders the button disabled: a click before this script has loaded would submit the form natively and lose it.
+document.getElementById('submitBtn').disabled = false;

@@ -57,4 +57,7 @@
             button.textContent = 'Save profile';
         }
     });
+
+    // The page renders the button disabled: a click before this script has loaded would submit the form natively and lose it.
+    document.getElementById('saveProfileBtn').disabled = false;
 })();
