@@ -16,7 +16,6 @@ on:
         - '.github/actions/lint/**'
         - '.github/actions/unit/**'
         - '.github/actions/component/**'
-        - '.github/actions/sonar-scan/**'
   pull_request:
     branches: [ "main" ]
     paths:
@@ -29,7 +28,6 @@ on:
         - '.github/actions/lint/**'
         - '.github/actions/unit/**'
         - '.github/actions/component/**'
-        - '.github/actions/sonar-scan/**'
   workflow_dispatch:
     inputs:
       commit-sha:
@@ -154,17 +152,10 @@ jobs:
           project: system/monolith/typescript
 
       # === Run Static Code Analysis ===
-      # A SonarCloud outage (HTTP 5xx after every retry) skips analysis with a job-summary
-      # warning instead of failing the stage; any other failure still fails it. See
-      # .github/actions/sonar-scan.
+      # gh optivem sonar retries a transient SonarCloud failure and, when every attempt ends on an
+      # HTTP 5xx (an outage), warns and skips the analysis instead of failing the stage.
       - name: Run Code Analysis
-        uses: ./.github/actions/sonar-scan
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-        with:
-          label: Run Code Analysis
-          working-directory: system/monolith/typescript
-          command: bash ./run-sonar.sh
+        run: gh optivem sonar --project system/monolith/typescript
 
       # Route Docker Hub pulls through mirror.gcr.io (the shared Docker Hub account answers 429); before any login.
       - name: Configure Docker Registry Mirror

@@ -843,17 +843,18 @@ jobs:
           cache: 'npm'
           cache-dependency-path: system-test/typescript/package-lock.json
 
-      # A SonarCloud outage (HTTP 5xx after every retry) skips analysis with a job-summary
-      # warning instead of failing the stage; any other failure still fails it. See
-      # .github/actions/sonar-scan.
+      - name: Install gh-optivem CLI extension
+        uses: optivem/actions/install-gh-optivem@v1
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      # gh optivem sonar retries a transient SonarCloud failure and, when every attempt ends on an
+      # HTTP 5xx (an outage), warns and skips the analysis instead of failing the stage.
       - name: Run Sonar Analysis
-        uses: ./.github/actions/sonar-scan
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-        with:
-          label: Run Sonar Analysis
-          working-directory: system-test/${{ env.TEST_LANGUAGE }}
-          command: bash ./run-sonar.sh
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh optivem sonar -c "gh-optivem-${{ inputs.architecture }}-${{ inputs.test-language || inputs.language }}.yaml" --project "system-test/${TEST_LANGUAGE}"
 
   summary:
     needs: [preflight, check, run, sonar]

@@ -8,7 +8,6 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Root", "Root", "{6530B213-D
 		.gitignore = .gitignore
 		LICENSE = LICENSE
 		README.md = README.md
-		test-all.sh = test-all.sh
 		compile-all.sh = compile-all.sh
 	EndProjectSection
 EndProject
