@@ -114,7 +114,7 @@ jobs:
 
       # The local actions come from the workflow's own commit, not the commit under test: an older RC may lack them.
       - name: Restore Local Actions From Workflow Commit
-        run: git checkout ${{ github.sha }} -- .github/actions terraform/cloud-settings.sh   # the actions source this cloud.yaml reader
+        run: git checkout ${{ github.sha }} -- .github/actions   # the actions read cloud.yaml with gh optivem cloud settings
 
       # The one sign-in switch (same detection as gh optivem cloud setup): a system without docker/keycloak/Dockerfile
       # leaves KEYCLOAK_URL_* unset, which keeps auth opt-out in the system tests.

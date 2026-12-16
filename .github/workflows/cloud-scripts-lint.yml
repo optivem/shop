@@ -41,5 +41,3 @@ jobs:
         run: bash scripts/lint-cloud-scripts.test.sh
       - name: Test the prompt
         run: bash terraform/prompt.test.sh
-      - name: Test the repo root of the cloud settings
-        run: bash terraform/cloud-settings.test.sh

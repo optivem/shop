@@ -1,16 +1,20 @@
 name: 'Detect Keycloak'
 description: >-
   Says whether the system has sign-in (Keycloak): auth.provider in the checkout's cloud.yaml (keycloak or
-  none), read and checked by terraform/cloud-settings.sh as gh optivem cloud setup does (an invalid file, or a
+  none), read and checked by gh optivem cloud settings as gh optivem cloud setup does (an invalid file, or a
   provider that does not match docker/keycloak/Dockerfile, fails the step); unset or no cloud.yaml: true
   when docker/keycloak/Dockerfile exists (https://github.com/optivem/gh-optivem/blob/main/internal/scaffolding/cloudsetup/bundle/terraform/README.md, "Systems without sign-in (Keycloak)").
-  Every pipeline reads this one switch. Needs the repo checked out at the workspace root (for the reader).
+  Every pipeline reads this one switch. Needs the repo checked out; installs gh-optivem when the job has not.
 
 inputs:
   path:
     description: 'Checkout root holding cloud.yaml and docker/keycloak'
     required: false
     default: '.'
+  github-token:
+    description: 'Token for installing gh-optivem when the job has not installed it'
+    required: false
+    default: ${{ github.token }}
 
 outputs:
   has-keycloak:
@@ -20,19 +24,34 @@ outputs:
 runs:
   using: 'composite'
   steps:
+    - name: Check gh-optivem
+      id: gh-optivem
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+      run: |
+        if gh optivem --version > /dev/null 2>&1; then echo "installed=true" >> "$GITHUB_OUTPUT"; else echo "installed=false" >> "$GITHUB_OUTPUT"; fi
+
+    - name: Install gh-optivem
+      if: steps.gh-optivem.outputs.installed != 'true'
+      uses: optivem/actions/install-gh-optivem@v1
+      with:
+        github-token: ${{ inputs.github-token }}
+
     - name: Detect Keycloak
       id: detect
       shell: bash
       env:
+        GH_TOKEN: ${{ inputs.github-token }}
         ROOT: ${{ inputs.path }}
       run: |
         set -euo pipefail
-        CLOUD_SETTINGS_FILE="$(cd "$ROOT" && pwd)/cloud.yaml"
-        # shellcheck source=/dev/null
-        source "${GITHUB_ACTION_PATH}/../../../terraform/cloud-settings.sh"
-        cloud_settings_load
-        has="$CS_HAS_KEYCLOAK"
-        if [[ -n "$CS_AUTH_PROVIDER" ]]; then how="auth.provider ${CS_AUTH_PROVIDER} in cloud.yaml"
+        # Outside Actions, so the step outputs are only the has-keycloak line below.
+        settings="$(env -u GITHUB_OUTPUT gh optivem cloud settings --path "$ROOT")"
+        has="$(sed -n 's/^has-keycloak=//p' <<< "$settings")"
+        provider="$(sed -n 's/^auth-provider=//p' <<< "$settings")"
+        [[ "$has" == true || "$has" == false ]] || { echo "::error::gh optivem cloud settings printed no has-keycloak line"; exit 1; }
+        if [[ -n "$provider" ]]; then how="auth.provider ${provider} in cloud.yaml"
         else how="detected from docker/keycloak/Dockerfile"; fi
         echo "Keycloak (sign-in): ${has} (${how})"
         echo "has-keycloak=${has}" >> "$GITHUB_OUTPUT"
