@@ -169,8 +169,9 @@ jobs:
       # === Run Static Code Analysis ===
       # gh optivem sonar retries a transient SonarCloud failure and, when every attempt ends on an
       # HTTP 5xx (an outage), warns and skips the analysis instead of failing the stage.
+      # The component config declares no sonar project; the multitier-typescript config names this frontend and its key.
       - name: Run Code Analysis
-        run: gh optivem sonar --project system/multitier/frontend-react
+        run: gh optivem sonar -c gh-optivem-multitier-typescript.yaml --project system/multitier/frontend-react
 
       # Route Docker Hub pulls through mirror.gcr.io (the shared Docker Hub account answers 429); before any login.
       - name: Configure Docker Registry Mirror
