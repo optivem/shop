@@ -1,9 +1,9 @@
 name: 'Cloud Settings'
 description: >-
-  Reads one environment's settings from cloud.yaml (terraform/README.md, "Cloud settings (cloud.yaml)")
-  through terraform/cloud-settings.sh, the reader setup-gcp.sh uses, so the pipelines and the setup agree.
+  Reads one environment's settings from cloud.yaml (https://github.com/optivem/gh-optivem/blob/main/internal/scaffolding/cloudsetup/bundle/terraform/README.md, "Cloud settings (cloud.yaml)")
+  through terraform/cloud-settings.sh, the reader gh optivem cloud setup uses, so the pipelines and the setup agree.
   Fails on an invalid file. Without cloud.yaml every output is its default. Region and custom domains
-  reach the pipelines through the GCP_REGION and *_DOMAIN variables setup-gcp.sh sets from the same file.
+  reach the pipelines through the GCP_REGION and *_DOMAIN variables gh optivem cloud setup sets from the same file.
   Needs the repo checked out (yq is preinstalled on GitHub's runners).
 
 inputs:

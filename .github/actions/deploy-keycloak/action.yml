@@ -26,7 +26,7 @@ inputs:
   keycloak-domain:
     description: >-
       Custom domain of this Keycloak (vars.KEYCLOAK_DOMAIN, e.g. shop-auth.example.com), mapped by
-      setup-custom-domains.sh. Set: KC_HOSTNAME becomes https://<domain>, so every realm issues tokens
+      gh optivem cloud domains. Set: KC_HOSTNAME becomes https://<domain>, so every realm issues tokens
       with it. Empty (the default) keeps the run.app URL as the hostname, exactly as before.
     required: false
     default: ''
@@ -100,7 +100,7 @@ runs:
         db_host="$(jq -r .host <<< "$db")"; db_port="$(jq -r .port <<< "$db")"
         db_user="$(jq -r .user <<< "$db")"; db_password="$(jq -r .password <<< "$db")"
         echo "::add-mask::${db_password}"
-        # The environment's own Keycloak database when setup-gcp.sh --env stored one (acceptance and qa get their own,
+        # The environment's own Keycloak database when gh optivem cloud setup --env stored one (acceptance and qa get their own,
         # production keeps <system>_keycloak); without it the one shared database
         kc_db="$(jq -r --arg d "${SYSTEM//-/_}_keycloak" '.keycloak_database // $d' <<< "$db")"
         [[ "$kc_db" =~ ^[A-Za-z0-9_]+$ ]] || { echo "::error::Not a database name in ${SYSTEM}-db: $kc_db"; exit 1; }
@@ -159,7 +159,7 @@ runs:
         wait-seconds: '10'
         timeout-seconds: '1800'
 
-    # The mapping (setup-custom-domains.sh) routes to the service, so this proves TLS and the route
+    # The mapping (gh optivem cloud domains) routes to the service, so this proves TLS and the route
     # before any backend is pointed at the domain.
     - name: Wait for Keycloak custom domain
       if: inputs.keycloak-domain != ''

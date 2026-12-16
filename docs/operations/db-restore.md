@@ -4,7 +4,7 @@
 
 ## What exists
 
-- One Neon project per system, named after it (`terraform/neon.sh`, created by `setup-gcp.sh`), with one database per stack and stage: `<system>_<architecture>_<language>_production` (dashes become underscores), plus Keycloak's.
+- One Neon project per system, named after it (`terraform/neon.sh`, created by `gh optivem cloud setup`), with one database per stack and stage: `<system>_<architecture>_<language>_production` (dashes become underscores), plus Keycloak's.
 - Neon keeps the write-ahead history of the project's branches for the plan's restore window (Neon console → project **Settings → Instant restore** shows it; the free plan's window is short, hours rather than days). Inside that window any point in time can be restored. Older than that, only a `pg_dump` you took helps.
 - The connection details live in Secret Manager (`<system>-db`, JSON with `host`, `port`, `user`, `password`), which is what the deploys read.
 

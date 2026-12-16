@@ -46,7 +46,7 @@ on:
         type: string
         default: ''
       # Custom domains of the permanent acceptance (stub) and E2E (real) environments, multitier only
-      # (docs/environments.md). The domain mapping is made once by setup-custom-domains.sh; here a set
+      # (docs/environments.md). The domain mapping is made once by gh optivem cloud domains; here a set
       # domain only becomes the UI URL the tests use, a CORS and Keycloak origin, and a deploy check.
       # Empty (the default) keeps everything on run.app.
       acc-domain:
@@ -64,7 +64,7 @@ permissions: {}
 
 env:
   COMMIT_SHA: ${{ inputs.commit-sha || github.sha }}
-  # Prefix for Cloud Run services, secrets and databases; set by setup-gcp.sh from the repo name
+  # Prefix for Cloud Run services, secrets and databases; set by gh optivem cloud setup from the repo name
   SYSTEM: ${{ vars.SYSTEM_NAME }}
   ARCHITECTURE: ${{ inputs.architecture }}
   PREFIX: ${{ inputs.architecture }}-${{ inputs.language }}
@@ -301,7 +301,7 @@ jobs:
           ref: ${{ env.COMMIT_SHA }}
           path: source
 
-      # The one sign-in switch (same detection as setup-gcp.sh); the Keycloak jobs and steps follow it.
+      # The one sign-in switch (same detection as gh optivem cloud setup); the Keycloak jobs and steps follow it.
       - name: Detect Keycloak
         id: keycloak
         uses: ./.github/actions/detect-keycloak
@@ -417,7 +417,7 @@ jobs:
       MIGRATE_IMAGE: ${{ needs.shared-images.outputs.db-migrate-image }}
       STACK: ${{ matrix.stack }}
       HAS_KEYCLOAK: ${{ needs.shared-images.outputs.has-keycloak }}
-      # Custom domain of the acceptance environment's Keycloak (setup-custom-domains.sh, docs/environments.md), read
+      # Custom domain of the acceptance environment's Keycloak (gh optivem cloud domains, docs/environments.md), read
       # here, in a job with the acceptance GitHub Environment, so its value wins over the repo variable. Empty keeps
       # Keycloak on run.app, and so does `none` (a GitHub Environment variable cannot be empty). Set: the public URL
       # every backend, frontend and harness uses (the token issuer).
@@ -444,7 +444,7 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v7
 
-      # Cloud Run sizes of this environment (cloud.yaml, terraform/README.md "Cloud settings")
+      # Cloud Run sizes of this environment (cloud.yaml, https://github.com/optivem/gh-optivem/blob/main/internal/scaffolding/cloudsetup/bundle/terraform/README.md "Cloud settings")
       - name: Read Cloud Settings
         id: cloud
         uses: ./.github/actions/cloud-settings
@@ -638,7 +638,7 @@ jobs:
           wait-seconds: '10'
           timeout-seconds: '900'
 
-      # The mapping (setup-custom-domains.sh) routes to the service, so this proves TLS and the route.
+      # The mapping (gh optivem cloud domains) routes to the service, so this proves TLS and the route.
       - name: Wait for Custom Domain (${{ matrix.stack }})
         if: env.DOMAIN != ''
         uses: optivem/actions/wait-for-endpoints@v1
@@ -651,7 +651,7 @@ jobs:
           wait-seconds: '10'
           timeout-seconds: '300'
 
-      # Extension point (terraform/README.md, "Extra service per environment"): a system made from
+      # Extension point (https://github.com/optivem/gh-optivem/blob/main/internal/scaffolding/cloudsetup/bundle/terraform/README.md, "Extra service per environment"): a system made from
       # shop adds .github/actions/local-deploy/action.yml, which shop never ships, to deploy its own
       # extra service here. Skipped when the file is absent. It resolves against the workflow's own
       # checkout (the workspace root), the same tree hashFiles reads; a failure fails the stage.
@@ -692,7 +692,7 @@ jobs:
       KAFKA_BOOTSTRAP_SERVERS_STUB: none
       KAFKA_BOOTSTRAP_SERVERS_REAL: none
       HAS_KEYCLOAK: ${{ needs.shared-images.outputs.has-keycloak }}
-      # Custom domain of the acceptance environment's Keycloak (setup-custom-domains.sh, docs/environments.md), read
+      # Custom domain of the acceptance environment's Keycloak (gh optivem cloud domains, docs/environments.md), read
       # here, in a job with the acceptance GitHub Environment, so its value wins over the repo variable. Empty keeps
       # Keycloak on run.app, and so does `none` (a GitHub Environment variable cannot be empty). Set: the public URL
       # every backend, frontend and harness uses (the token issuer).
@@ -751,7 +751,7 @@ jobs:
             # account (deploy-keycloak reconciles the client and sets this same secret), never as the master
             # admin. The harness refuses any realm but shop, and shop-prod always.
             if [[ -z "$KC_TEST_ADMIN_SECRET" ]]; then
-              echo "::error::The system has sign-in (Keycloak) but the KEYCLOAK_TEST_ADMIN_CLIENT_SECRET GitHub secret is not set: the system tests create customers with it. Set it (setup-gcp.sh asks for it), or remove docker/keycloak/Dockerfile for a system without sign-in."
+              echo "::error::The system has sign-in (Keycloak) but the KEYCLOAK_TEST_ADMIN_CLIENT_SECRET GitHub secret is not set: the system tests create customers with it. Set it (gh optivem cloud setup asks for it), or remove docker/keycloak/Dockerfile for a system without sign-in."
               exit 1
             fi
             echo "::add-mask::${KC_TEST_ADMIN_SECRET}"

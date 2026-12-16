@@ -123,5 +123,5 @@ fi
 echo "========================================="
 echo ""
 echo "  Not touched: GitHub repo variables/secrets"
-echo "  (run ./teardown-gcp.sh first if you want those cleaned up for this repo)."
+echo "  (run gh optivem cloud teardown first if you want those cleaned up for this repo)."
 [[ ${#FAILED[@]} -eq 0 ]]

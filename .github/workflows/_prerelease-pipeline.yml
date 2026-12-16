@@ -116,7 +116,7 @@ jobs:
       - name: Restore Local Actions From Workflow Commit
         run: git checkout ${{ github.sha }} -- .github/actions terraform/cloud-settings.sh   # the actions source this cloud.yaml reader
 
-      # The one sign-in switch (same detection as setup-gcp.sh): a system without docker/keycloak/Dockerfile
+      # The one sign-in switch (same detection as gh optivem cloud setup): a system without docker/keycloak/Dockerfile
       # leaves KEYCLOAK_URL_* unset, which keeps auth opt-out in the system tests.
       - name: Detect Keycloak
         id: keycloak

@@ -14,7 +14,7 @@ npm install -g --no-audit --no-fund @anthropic-ai/claude-code
 source terraform/neon.sh
 npm install -g --no-audit --no-fund "neonctl@${NEONCTL_VERSION}"
 
-# yq (mikefarah, v4) reads cloud.yaml in setup-gcp.sh, teardown-gcp.sh and check-prereqs.sh. Ubuntu's apt "yq" is a
+# yq (mikefarah, v4) reads cloud.yaml in gh optivem cloud setup and gh optivem cloud teardown. Ubuntu's apt "yq" is a
 # different tool, so install the pinned release binary and verify its checksum (GitHub's published sha256).
 YQ_VERSION=v4.54.3
 case "$(uname -m)" in
@@ -28,7 +28,7 @@ echo "${YQ_SHA256}  ${YQ_TMP}" | sha256sum -c - >/dev/null || { echo "yq checksu
 sudo install -m 0755 "$YQ_TMP" /usr/local/bin/yq
 rm -f "$YQ_TMP"
 
-# psql (PostgreSQL client): setup-gcp.sh --env gives each environment its own Neon role and databases through SQL
+# psql (PostgreSQL client): gh optivem cloud setup --env gives each environment its own Neon role and databases through SQL
 sudo apt-get update -qq
 sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends postgresql-client
 sudo rm -rf /var/lib/apt/lists/*
@@ -85,10 +85,7 @@ echo "     gcloud auth application-default login --no-launch-browser"
 echo "     neonctl login   (only to deploy; or export NEON_API_KEY=<key>)"
 echo ""
 echo "2. Optional: Set up cloud infrastructure (GCP)"
-echo "     cd terraform"
-echo "     cp terraform.tfvars.example terraform.tfvars"
-echo "     cd .."
-echo "     ./setup-gcp.sh"
+echo "     gh optivem cloud setup   (see docs/cloud-setup.md of gh-optivem)"
 echo ""
 echo "3. Or, run tests locally (no cloud setup needed):"
 echo "     See: CONTRIBUTING.md (Running system tests)"

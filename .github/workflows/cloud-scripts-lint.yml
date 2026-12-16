@@ -5,7 +5,6 @@ name: cloud-scripts-lint
 on:
   pull_request:
     paths:
-      - 'setup-gcp.sh'
       - 'teardown-*.sh'
       - 'terraform/**/*.sh'
       - 'scripts/lint-cloud-scripts.sh'
@@ -14,7 +13,6 @@ on:
   push:
     branches: [main]
     paths:
-      - 'setup-gcp.sh'
       - 'teardown-*.sh'
       - 'terraform/**/*.sh'
       - 'scripts/lint-cloud-scripts.sh'
@@ -43,7 +41,5 @@ jobs:
         run: bash scripts/lint-cloud-scripts.test.sh
       - name: Test the prompt
         run: bash terraform/prompt.test.sh
-      - name: Test the kill-switch retry
-        run: bash terraform/kill-switch.test.sh
       - name: Test the repo root of the cloud settings
         run: bash terraform/cloud-settings.test.sh

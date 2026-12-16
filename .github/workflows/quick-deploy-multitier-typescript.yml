@@ -118,7 +118,7 @@ jobs:
       - name: Restore Local Actions From Workflow Commit
         run: git checkout ${{ github.sha }} -- .github/actions terraform/cloud-settings.sh   # the actions source this cloud.yaml reader
 
-      # The one sign-in switch (same detection as setup-gcp.sh): a system without Keycloak never
+      # The one sign-in switch (same detection as gh optivem cloud setup): a system without Keycloak never
       # builds or deploys it.
       - name: Detect Keycloak
         id: sign-in
@@ -451,7 +451,7 @@ jobs:
           wait-seconds: '10'
           timeout-seconds: '300'
 
-      # Extension point (terraform/README.md, "Extra service per environment"): same guard and inputs as
+      # Extension point (https://github.com/optivem/gh-optivem/blob/main/internal/scaffolding/cloudsetup/bundle/terraform/README.md, "Extra service per environment"): same guard and inputs as
       # _deploy-stage.yml. Skipped when the system adds no .github/actions/local-deploy/action.yml.
       - name: Deploy Extra Service (local-deploy)
         if: hashFiles('.github/actions/local-deploy/action.yml') != ''

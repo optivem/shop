@@ -1,6 +1,6 @@
 # Environments
 
-Every cloud environment runs on Cloud Run in the project that `setup-gcp.sh` creates. Each is a set of
+Every cloud environment runs on Cloud Run in the project that `gh optivem cloud setup` creates. Each is a set of
 permanent services with stable names. A run deploys a new revision of the same services and never deletes
 them, so an environment's URLs stay the same between runs. Services scale to zero (min-instances 0): an
 environment that has been idle answers its first request after a cold start, and costs nothing while idle.
@@ -82,7 +82,7 @@ backend stays on `run.app`, and the frontend proxies `/api` to it. The other fiv
 scaffolded from this one, stay on `run.app` until you opt in. The one exception is Keycloak, which has
 its own domain for every flavor: one per GCP project (see [Keycloak](#keycloak) below).
 
-The domains are opt-in through five repo variables, which `setup-custom-domains.sh` sets:
+The domains are opt-in through five repo variables, which `gh optivem cloud domains` sets:
 
 | Variable | Example | Maps |
 |---|---|---|
@@ -129,7 +129,7 @@ switches back the same way.
 ### Per-environment auth domain
 
 Each environment owns its frontend, its Keycloak and both domains. A Keycloak, and so its domain mapping,
-lives in one GCP project, so an environment in its own project (`./setup-gcp.sh --env <env>`) signs in on a
+lives in one GCP project, so an environment in its own project (`gh optivem cloud setup --env <env>`) signs in on a
 Keycloak domain of its own:
 
 | Environment | Project | Keycloak domain |
@@ -138,7 +138,7 @@ Keycloak domain of its own:
 | qa, production | the main project (`shop-90b6e2`) | `shop-auth.optivem.com` (`auth.domain`) |
 
 In `cloud.yaml`, `environments.<env>.auth-domain` sets an environment's Keycloak domain (not for `e2e`);
-without it the environment uses `auth.domain` (see terraform/README.md, "Cloud settings"). `./setup-gcp.sh
+without it the environment uses `auth.domain` (see [Cloud settings](https://github.com/optivem/gh-optivem/blob/main/internal/scaffolding/cloudsetup/bundle/terraform/README.md#cloud-settings-cloudyaml)). `gh optivem cloud setup
 --env <env>` maps that domain to the project's `<system>-keycloak` and sets `KEYCLOAK_DOMAIN` on each of the
 environment's GitHub Environments (for acceptance: `acceptance` and `<architecture>-<language>-acceptance`),
 not the repo variable, which stays `shop-auth.optivem.com` for qa and production. `_acceptance-stage.yml`
@@ -149,7 +149,7 @@ domain the same way.
 
 **Until the domains are mapped** (e.g. the CNAME cannot be added yet): set `KEYCLOAK_DOMAIN=none` on the acceptance
 GitHub Environments and delete the `ACC_DOMAIN` and `E2E_DOMAIN` repo variables: the acceptance stage then signs
-in on its own project's Keycloak on run.app. `./setup-gcp.sh --env acceptance` sets all three once the mappings are ready.
+in on its own project's Keycloak on run.app. `gh optivem cloud setup --env acceptance` sets all three once the mappings are ready.
 
 **Moving acceptance to its own project** (one time, by the domain owner):
 
@@ -164,7 +164,7 @@ in on its own project's Keycloak on run.app. `./setup-gcp.sh --env acceptance` s
    ```
 
    Keep `shop-auth.optivem.com` there: qa and production sign in on it.
-3. **Map and set the variables.** Run `./setup-gcp.sh --env acceptance`, which maps `shop-acc`, `shop-e2e` and
+3. **Map and set the variables.** Run `gh optivem cloud setup --env acceptance`, which maps `shop-acc`, `shop-e2e` and
    `shop-acc-auth` in the acceptance project and sets `KEYCLOAK_DOMAIN=shop-acc-auth.optivem.com` on the
    acceptance GitHub Environments. Or run only the mapping step:
 
@@ -173,7 +173,7 @@ in on its own project's Keycloak on run.app. `./setup-gcp.sh --env acceptance` s
    ACC_DOMAIN=shop-acc.optivem.com E2E_DOMAIN=shop-e2e.optivem.com \
    KEYCLOAK_DOMAIN=shop-acc-auth.optivem.com \
    GH_ENVS=$'acceptance\nmultitier-java-acceptance\nmultitier-dotnet-acceptance\nmultitier-typescript-acceptance\nmonolith-java-acceptance\nmonolith-dotnet-acceptance\nmonolith-typescript-acceptance' \
-   ./setup-custom-domains.sh
+   gh optivem cloud domains
    ```
 
    A domain still mapped in the main project stops the script with the delete command for it. Re-run it
@@ -198,15 +198,15 @@ account, and it stays in place across redeploys.
    ```bash
    ACC_DOMAIN=shop-acc.optivem.com E2E_DOMAIN=shop-e2e.optivem.com \
    QA_DOMAIN=shop-qa.optivem.com PROD_DOMAIN=shop.optivem.com \
-   KEYCLOAK_DOMAIN=shop-auth.optivem.com ./setup-custom-domains.sh
+   KEYCLOAK_DOMAIN=shop-auth.optivem.com gh optivem cloud domains
    ```
 
    The script creates the domain mappings (it needs the gcloud `beta` component). It sets each
    variable only once that domain's mapping is ready and its certificate is issued, usually 15 to 60
-   minutes after the CNAME resolves. Re-run the script until it reports all of them as ready. `setup-gcp.sh`
+   minutes after the CNAME resolves. Re-run the script until it reports all of them as ready. `gh optivem cloud setup`
    runs it too with the domains in `cloud.yaml` (each environment's `domain`, and `auth.domain` for Keycloak;
-   see terraform/README.md, "Cloud settings"), so you can put them there instead and re-run `./setup-gcp.sh`.
+   see [Cloud settings](https://github.com/optivem/gh-optivem/blob/main/internal/scaffolding/cloudsetup/bundle/terraform/README.md#cloud-settings-cloudyaml)), so you can put them there instead and re-run `gh optivem cloud setup`.
 
 To opt out, delete the variables (e.g. `gh variable delete QA_DOMAIN`).
-The mappings can stay; the `run.app` URLs keep working. `teardown-gcp.sh` removes the variables, and
+The mappings can stay; the `run.app` URLs keep working. `gh optivem cloud teardown` removes the variables, and
 the mappings go with the project.

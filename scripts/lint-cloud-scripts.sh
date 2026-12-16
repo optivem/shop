@@ -8,7 +8,7 @@
 #   3. a CLI call (gh, gcloud, psql, ...) inside a loop that reads its list from stdin, when the call is not detached
 #      (`< /dev/null`) and not fed otherwise: the CLI eats the rest of the loop's input; read the list on another fd
 #      (`read ... <&3`, `done 3< ...`)
-# Usage: bash scripts/lint-cloud-scripts.sh [file...]   (default: setup-gcp.sh, teardown-*.sh, terraform/**/*.sh)
+# Usage: bash scripts/lint-cloud-scripts.sh [file...]   (default: teardown-*.sh, terraform/**/*.sh)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -17,7 +17,7 @@ if (( $# > 0 )); then
 else
   files=()
   while IFS= read -r f; do files+=("$f"); done < <(
-    { ls setup-gcp.sh teardown-*.sh 2> /dev/null; find terraform -name '*.sh' ! -name '*.test.sh' 2> /dev/null; } | sort -u
+    { ls teardown-*.sh 2> /dev/null; find terraform -name '*.sh' ! -name '*.test.sh' 2> /dev/null; } | sort -u
   )
 fi
 

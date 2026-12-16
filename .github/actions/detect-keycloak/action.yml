@@ -1,9 +1,9 @@
 name: 'Detect Keycloak'
 description: >-
   Says whether the system has sign-in (Keycloak): auth.provider in the checkout's cloud.yaml (keycloak or
-  none), read and checked by terraform/cloud-settings.sh as setup-gcp.sh does (an invalid file, or a
+  none), read and checked by terraform/cloud-settings.sh as gh optivem cloud setup does (an invalid file, or a
   provider that does not match docker/keycloak/Dockerfile, fails the step); unset or no cloud.yaml: true
-  when docker/keycloak/Dockerfile exists (terraform/README.md, "Systems without sign-in (Keycloak)").
+  when docker/keycloak/Dockerfile exists (https://github.com/optivem/gh-optivem/blob/main/internal/scaffolding/cloudsetup/bundle/terraform/README.md, "Systems without sign-in (Keycloak)").
   Every pipeline reads this one switch. Needs the repo checked out at the workspace root (for the reader).
 
 inputs:

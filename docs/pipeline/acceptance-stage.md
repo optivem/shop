@@ -11,7 +11,7 @@ Every flavor (`<architecture>-<language>`, e.g. `multitier-java`) runs acceptanc
 The gates are free and fast, so a red commit never reaches the cloud. The cloud stage is the real
 acceptance stage: it is the only thing that creates release candidates, and QA deploys only those.
 It is manual to keep the cloud at $0 in normal use; its `schedule:` cron sits in the file commented
-out for anyone who wants it automatic (see [the cost model](../../terraform/README.md#cost)).
+out for anyone who wants it automatic (see [the cost model](https://github.com/optivem/gh-optivem/blob/main/internal/scaffolding/cloudsetup/bundle/terraform/README.md#cost)).
 
 All three are thin callers. The Docker Compose gates call `_acceptance-stage-docker-compose.yml`
 with `suite-set: latest` or `legacy`; the cloud stage calls `_acceptance-stage.yml`. Everything

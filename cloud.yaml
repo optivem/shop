@@ -1,5 +1,5 @@
-# Cloud settings of this system, read by setup-gcp.sh, teardown-gcp.sh and the cloud pipelines.
-# Every key and its default: terraform/README.md, "Cloud settings (cloud.yaml)".
+# Cloud settings of this system, read by gh optivem cloud setup, gh optivem cloud teardown and the cloud pipelines.
+# Every key and its default: https://github.com/optivem/gh-optivem/blob/main/internal/scaffolding/cloudsetup/bundle/terraform/README.md, "Cloud settings (cloud.yaml)".
 
 # One per system, never per environment
 system: shop                 # 4-14 chars; prefixes the GCP project, services, secrets and databases

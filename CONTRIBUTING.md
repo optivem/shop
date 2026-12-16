@@ -21,7 +21,7 @@ Install these tools locally, matching the versions CI uses. `./compile-all.sh` a
 
 A .NET SDK older than 11 fails with `NETSDK1045` ("does not support targeting .NET 11.0").
 
-For cloud work (`setup-gcp.sh`, reading Cloud Run logs, `docs/operations/*`) you also need these optional tools:
+For cloud work (`gh optivem cloud setup`, reading Cloud Run logs, `docs/operations/*`) you also need these optional tools:
 
 | Tool | Install (Windows) | Then |
 |---|---|---|
@@ -30,7 +30,7 @@ For cloud work (`setup-gcp.sh`, reading Cloud Run logs, `docs/operations/*`) you
 | neonctl | `npm i -g neonctl` | `neonctl auth` |
 | jq | `winget install --id jqlang.jq -e` | |
 
-Run `./check-prereqs.sh` to check all of the above at once: it prints the version of each tool it finds, the install command for anything missing or on the wrong version, and the login/start command for anything installed but not ready, and exits non-zero only when a required tool is missing. `./check-prereqs.sh --cloud` checks only the cloud tools, all as required (`setup-gcp.sh` runs it). The [devcontainer](.devcontainer/README.md) has every tool pre-installed.
+Run `gh optivem environment verify` to check the tools gh-optivem needs; `gh optivem cloud setup` checks the cloud tools above first and stops on a missing one. The [devcontainer](.devcontainer/README.md) has every tool pre-installed. Cloud setup and teardown: `gh optivem cloud setup`, `gh optivem cloud teardown` and, for custom domains, `gh optivem cloud domains` ([gh-optivem docs/cloud-setup.md](https://github.com/optivem/gh-optivem/blob/main/docs/cloud-setup.md)).
 
 ## Running the system locally — `run-local.sh`
 
