@@ -1,15 +1,13 @@
-# Shared spec settings: the use cases live in a folder per use case,
-# <specDir>/UC-NNN-<name>/acceptance-criteria.md (front matter + @UC-NNN.M Gherkin
-# scenarios; use cases with status: planned are validated but not gated).
-#
-# This file has no results on purpose: `gh optivem spec validate` (markdown only)
-# uses it. The gate reports per language, never pooled, so one language can't hide
-# another's gap. Each language has its own config with its own results:
-#   spec-java.yaml, spec-dotnet.yaml, spec-typescript.yaml
-# e.g. `gh optivem spec status --config spec-dotnet.yaml`. The acceptance stage runs
-# `gh optivem spec check --config spec-<test-language>.yaml`. Keep specDir, exclude
-# and threshold the same in all four files.
 specDir: docs/shared/specs/use-cases
 exclude:
-  - "**/legacy/**"
+    - '**/legacy/**'
 threshold: 90
+waivers:
+    - id: UC-005.7
+      reason: 'Needs an empty coupon table; coupons can''t be deleted and other tests publish them on the shared stack (REL #70).'
+      approver: Valentina Jemuović
+      until: "2027-02-17"
+    - id: UC-011.2
+      reason: 'Needs a seeded order with no customer; no system-test DB seeding exists in any language (REL #70).'
+      approver: Valentina Jemuović
+      until: "2027-02-17"
