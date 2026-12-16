@@ -54,57 +54,44 @@ the test suites. Install it once with:
 gh extension install optivem/gh-optivem
 ```
 
-### All languages at once — `test-all.sh`
+### All languages at once — `gh optivem test --all-configs`
 
 From the repo root:
 
 ```bash
-./test-all.sh -a monolith
+gh optivem test --all-configs --restart
 ```
 
-Runs both **latest** and **legacy** suites across all three languages (.NET,
-Java, TypeScript) sequentially, prints a per-language / per-phase summary, and
-exits non-zero on any failure.
+Runs every `gh-optivem-*.yaml` (every architecture and language, latest and legacy
+suites included), starting and stopping the system once per config and suite, prints
+one summary and exits non-zero on any failure. Narrow it to one variant with
+`gh optivem test -c gh-optivem-<architecture>-<language>.yaml` (add `--suite legacy`
+for the legacy suite).
 
-Useful flags:
+- `--restart` force-recreates every non-persistent service (reloads WireMock
+  mappings, re-runs Flyway) while postgres and its volume keep running; without it
+  the start only rebuilds what changed.
+- `--wait` queues behind another `gh optivem` command driving the same stack.
 
-- `-l dotnet,java` — run only a subset of languages
-- `-a multitier` — run against the multitier architecture instead of monolith
-- `--restart` — pass `--restart` through to `gh optivem system start`: on top
-  of the plain start, which always rebuilds, it force-recreates every
-  non-persistent service (reloads WireMock mappings, re-runs Flyway) while
-  postgres and its volume keep running (opt-in; needed for `--external-only`)
-
-Before the first phase the script stops the other architecture's stacks (all
-three languages), since monolith and multitier use the same host ports; so
-switching between `-a monolith` and `-a multitier` needs no manual
-`docker compose down`.
-
-After each phase (latest, then legacy, per language) the script runs
-`gh optivem system stop` with that phase's config, so stacks don't pile up and
-eat memory. A trap does the same if the run is cut off (Ctrl+C / SIGTERM), and
-the script's exit code is preserved.
-
-After each language the script also stops the Gradle daemons and the .NET build
-server, so they don't hold memory for the next language. The cross-language
-directions (each language's tests against every other language's system) are not
-run here: `cross-lang-system-verification.yml` runs them in CI.
+Monolith and multitier use the same host ports, so run one architecture at a time.
+The cross-language directions (each language's tests against every other language's
+system) are not run here: `cross-lang-system-verification.yml` runs them in CI.
 
 **UI suites need a fresh stack.** Each UI suite run needs a fresh
 `gh optivem system start --restart` (or a restart between UI suites): on a stack
 that has already served a UI suite, the next UI run can fail with no code
-change. `test-all.sh` starts a stack per phase, so it is not affected; when you
-run UI suites by hand, restart in between. Whether the cause is Docker Desktop
-port forwarding (try Playwright in a container, or a Linux host) is still open.
+change. `gh optivem test --all-configs` starts a stack per config and suite, so it is
+not affected; when you run UI suites by hand, restart in between. Whether the cause
+is Docker Desktop port forwarding (try Playwright in a container, or a Linux host)
+is still open.
 
 This is the preferred entry point for verifying cross-language changes.
 
-**Low memory / running from Claude Code.** `./test-all.sh -a multitier` can be
+**Low memory / running from Claude Code.** `gh optivem test --all-configs` can be
 killed partway through by Claude Code's background-shell memory reaper (seen
-twice, even starting with ~7.6 GB free; `-a monolith` finishes). Any one of
-these avoids it:
+twice, even starting with ~7.6 GB free). Any one of these avoids it:
 
-- run multitier one language at a time: `./test-all.sh -a multitier -l <lang>`
+- run one variant at a time: `gh optivem test -c gh-optivem-multitier-<lang>.yaml`
 - run it from a terminal outside Claude Code
 - start Claude Code with `CLAUDE_CODE_DISABLE_BG_SHELL_PRESSURE_REAP=1`
 

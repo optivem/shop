@@ -44,9 +44,13 @@ gh optivem system stop
 
 This runs one sample test per suite across all test categories (smoke, acceptance, contract, e2e) to catch regressions without running the full suite. All sample tests must pass before committing.
 
-For full-suite runs across all three languages (latest + legacy), use `./test-all.sh` from the repo root — see [CONTRIBUTING.md](CONTRIBUTING.md#running-system-tests).
+For full-suite runs across all three languages (latest + legacy), use `gh optivem test --all-configs` from the repo root — see [CONTRIBUTING.md](CONTRIBUTING.md#running-system-tests).
 
-Note that `test-all.sh` deliberately does **not** cover `system/multitier/backend-clean-java`. System tests need a booted docker stack and the clean variant has no `docker/**/systems.yaml` to boot; it is exercised by its own commit-stage workflow (`test`, `componentTest`, `integrationTest`, `contractTest`, `checkstyleAll`) and locally via `gh optivem component-test run -c gh-optivem-multitier-clean-java.yaml`. Revisit if the clean variant ever gets a system stack.
+Note that `gh optivem test --all-configs` deliberately does **not** cover `system/multitier/backend-clean-java`. System tests need a booted docker stack and the clean variant has no `docker/**/systems.yaml` to boot; it is exercised by its own commit-stage workflow (`test`, `componentTest`, `integrationTest`, `contractTest`, `checkstyleAll`) and locally via `gh optivem component-test run -c gh-optivem-multitier-clean-java.yaml`. Revisit if the clean variant ever gets a system stack.
+
+### Local SonarCloud Analysis
+
+To push a SonarCloud analysis from your machine, set `SONAR_TOKEN` and run `gh optivem sonar -c gh-optivem-<architecture>-<language>.yaml --project <project path>` (for example `--project system/monolith/java` or `--project system-test/typescript`). CI runs the same command.
 
 ## Fixing Failing Workflows
 

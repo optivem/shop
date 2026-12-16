@@ -32,7 +32,7 @@ The whole commit-stage gate, which is what CI runs and what to run before commit
   `./gradlew externalSimulatorImage contractTest`.
 - From the repo root, `gh optivem component-test run -c gh-optivem-multitier-clean-java.yaml` runs
   the component layer the way CI does. This variant has no `docker/**/systems.yaml`, so it has no
-  system-test stack and is not covered by the repo-root `test-all.sh`.
+  system-test stack and is not covered by `gh optivem test --all-configs`.
 - `./gradlew benchmark` is a measurement harness, not a verdict: minutes to run, Docker required,
   never part of `build`. See [`docs/theme2-measurements.md`](docs/theme2-measurements.md).
 

@@ -36,7 +36,7 @@ A Claude Code cloud session (claude.ai/code) runs in a container whose network i
 curl -fsSL https://dot.net/v1/dotnet-install.sh | bash -s -- --channel 11.0 --install-dir /usr/local/dotnet && ln -sf /usr/local/dotnet/dotnet /usr/local/bin/dotnet || true
 ```
 
-**System tests (all languages)**: the image ships Docker, but its daemon isn't running at start; run `dockerd > /tmp/dockerd.log 2>&1 &` once per session. Docker Hub images pull out of the box. Keycloak's image comes from quay.io, so also allow `quay.io`, `cdn01.quay.io`, `cdn02.quay.io` and `cdn03.quay.io`; without them the stack can't start and the system tests (`./test-all.sh`, `system-test run --sample`) run only locally or in CI. The `gh optivem` extension isn't preinstalled either.
+**System tests (all languages)**: the image ships Docker, but its daemon isn't running at start; run `dockerd > /tmp/dockerd.log 2>&1 &` once per session. Docker Hub images pull out of the box. Keycloak's image comes from quay.io, so also allow `quay.io`, `cdn01.quay.io`, `cdn02.quay.io` and `cdn03.quay.io`; without them the stack can't start and the system tests (`gh optivem test --all-configs`, `system-test run --sample`) run only locally or in CI. The `gh optivem` extension isn't preinstalled either.
 
 The full environment then looks like this: allowed hosts `dot.net`, `builds.dotnet.microsoft.com`, `quay.io`, `cdn01.quay.io`, `cdn02.quay.io`, `cdn03.quay.io` (package registries stay allowed), and the setup script ends with the .NET line above.
 
