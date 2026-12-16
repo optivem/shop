@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 
-/** The Docker Compose projects of the local stacks (`gh optivem system start`, `./run-local.sh`). */
+/** The Docker Compose projects of the local stacks (`gh optivem system start`). */
 export const ENVIRONMENTS = { real: 'my-shop-real', stub: 'my-shop-stub' } as const;
 export type Environment = keyof typeof ENVIRONMENTS;
 
@@ -57,7 +57,7 @@ export async function listContainers(environment: Environment, run: Runner = run
 export async function containerFor(environment: Environment, service: string, run: Runner = runCommand): Promise<Container> {
   const containers = await listContainers(environment, run);
   if (containers.length === 0) {
-    throw new Error(`No containers in the '${environment}' environment (project ${ENVIRONMENTS[environment]}). Start it with \`gh optivem system start\` or \`./run-local.sh\`.`);
+    throw new Error(`No containers in the '${environment}' environment (project ${ENVIRONMENTS[environment]}). Start it with \`gh optivem system start\`.`);
   }
   const container = containers.find((c) => c.service === service);
   if (!container) {

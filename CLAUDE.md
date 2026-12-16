@@ -18,15 +18,17 @@ To cover a legacy app with acceptance tests, follow [docs/atdd/legacy-coverage.m
 
 ## Pre-Commit Verification
 
-Before committing any code changes, always verify compilation locally. The default is to run `./compile-all.sh` from the repo root — it fans out over the `gh-optivem-*.yaml` configs in the repo root and compiles every project those configs declare, across all three languages, then prints a pass/fail summary. Never commit code that does not compile.
+Before committing any code changes, always verify compilation locally. The default is to run `gh optivem compile --all-configs` from the repo root — it fans out over the `gh-optivem-*.yaml` configs in the repo root and compiles every project those configs declare, across all three languages, then prints a pass/fail summary. Never commit code that does not compile.
 
-Coverage is enforced, not assumed: before compiling anything, the script enumerates the project directories under `system/`, `system-test/`, `system-test-legacy/`, and `external-systems/` and fails if any of them is claimed by no config — and fails equally if a config declares a path that no longer exists. So a green run really does mean every project in the repo compiled. A project with no system under test is not exempt: it registers with its own `kind: component` config (see `gh-optivem-multitier-clean-java.yaml` for `system/multitier/backend-clean-java`), which the script's glob picks up like any other.
+Coverage is enforced, not assumed: before compiling anything, the command enumerates the project directories under `system/`, `system-test/`, `system-test-legacy/`, and `external-systems/` and fails if any of them is claimed by no config — and fails equally if a config declares a path that no longer exists. So a green run really does mean every project in the repo compiled. A project with no system under test is not exempt: it registers with its own `kind: component` config (see `gh-optivem-multitier-clean-java.yaml` for `system/multitier/backend-clean-java`), which `--all-configs` picks up like any other.
+
+To run the compile and lint of the staged projects on every commit, install the pre-commit hook once with `gh optivem hooks install --pre-commit`.
 
 If you only touched a single project, you can run that project's compile command directly instead of the full sweep:
 
 - **Java** (monolith/multitier): `./gradlew build` in the project directory. For `system-test/java` and `system-test-legacy/java` the gate is `./gradlew testClasses` plus the `--sample` run below: its `./gradlew build` runs the whole system suite against a booted stack.
 - **TypeScript** (monolith / multitier backend / frontend-react): `npm run typecheck` in the project directory — this is what CI runs. Never substitute `npx tsc --noEmit`: in frontend-react the script is `tsc -b` (project references, stricter test config), and `tsc --noEmit` passes code that CI rejects.
-- **.NET** (monolith/multitier): `dotnet build && dotnet test` in the project directory, or in its `Tests` project (`system/monolith/dotnet/Tests`, `system/multitier/backend-dotnet/Tests`). `dotnet build` only compiles; it does not run the unit tests. `./compile-all.sh` compiles only (through `gh optivem compile`) and does not run `dotnet test`, so run it yourself for .NET changes.
+- **.NET** (monolith/multitier): `dotnet build && dotnet test` in the project directory, or in its `Tests` project (`system/monolith/dotnet/Tests`, `system/multitier/backend-dotnet/Tests`). `dotnet build` only compiles; it does not run the unit tests. `gh optivem compile --all-configs` compiles only and does not run `dotnet test`, so run it yourself for .NET changes.
 
 Note that `./gradlew build` runs the unit tests, not just the compile — that test run is the gate, so never substitute a compile-only task for it (a rename can compile cleanly and still leave a stale test assertion behind).
 

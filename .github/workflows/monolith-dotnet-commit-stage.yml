@@ -16,7 +16,6 @@ on:
         - '.github/actions/lint/**'
         - '.github/actions/unit/**'
         - '.github/actions/component/**'
-        - '.github/actions/sonar-scan/**'
   pull_request:
     branches: [ "main" ]
     paths:
@@ -29,7 +28,6 @@ on:
         - '.github/actions/lint/**'
         - '.github/actions/unit/**'
         - '.github/actions/component/**'
-        - '.github/actions/sonar-scan/**'
   workflow_dispatch:
     inputs:
       commit-sha:
@@ -150,42 +148,11 @@ jobs:
           project: system/monolith/dotnet
 
       # === Run Static Code Analysis ===
-      - name: Install dotnet-sonarscanner
-        uses: optivem/actions/retry@v1
-        with:
-          command: dotnet tool install --global dotnet-sonarscanner
-
-      # A SonarCloud outage (HTTP 5xx after every retry) skips analysis with a job-summary
-      # warning instead of failing the stage; any other failure still fails it. See
-      # .github/actions/sonar-scan.
-      - name: Begin Sonar Analysis
-        id: sonar-begin
-        # Ignore list extends multitier-backend-dotnet with e4 (css:S4654 wwwroot)
-        # and e5 (csharpsquid:S1186 Pages/**) — Razor Pages-specific rules that
-        # do not apply to the API-only backend.
-        uses: ./.github/actions/sonar-scan
-        with:
-          label: Begin Sonar Analysis
-          working-directory: system/monolith/dotnet
-          # Ignore reasons (optivem/shop#365): e8 csharpsquid:S2068 on ProductionConfigGuard.cs is a false
-          # positive (TestDbPassword is a known test default that the guard REJECTS in production,
-          # not a deployed credential); e9 docker:S8431 on Dockerfile: base images are pinned as tag@digest on purpose
-          # (readable tag, immutable digest; Dependabot renovates both).
-          command: >-
-            dotnet sonarscanner begin /k:"optivem_shop-monolith-dotnet" /n:"shop-monolith-dotnet" /o:"optivem" /d:sonar.token="${SONAR_TOKEN}" /d:sonar.exclusions="**/wwwroot/lib/**" /d:sonar.issue.ignore.multicriteria=e1,e2,e3,e4,e5,e6,e7,e8,e9 /d:sonar.issue.ignore.multicriteria.e1.ruleKey=csharpsquid:S2699 /d:sonar.issue.ignore.multicriteria.e1.resourceKey="Tests/**" /d:sonar.issue.ignore.multicriteria.e2.ruleKey=csharpsquid:S1118 /d:sonar.issue.ignore.multicriteria.e2.resourceKey="Program.cs" /d:sonar.issue.ignore.multicriteria.e3.ruleKey=csharpsquid:S2068 /d:sonar.issue.ignore.multicriteria.e3.resourceKey="appsettings.json" /d:sonar.issue.ignore.multicriteria.e4.ruleKey=css:S4654 /d:sonar.issue.ignore.multicriteria.e4.resourceKey="wwwroot/**" /d:sonar.issue.ignore.multicriteria.e5.ruleKey=csharpsquid:S1186 /d:sonar.issue.ignore.multicriteria.e5.resourceKey="Pages/**" /d:sonar.issue.ignore.multicriteria.e6.ruleKey=csharpsquid:S1075 /d:sonar.issue.ignore.multicriteria.e6.resourceKey="**/*" /d:sonar.issue.ignore.multicriteria.e7.ruleKey=csharpsquid:S3267 /d:sonar.issue.ignore.multicriteria.e7.resourceKey="**/*" /d:sonar.issue.ignore.multicriteria.e8.ruleKey=csharpsquid:S2068 /d:sonar.issue.ignore.multicriteria.e8.resourceKey="Api/ProductionConfigGuard.cs" /d:sonar.issue.ignore.multicriteria.e9.ruleKey=docker:S8431 /d:sonar.issue.ignore.multicriteria.e9.resourceKey="Dockerfile"
-
-      - name: Build for Sonar
-        if: steps.sonar-begin.outputs.skipped != 'true'
-        run: dotnet build
-        working-directory: system/monolith/dotnet
-
-      - name: End Sonar Analysis
-        if: steps.sonar-begin.outputs.skipped != 'true'
-        uses: ./.github/actions/sonar-scan
-        with:
-          label: End Sonar Analysis
-          working-directory: system/monolith/dotnet
-          command: dotnet sonarscanner end /d:sonar.token="${SONAR_TOKEN}"
+      # gh optivem sonar runs dotnet sonarscanner begin, dotnet build and end, with the ignore rules of the
+      # config's sonar-properties. It retries a transient SonarCloud failure and, when every attempt ends on an
+      # HTTP 5xx (an outage), warns and skips the analysis instead of failing the stage.
+      - name: Run Code Analysis
+        run: gh optivem sonar --project system/monolith/dotnet
 
       # Route Docker Hub pulls through mirror.gcr.io (the shared Docker Hub account answers 429); before any login.
       - name: Configure Docker Registry Mirror

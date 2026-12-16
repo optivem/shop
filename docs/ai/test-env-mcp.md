@@ -18,7 +18,7 @@ Code's own usage counts against your Claude plan as usual.
 
 Each tool takes `environment`: `real` (the default; compose project `my-shop-real`, real external-system simulators)
 or `stub` (`my-shop-stub`, the stubbed external systems the acceptance tests use). Both are the stacks that
-`gh optivem system start` and `./run-local.sh` start.
+`gh optivem system start` starts.
 
 **Read-only, three ways**: the query must be a single read statement (`SELECT`, `WITH`, `EXPLAIN`, `SHOW`, `TABLE`,
 `VALUES`; no semicolons, no psql backslash commands); it runs inside `BEGIN TRANSACTION READ ONLY ... ROLLBACK`;
@@ -43,7 +43,7 @@ The code is in [`tools/test-env-mcp/`](../../tools/test-env-mcp/) (TypeScript, t
 3. It is registered for Claude Code in the repo's [`.mcp.json`](../../.mcp.json) as `shop-test-env`
    (`node tools/test-env-mcp/dist/index.js`, so start Claude Code from the repo root). Approve it when Claude Code
    asks, and check it with `/mcp`.
-4. Start a stack, e.g. `gh optivem system start` (both stacks) or `./run-local.sh` (the real one).
+4. Start a stack, e.g. `gh optivem system start` (both stacks) or `gh optivem system start --system real` (the real one).
 
 Defaults that match every compose file under `docker/`: database service `postgres`, user and database `app`.
 Override them with the `TEST_ENV_DB_SERVICE`, `TEST_ENV_DB_USER` and `TEST_ENV_DB_NAME` environment variables

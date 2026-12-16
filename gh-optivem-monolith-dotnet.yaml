@@ -14,6 +14,32 @@ system:
     repo: optivem/shop
     lang: dotnet
     sonar-project: optivem_shop-monolith-dotnet
+    # SonarCloud ignore rules (gh optivem sonar). e4 css:S4654 (wwwroot) and e5 csharpsquid:S1186 (Pages/**) are
+    # Razor Pages rules that the API-only multitier backend does not need. e8 csharpsquid:S2068 on
+    # ProductionConfigGuard.cs is a false positive (optivem/shop#365): TestDbPassword is a known test default that the
+    # guard REJECTS in production, not a deployed credential. e9 docker:S8431 on Dockerfile: base images are pinned as
+    # tag@digest on purpose (readable tag, immutable digest; Dependabot renovates both).
+    sonar-properties:
+        sonar.exclusions: "**/wwwroot/lib/**"
+        sonar.issue.ignore.multicriteria: e1,e2,e3,e4,e5,e6,e7,e8,e9
+        sonar.issue.ignore.multicriteria.e1.ruleKey: "csharpsquid:S2699"
+        sonar.issue.ignore.multicriteria.e1.resourceKey: "Tests/**"
+        sonar.issue.ignore.multicriteria.e2.ruleKey: "csharpsquid:S1118"
+        sonar.issue.ignore.multicriteria.e2.resourceKey: "Program.cs"
+        sonar.issue.ignore.multicriteria.e3.ruleKey: "csharpsquid:S2068"
+        sonar.issue.ignore.multicriteria.e3.resourceKey: "appsettings.json"
+        sonar.issue.ignore.multicriteria.e4.ruleKey: "css:S4654"
+        sonar.issue.ignore.multicriteria.e4.resourceKey: "wwwroot/**"
+        sonar.issue.ignore.multicriteria.e5.ruleKey: "csharpsquid:S1186"
+        sonar.issue.ignore.multicriteria.e5.resourceKey: "Pages/**"
+        sonar.issue.ignore.multicriteria.e6.ruleKey: "csharpsquid:S1075"
+        sonar.issue.ignore.multicriteria.e6.resourceKey: "**/*"
+        sonar.issue.ignore.multicriteria.e7.ruleKey: "csharpsquid:S3267"
+        sonar.issue.ignore.multicriteria.e7.resourceKey: "**/*"
+        sonar.issue.ignore.multicriteria.e8.ruleKey: "csharpsquid:S2068"
+        sonar.issue.ignore.multicriteria.e8.resourceKey: "Api/ProductionConfigGuard.cs"
+        sonar.issue.ignore.multicriteria.e9.ruleKey: "docker:S8431"
+        sonar.issue.ignore.multicriteria.e9.resourceKey: "Dockerfile"
     db-migration-path: system/db/migrations
 system-test:
     path: system-test/dotnet

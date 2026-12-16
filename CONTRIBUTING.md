@@ -8,7 +8,7 @@ How to verify changes locally and make schema changes safely.
 
 ## Prerequisites
 
-Install these tools locally, matching the versions CI uses. `./compile-all.sh` and the system tests build every language, so a missing SDK fails the build.
+Install these tools locally, matching the versions CI uses. `gh optivem compile --all-configs` and the system tests build every language, so a missing SDK fails the build.
 
 | Toolchain | Version | Install (Windows) |
 |---|---|---|
@@ -32,18 +32,18 @@ For cloud work (`gh optivem cloud setup`, reading Cloud Run logs, `docs/operatio
 
 Run `gh optivem environment verify` to check the tools gh-optivem needs; `gh optivem cloud setup` checks the cloud tools above first and stops on a missing one. The [devcontainer](.devcontainer/README.md) has every tool pre-installed. Cloud setup and teardown: `gh optivem cloud setup`, `gh optivem cloud teardown` and, for custom domains, `gh optivem cloud domains` ([gh-optivem docs/cloud-setup.md](https://github.com/optivem/gh-optivem/blob/main/docs/cloud-setup.md)).
 
-## Running the system locally — `run-local.sh`
+## Running the system locally — `gh optivem system start`
 
 To click through a change in the browser, without tests:
 
 ```bash
-./run-local.sh dev     # stack in Docker + hot-reloading frontend on http://localhost:5173 (best for UI work)
-./run-local.sh         # whole stack in Docker, built from your working copy (http://localhost:3311)
-./run-local.sh down    # stop it
+gh optivem system start --ui-dev --system real -c gh-optivem-multitier-typescript.yaml   # stack in Docker + hot-reloading frontend on http://localhost:5173 (best for UI work)
+gh optivem system start --system real -c gh-optivem-multitier-typescript.yaml            # whole stack in Docker, built from your working copy (http://localhost:3311)
+gh optivem system stop -c gh-optivem-multitier-typescript.yaml                           # stop it
 ```
 
-Both take an optional `<architecture> <language>` (default `multitier typescript`, e.g. `./run-local.sh up monolith java`).
-Only the `real` stack is started; for tests use `gh optivem system start` below.
+Any other variant takes its own config (e.g. `-c gh-optivem-monolith-java.yaml`; `--ui-dev` is multitier only).
+`--system real` starts only the `real` stack; for tests use `gh optivem system start` below.
 
 ## Running system tests
 

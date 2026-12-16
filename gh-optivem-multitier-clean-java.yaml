@@ -9,9 +9,8 @@
 # driving it. `kind: component` is the honest config for that shape, and this
 # is its first real user.
 #
-# compile-all.sh picks it up through the existing `gh-optivem-!(*-legacy).yaml`
-# glob with no change to the script — which is the script's stated contract
-# ("drop a new yaml — no changes to this script").
+# `gh optivem compile --all-configs` picks it up through its
+# `gh-optivem-*.yaml` glob (legacy variants skipped) with no other change.
 #
 # What applies here: `gh optivem compile`, `gh optivem component-test
 # compile/setup/run`, `gh optivem test`. What does not: the `system` and

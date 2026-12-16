@@ -15,6 +15,26 @@ system:
         repo: optivem/shop
         lang: dotnet
         sonar-project: optivem_shop-multitier-backend-dotnet
+        # SonarCloud ignore rules (gh optivem sonar). e6 csharpsquid:S2068 on ProductionConfigGuard.cs is a false
+        # positive (optivem/shop#365): TestDbPassword is a known test default that the guard REJECTS in production, not
+        # a deployed credential. e7 docker:S8431 on Dockerfile: base images are pinned as tag@digest on purpose
+        # (readable tag, immutable digest; Dependabot renovates both).
+        sonar-properties:
+            sonar.issue.ignore.multicriteria: e1,e2,e3,e4,e5,e6,e7
+            sonar.issue.ignore.multicriteria.e1.ruleKey: "csharpsquid:S2699"
+            sonar.issue.ignore.multicriteria.e1.resourceKey: "Tests/**"
+            sonar.issue.ignore.multicriteria.e2.ruleKey: "csharpsquid:S1118"
+            sonar.issue.ignore.multicriteria.e2.resourceKey: "Program.cs"
+            sonar.issue.ignore.multicriteria.e3.ruleKey: "csharpsquid:S2068"
+            sonar.issue.ignore.multicriteria.e3.resourceKey: "appsettings.json"
+            sonar.issue.ignore.multicriteria.e4.ruleKey: "csharpsquid:S1075"
+            sonar.issue.ignore.multicriteria.e4.resourceKey: "**/*"
+            sonar.issue.ignore.multicriteria.e5.ruleKey: "csharpsquid:S3267"
+            sonar.issue.ignore.multicriteria.e5.resourceKey: "**/*"
+            sonar.issue.ignore.multicriteria.e6.ruleKey: "csharpsquid:S2068"
+            sonar.issue.ignore.multicriteria.e6.resourceKey: "Api/ProductionConfigGuard.cs"
+            sonar.issue.ignore.multicriteria.e7.ruleKey: "docker:S8431"
+            sonar.issue.ignore.multicriteria.e7.resourceKey: "Dockerfile"
     frontend:
         path: system/multitier/frontend-react
         repo: optivem/shop

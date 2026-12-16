@@ -39,7 +39,7 @@ export function getAuthConfig(
   runtime: RuntimeConfig | undefined = globalThis.window.__APP_CONFIG__,
   useDevDefaults: boolean = import.meta.env.DEV,
 ): AuthConfig | undefined {
-  // VITE_KEYCLOAK_URL points the dev server at another language's local Keycloak (run-local.sh dev).
+  // VITE_KEYCLOAK_URL points the dev server at another language's local Keycloak (gh optivem system start --ui-dev).
   const devKeycloakUrl = valueOrDefault(import.meta.env.VITE_KEYCLOAK_URL, 'http://localhost:8191');
   const keycloakUrl = valueOrDefault(runtime?.keycloakUrl, useDevDefaults ? devKeycloakUrl : '');
   if (keycloakUrl === '') return undefined;

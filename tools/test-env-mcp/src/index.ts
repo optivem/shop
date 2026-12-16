@@ -43,7 +43,7 @@ server.registerTool(
   async ({ environment: env }) =>
     guarded(async () => {
       const containers = await listContainers(env);
-      if (containers.length === 0) return `No containers in the '${env}' environment. Start it with \`gh optivem system start\` or \`./run-local.sh\`.`;
+      if (containers.length === 0) return `No containers in the '${env}' environment. Start it with \`gh optivem system start\`.`;
       return containers.map((c) => `${c.service}\t${c.state}\t${c.status}\t(${c.name})`).join('\n');
     }),
 );
