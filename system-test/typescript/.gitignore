@@ -18,6 +18,9 @@ lerna-debug.log*
 # Tests
 /coverage
 /.nyc_output
+/playwright-report/
+/test-results/
+/junit-results/
 
 # IDEs and editors
 /.idea
