@@ -69,3 +69,7 @@ external-systems:
         simulator:
             path: external-systems/simulators
             repo: optivem/shop
+
+# Rehearsal (optivem/gh-optivem#471): only this stack's commit stage gates the trial branch.
+stories:
+    commit-stage-workflow: monolith-java-commit-stage
