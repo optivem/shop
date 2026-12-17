@@ -19,6 +19,8 @@ public class GetProductResponse {
     private String category;
     private String brand;
     private String imageUrl;
+    /** Weight in kilograms the ERP reports. */
+    private BigDecimal weight;
     /** Stock the ERP reports; read-only, so a scenario cannot set it. */
     private Integer availableQuantity;
 }

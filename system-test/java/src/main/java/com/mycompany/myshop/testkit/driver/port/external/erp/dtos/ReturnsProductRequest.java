@@ -13,6 +13,8 @@ public class ReturnsProductRequest {
     private String category;
     private String brand;
     private String imageUrl;
+    /** Weight in kilograms the ERP reports; null leaves it unreported, so no formula term is derived from it. */
+    private String weight;
     /** Units the ERP reports in stock; null leaves the driver's default. */
     private Integer availableQuantity;
 }

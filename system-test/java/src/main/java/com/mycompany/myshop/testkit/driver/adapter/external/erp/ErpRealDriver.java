@@ -29,6 +29,7 @@ public class ErpRealDriver extends BaseErpDriver<ErpRealClient> {
                 .brand(orDefault(request.getBrand(), DEFAULT_BRAND))
                 .price(request.getPrice())
                 .imageUrl(request.getImageUrl())
+                .weight(request.getWeight())
                 .build();
 
         return client.createProduct(createProductRequest)

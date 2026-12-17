@@ -45,6 +45,13 @@ public abstract class BaseErpContractTest extends BaseExternalSystemContractTest
     }
 
     @Test
+    void shouldBeAbleToGetProductWeight() {
+        assertDoesNotThrow(() -> scenario
+                .given().product().withSku("SKU-123").withUnitPrice("12.00").withWeight("1.5")
+                .then().product("SKU-123").hasPrice("12.00").hasWeight("1.5"));
+    }
+
+    @Test
     void shouldBeAbleToListProducts() {
         assertDoesNotThrow(() -> scenario
                 .given().products()

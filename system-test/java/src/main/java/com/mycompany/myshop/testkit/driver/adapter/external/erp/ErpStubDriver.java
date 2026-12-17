@@ -82,6 +82,7 @@ public class ErpStubDriver extends BaseErpDriver<ErpStubClient> {
                 .category(orDefault(request.getCategory(), DEFAULT_CATEGORY))
                 .brand(orDefault(request.getBrand(), DEFAULT_BRAND))
                 .imageUrl(request.getImageUrl())
+                .weight(request.getWeight() != null ? Converter.toBigDecimal(request.getWeight()) : null)
                 .availableQuantity(request.getAvailableQuantity() != null
                         ? request.getAvailableQuantity() : STUB_AVAILABLE_QUANTITY)
                 .build();

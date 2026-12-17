@@ -59,6 +59,9 @@ public interface ThenOrder extends ThenStep<ThenOrder> {
 
     ThenOrder hasTaxAmount(String expectedTaxAmount);
 
+    /** The shipping fee charged on the order, derived from the product weight. */
+    ThenOrder hasShippingFee(String expectedShippingFee);
+
     /** The country is resolved like {@link #hasCountry(String)}. */
     ThenOrder hasShippingAddress(String firstName, String lastName, String street, String postalCode,
                                  String city, String country);

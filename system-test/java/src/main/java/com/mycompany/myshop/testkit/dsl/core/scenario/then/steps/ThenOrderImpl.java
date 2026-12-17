@@ -147,6 +147,12 @@ public class ThenOrderImpl<R, V extends ResponseVerification<R>>
         return this;
     }
 
+    @Override
+    public ThenOrderImpl<R, V> hasShippingFee(String expectedShippingFee) {
+        orderVerification.shippingFee(expectedShippingFee);
+        return this;
+    }
+
     public ThenOrderImpl<R, V> hasDiscountRate(String expectedDiscountRate) {
         orderVerification.discountRate(expectedDiscountRate);
         return this;

@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.TestTemplate;
 
 import static com.mycompany.myshop.testkit.dsl.core.scenario.ScenarioDefaults.DEFAULT_ORDER_NUMBER;
+import org.junit.jupiter.api.Disabled;
 
 class PlaceOrderPositiveTest extends BaseAcceptanceTest {
     @Tag("UC-001.1")
@@ -398,5 +399,52 @@ class PlaceOrderPositiveTest extends BaseAcceptanceTest {
                 .then().shouldSucceed()
                 .and().order()
                     .hasNoShippingAddress();
+    }
+
+    // Rule: Shipping fee is $0.10 per kg per unit
+    @TestTemplate
+    @Channel({ChannelType.UI, ChannelType.API})
+    @Disabled("#72")
+    void shippingFeePerKgShouldBeDerivedFromProductWeight() {
+        scenario
+                .given().product()
+                    .withSku("DELL-XPS")
+                    .withUnitPrice("100.00")
+                    .withWeight("2.0")
+                .and().country()
+                    .withCode("Taxfreeland")
+                    .withTaxRate("0.00")
+                .when().placeOrder()
+                    .withSku("DELL-XPS")
+                    .withQuantity("3")
+                    .withCountry("Taxfreeland")
+                .then().shouldSucceed()
+                .and().order()
+                    .hasSubtotalPrice("300.00")
+                    .hasShippingFee("0.60")
+                    .hasTotalPrice("300.60");
+    }
+
+    @TestTemplate
+    @Channel({ChannelType.UI, ChannelType.API})
+    @Disabled("#72")
+    void shippingFeePerKgShouldBeLowerForLighterProduct() {
+        scenario
+                .given().product()
+                    .withSku("HP15")
+                    .withUnitPrice("50.00")
+                    .withWeight("0.5")
+                .and().country()
+                    .withCode("Taxfreeland")
+                    .withTaxRate("0.00")
+                .when().placeOrder()
+                    .withSku("HP15")
+                    .withQuantity("2")
+                    .withCountry("Taxfreeland")
+                .then().shouldSucceed()
+                .and().order()
+                    .hasSubtotalPrice("100.00")
+                    .hasShippingFee("0.10")
+                    .hasTotalPrice("100.10");
     }
 }

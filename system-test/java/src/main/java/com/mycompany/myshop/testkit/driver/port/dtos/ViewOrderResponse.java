@@ -27,6 +27,8 @@ public class ViewOrderResponse {
     private BigDecimal subtotalPrice;
     private BigDecimal taxRate;
     private BigDecimal taxAmount;
+    /** The shipping fee charged on the order, derived from the product weight. */
+    private BigDecimal shippingFee;
     private BigDecimal totalPrice;
     private OrderStatus status;
     private String appliedCouponCode;

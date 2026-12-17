@@ -72,6 +72,7 @@ public abstract class BaseErpDriver<C extends BaseErpClient> implements ErpDrive
                 .brand(productDetails.getBrand())
                 .imageUrl(productDetails.getImageUrl())
                 .availableQuantity(productDetails.getAvailableQuantity())
+                .weight(productDetails.getWeight())
                 .build();
     }
 

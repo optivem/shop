@@ -13,4 +13,5 @@ public class ExtCreateProductRequest {
     private String category;
     private String brand;
     private String imageUrl;
+    private String weight;
 }

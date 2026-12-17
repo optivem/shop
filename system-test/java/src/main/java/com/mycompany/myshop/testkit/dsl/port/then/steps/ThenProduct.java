@@ -20,6 +20,9 @@ public interface ThenProduct extends ThenStep<ThenProduct> {
 
     ThenProduct hasImageUrl(String imageUrl);
 
+    /** The ERP reports this weight in kilograms for the product (such as "1.5"). */
+    ThenProduct hasWeight(String weight);
+
     /** The product's image URL serves a non-empty image of this content type. */
     ThenProduct hasImageOfType(String contentType);
 }

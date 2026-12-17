@@ -82,4 +82,10 @@ public class ThenProductImpl extends BaseThenStep<Void, VoidVerification> implem
     public ThenProductImpl and() {
         return this;
     }
+
+    @Override
+    public ThenProductImpl hasWeight(String weight) {
+        verification.weight(weight);
+        return this;
+    }
 }

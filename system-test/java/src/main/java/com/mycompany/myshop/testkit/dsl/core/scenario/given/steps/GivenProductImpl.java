@@ -16,6 +16,7 @@ public class GivenProductImpl extends BaseGivenStep implements GivenProduct {
     private String brand;
     private String imageUrl;
     private Integer availableQuantity;
+    private String weight;
 
     public GivenProductImpl(GivenImpl given) {
         super(given);
@@ -80,8 +81,15 @@ public class GivenProductImpl extends BaseGivenStep implements GivenProduct {
                 .brand(brand)
                 .imageUrl(imageUrl)
                 .availableQuantity(availableQuantity)
+                .weight(weight)
                 .execute()
                 .shouldSucceed();
+    }
+
+    @Override
+    public GivenProductImpl withWeight(String weight) {
+        this.weight = weight;
+        return this;
     }
 }
 

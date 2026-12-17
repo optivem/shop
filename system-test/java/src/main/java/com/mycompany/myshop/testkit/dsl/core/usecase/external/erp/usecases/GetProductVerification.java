@@ -85,6 +85,16 @@ public class GetProductVerification extends ResponseVerification<GetProductRespo
         return this;
     }
 
+    public GetProductVerification weight(String expectedWeight) {
+        var expected = Converter.toBigDecimal(expectedWeight);
+        var actualWeight = getResponse().getWeight();
+        assertThat(actualWeight)
+                .withFailMessage("Expected weight to be %s, but was %s", expected, actualWeight)
+                .isNotNull()
+                .isEqualByComparingTo(expected);
+        return this;
+    }
+
     public GetProductVerification hasImageUrl() {
         var actualImageUrl = getResponse().getImageUrl();
         assertThat(actualImageUrl)
