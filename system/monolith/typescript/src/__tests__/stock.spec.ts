@@ -5,6 +5,10 @@ describe('stockError', () => {
     expect(stockError(2, 3)).toEqual({ field: 'quantity', message: 'Only 2 units are in stock' });
   });
 
+  it('uses the singular when one unit is in stock', () => {
+    expect(stockError(1, 2)).toEqual({ field: 'quantity', message: 'Only 1 unit is in stock' });
+  });
+
   it('accepts a quantity up to the stock', () => {
     expect(stockError(2, 2)).toBeNull();
   });

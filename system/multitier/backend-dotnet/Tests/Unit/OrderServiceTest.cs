@@ -94,6 +94,19 @@ public class OrderServiceTest : IDisposable
     }
 
     [Fact]
+    public async Task PlaceOrder_ThrowsWhenQuantityIsAboveAStockOfOne()
+    {
+        GivenNormalTime();
+        _erpMock.Setup(g => g.GetProductDetailsAsync("BOOK-123"))
+            .ReturnsAsync(new ErpProductDetailsResponse { Price = 10.00m, AvailableQuantity = 1 });
+
+        var ex = await Assert.ThrowsAsync<ValidationException>(
+            () => _service.PlaceOrderAsync(BuildRequest("BOOK-123", 3, "US"), Alice));
+
+        Assert.Equal("Only 1 unit is in stock", ex.Message);
+    }
+
+    [Fact]
     public async Task PlaceOrder_ThrowsWhenSkuUnknown()
     {
         GivenNormalTime();

@@ -5,6 +5,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using MyCompany.MyShop.Monolith.Core.Dtos;
+using MyCompany.MyShop.Monolith.Core.Dtos.External;
 using MyCompany.MyShop.Monolith.Core.Entities;
 using MyCompany.MyShop.Monolith.Core.Exceptions;
 using MyCompany.MyShop.Monolith.Core.Outbox;
@@ -120,7 +121,9 @@ public class OrderService
             }
         }
 
-        var unitPrice = await GetUnitPriceAsync(sku, quantity);
+        var product = await GetProductAsync(sku);
+        RequireInStock(product, quantity);
+        var unitPrice = product.Price;
         var promotion = await _erpGateway.GetPromotionDetailsAsync();
         var promotionFactor = promotion.PromotionActive ? promotion.Discount : 1.0m;
         var basePrice = unitPrice * quantity;
@@ -267,7 +270,7 @@ public class OrderService
 
     private static decimal RoundRate(decimal value) => Math.Round(value, RateScale, MidpointRounding.AwayFromZero);
 
-    private async Task<decimal> GetUnitPriceAsync(string sku, int quantity)
+    private async Task<ErpProductDetailsResponse> GetProductAsync(string sku)
     {
         var productDetails = await _erpGateway.GetProductDetailsAsync(sku);
         if (productDetails == null)
@@ -275,13 +278,23 @@ public class OrderService
             throw new ValidationException("sku", $"Product does not exist for SKU: {sku}");
         }
 
+        return productDetails;
+    }
+
+    private static void RequireInStock(ErpProductDetailsResponse product, int quantity)
+    {
         // A null stock means the ERP does not say, so nothing is rejected on it.
-        if (productDetails.AvailableQuantity is { } available && quantity > Math.Max(0, available))
+        if (product.AvailableQuantity is not { } available)
         {
-            throw new ValidationException("quantity", $"Only {Math.Max(0, available)} units are in stock");
+            return;
         }
 
-        return productDetails.Price;
+        var inStock = Math.Max(0, available);
+        if (quantity > inStock)
+        {
+            var units = inStock == 1 ? "unit is" : "units are";
+            throw new ValidationException("quantity", $"Only {inStock} {units} in stock");
+        }
     }
 
     private async Task<decimal> GetTaxRateAsync(string country, string countryField)

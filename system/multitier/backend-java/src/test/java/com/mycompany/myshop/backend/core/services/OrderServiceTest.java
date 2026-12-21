@@ -82,6 +82,20 @@ class OrderServiceTest {
     }
 
     @Test
+    void placeOrderAboveStockOfOneUsesTheSingular() {
+        givenNormalTime();
+        var product = new ErpProductDetailsResponse();
+        product.setPrice(new BigDecimal("10.00"));
+        product.setAvailableQuantity(1);
+        when(erpGateway.getProductDetails("BOOK-123")).thenReturn(Optional.of(product));
+
+        var ex = catchThrowableOfType(ValidationException.class,
+                () -> orderService.placeOrder(buildRequest("BOOK-123", 3, "US"), CUSTOMER));
+
+        assertThat(ex.getMessage()).isEqualTo("Only 1 unit is in stock");
+    }
+
+    @Test
     void placeOrderReturnsOrderNumberStartingWithOrd() {
         givenNormalTime();
         givenProductExists("BOOK-123", new BigDecimal("10.00"));

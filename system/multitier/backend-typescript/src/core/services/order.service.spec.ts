@@ -158,6 +158,22 @@ describe('OrderService', () => {
       );
     });
 
+    it('uses the singular when one unit is in stock', async () => {
+      givenNormalTime();
+      erpGateway.getProductDetails.mockResolvedValue({
+        price: 10,
+        availableQuantity: 1,
+      });
+
+      const error = await service
+        .placeOrder(buildRequest('BOOK-123', 2, 'US'), CUSTOMER)
+        .catch((e: unknown) => e);
+
+      expect((error as ValidationException).message).toBe(
+        'Only 1 unit is in stock',
+      );
+    });
+
     it('throws when SKU is unknown', async () => {
       givenNormalTime();
       erpGateway.getProductDetails.mockResolvedValue(null);

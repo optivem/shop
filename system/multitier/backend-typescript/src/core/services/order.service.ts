@@ -16,6 +16,7 @@ import { RecallSkuResponse } from '../dtos/recall-sku-response.dto';
 import { ValidationException } from '../exceptions/validation.exception';
 import { NotExistValidationException } from '../exceptions/not-exist-validation.exception';
 import { ConcurrentModificationException } from '../exceptions/concurrent-modification.exception';
+import { ErpProductDetailsResponse } from '../dtos/external/erp-product-details-response.dto';
 import { ErpGateway } from './external/erp.gateway';
 import { ClockGateway } from './external/clock.gateway';
 import { TaxGateway } from './external/tax.gateway';
@@ -148,7 +149,9 @@ export class OrderService {
       }
     }
 
-    const unitPrice = await this.getUnitPrice(sku, quantity);
+    const product = await this.getProduct(sku);
+    OrderService.requireInStock(product, quantity);
+    const unitPrice = new Decimal(product.price);
     const promotion = await this.erpGateway.getPromotionDetails();
     const promotionFactor = promotion.promotionActive
       ? new Decimal(promotion.discount)
@@ -230,7 +233,7 @@ export class OrderService {
     return value.toDecimalPlaces(4, Decimal.ROUND_HALF_UP);
   }
 
-  private async getUnitPrice(sku: string, quantity: number): Promise<Decimal> {
+  private async getProduct(sku: string): Promise<ErpProductDetailsResponse> {
     const productDetails = await this.erpGateway.getProductDetails(sku);
     if (productDetails === null) {
       throw new ValidationException(
@@ -239,20 +242,27 @@ export class OrderService {
       );
     }
 
+    return productDetails;
+  }
+
+  private static requireInStock(
+    product: ErpProductDetailsResponse,
+    quantity: number,
+  ): void {
     // A null or absent stock means the ERP does not say, so nothing is rejected on it.
-    const available = productDetails.availableQuantity;
-    if (
-      available !== null &&
-      available !== undefined &&
-      quantity > Math.max(0, available)
-    ) {
-      throw new ValidationException(
-        'quantity',
-        `Only ${Math.max(0, available)} units are in stock`,
-      );
+    const available = product.availableQuantity;
+    if (available === null || available === undefined) {
+      return;
     }
 
-    return new Decimal(productDetails.price);
+    const inStock = Math.max(0, available);
+    if (quantity > inStock) {
+      const units = inStock === 1 ? 'unit is' : 'units are';
+      throw new ValidationException(
+        'quantity',
+        `Only ${inStock} ${units} in stock`,
+      );
+    }
   }
 
   private async getTaxRate(country: string, field: string): Promise<Decimal> {

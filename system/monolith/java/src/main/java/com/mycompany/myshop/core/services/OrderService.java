@@ -1,5 +1,6 @@
 package com.mycompany.myshop.core.services;
 
+import com.mycompany.myshop.core.dtos.external.ErpProductDetailsResponse;
 import com.mycompany.myshop.core.dtos.BrowseOrderHistoryResponse;
 import com.mycompany.myshop.core.dtos.CurrentUser;
 import com.mycompany.myshop.core.dtos.PlaceOrderRequest;
@@ -94,7 +95,9 @@ public class OrderService {
             }
         }
 
-        var unitPrice = getUnitPrice(sku, quantity);
+        var product = getProduct(sku);
+        requireInStock(product, quantity);
+        var unitPrice = product.getPrice();
         var promotion = erpGateway.getPromotionDetails();
         var promotionFactor = promotion.isPromotionActive() ? promotion.getDiscount() : BigDecimal.ONE;
         var basePrice = unitPrice.multiply(BigDecimal.valueOf(quantity));
@@ -155,19 +158,27 @@ public class OrderService {
         return value.setScale(RATE_SCALE, RoundingMode.HALF_UP);
     }
 
-    private BigDecimal getUnitPrice(String sku, int quantity) {
+    private ErpProductDetailsResponse getProduct(String sku) {
         var productDetails = erpGateway.getProductDetails(sku);
         if (productDetails.isEmpty()) {
             throw new ValidationException("sku", "Product does not exist for SKU: " + sku);
         }
 
+        return productDetails.get();
+    }
+
+    private static void requireInStock(ErpProductDetailsResponse product, int quantity) {
         // A null stock means the ERP does not say, so nothing is rejected on it.
-        var availableQuantity = productDetails.get().getAvailableQuantity();
-        if (availableQuantity != null && quantity > Math.max(0, availableQuantity)) {
-            throw new ValidationException("quantity", "Only " + Math.max(0, availableQuantity) + " units are in stock");
+        var availableQuantity = product.getAvailableQuantity();
+        if (availableQuantity == null) {
+            return;
         }
 
-        return productDetails.get().getPrice();
+        var inStock = Math.max(0, availableQuantity);
+        if (quantity > inStock) {
+            var units = inStock == 1 ? "unit is" : "units are";
+            throw new ValidationException("quantity", "Only " + inStock + " " + units + " in stock");
+        }
     }
 
     private BigDecimal getTaxRate(String country, String countryField) {
