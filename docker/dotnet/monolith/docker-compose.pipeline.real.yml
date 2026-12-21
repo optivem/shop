@@ -21,6 +21,7 @@ services:
       - ERP_API_URL=http://external-system-simulators:9000/erp
       - CLOCK_API_URL=http://external-system-simulators:9000/clock
       - TAX_API_URL=http://external-system-simulators:9000/tax
+      - PAYMENT_API_URL=http://external-system-simulators:9000/payment
       - EXTERNAL_SYSTEM_MODE=real
       - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
       - AUTH_ISSUER_URI=http://localhost:8291/realms/shop

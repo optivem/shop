@@ -6,9 +6,9 @@ using Polly;
 namespace MyCompany.MyShop.Backend.Api.Resilience;
 
 /// <summary>
-/// Outbound calls to the ERP, Clock and Tax systems go through typed HttpClients wrapped in a
+/// Outbound calls to the ERP, Clock, Tax and Payment systems go through typed HttpClients wrapped in a
 /// resilience pipeline: retry (idempotent GETs only) → circuit breaker (one per external system)
-/// → per-attempt timeout. Values come from <c>Resilience:{Erp|Clock|Tax}:*</c> in appsettings.
+/// → per-attempt timeout. Values come from <c>Resilience:{Erp|Clock|Tax|Payment}:*</c> in appsettings.
 /// There is deliberately no fallback: a guessed price would be a money-correctness bug.
 /// </summary>
 public static class ResilienceExtensions
@@ -18,6 +18,8 @@ public static class ResilienceExtensions
         services.AddHttpClient<ErpGateway>().AddShopResilience("Erp", configuration);
         services.AddHttpClient<ClockGateway>().AddShopResilience("Clock", configuration);
         services.AddHttpClient<TaxGateway>().AddShopResilience("Tax", configuration);
+        // A payment is a POST: the retry below never repeats it, so the provider is not asked to take it twice.
+        services.AddHttpClient<PaymentGateway>().AddShopResilience("Payment", configuration);
         return services;
     }
 
