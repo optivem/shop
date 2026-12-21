@@ -20,6 +20,10 @@ To cover a legacy app with acceptance tests, follow [docs/atdd/legacy-coverage.m
 
 optivem/greeter is copied by `gh optivem init` and must keep shop's structure outside the domain. It matches shop except for the domain (the greeting use case, JSONPlaceholder, no sign-in). A general change (structure, tooling, workflows, conventions) made in this repo is made in optivem/greeter too, and the other way round.
 
+## System-test kits name no other language
+
+Each language's system-test kit (`system-test`, `system-test-legacy`) stands on its own: its comments name no other language, so a reader, or a student whose repo is copied from it, never needs another kit. Do not write "mirrors Java's ..." or "as in .NET" in a comment; describe the behaviour itself.
+
 ## Pre-Commit Verification
 
 Before committing any code changes, always verify compilation locally. The default is to run `gh optivem compile --all-configs` from the repo root — it fans out over the `gh-optivem-*.yaml` configs in the repo root and compiles every project those configs declare, across all three languages, then prints a pass/fail summary. Never commit code that does not compile.
