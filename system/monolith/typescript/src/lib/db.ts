@@ -84,6 +84,8 @@ export interface OrderRow {
   owner_name: string | null;
   /** Null for Quick orders and orders that predate addresses; node-postgres returns JSONB parsed. */
   shipping_address: ShippingAddress | null;
+  /** The payment provider's reference for the payment taken at placement; null for older and free orders. */
+  payment_reference: string | null;
   /** Optimistic-locking counter; BIGINT, so node-postgres returns it as a string. */
   version: string;
 }
@@ -117,16 +119,18 @@ export async function insertOrder(order: {
   owner: string;
   ownerName: string;
   shippingAddress?: ShippingAddress | null;
+  paymentReference?: string | null;
 }, db: Queryable = pool): Promise<void> {
   await db.query(
-    `INSERT INTO orders (order_number, order_timestamp, country, sku, quantity, unit_price, base_price, discount_rate, discount_amount, subtotal_price, tax_rate, tax_amount, total_price, applied_coupon_code, status, owner, owner_name, shipping_address)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)`,
+    `INSERT INTO orders (order_number, order_timestamp, country, sku, quantity, unit_price, base_price, discount_rate, discount_amount, subtotal_price, tax_rate, tax_amount, total_price, applied_coupon_code, status, owner, owner_name, shipping_address, payment_reference)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)`,
     [
       order.orderNumber, order.orderTimestamp, order.country, order.sku, order.quantity,
       money(order.unitPrice), money(order.basePrice), rate(order.discountRate), money(order.discountAmount),
       money(order.subtotalPrice), rate(order.taxRate), money(order.taxAmount), money(order.totalPrice),
       order.appliedCouponCode, order.status, order.owner, order.ownerName,
-      order.shippingAddress ? JSON.stringify(order.shippingAddress) : null
+      order.shippingAddress ? JSON.stringify(order.shippingAddress) : null,
+      order.paymentReference ?? null,
     ]
   );
 }

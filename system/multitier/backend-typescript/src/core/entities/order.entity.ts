@@ -165,4 +165,14 @@ export class Order {
     default: null,
   })
   shippingAddress!: ShippingAddress | null;
+
+  /** The payment provider's reference for the payment taken when the order was placed; null for older and free orders. */
+  @Column({
+    name: 'payment_reference',
+    type: 'varchar',
+    length: 255,
+    nullable: true,
+    default: null,
+  })
+  paymentReference!: string | null;
 }

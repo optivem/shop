@@ -19,4 +19,5 @@ export class ViewOrderDetailsResponse {
   country!: string;
   appliedCouponCode!: string | null;
   shippingAddress!: ShippingAddress | null;
+  paymentReference!: string | null;
 }

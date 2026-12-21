@@ -20,6 +20,7 @@ import { ErpProductDetailsResponse } from '../dtos/external/erp-product-details-
 import { ErpGateway } from './external/erp.gateway';
 import { ClockGateway } from './external/clock.gateway';
 import { TaxGateway } from './external/tax.gateway';
+import { PaymentGateway } from './external/payment.gateway';
 import { CouponService } from './coupon.service';
 import {
   IdempotencyKeyStore,
@@ -47,9 +48,13 @@ export class OrderService {
     private readonly couponService: CouponService,
     private readonly idempotencyKeys: IdempotencyKeyStore,
     private readonly orderPlacedOutbox: OrderPlacedOutbox,
+    private readonly paymentGateway: PaymentGateway,
   ) {}
 
   private static readonly CREATED = 201;
+
+  /** The token paid with when the request names none; the payment provider approves it. */
+  static readonly DEFAULT_PAYMENT_TOKEN = 'tok_approved';
 
   /**
    * Places an order. With an Idempotency-Key, a repeat of the same request inside 24 hours answers
@@ -210,6 +215,12 @@ export class OrderService {
       if (appliedCouponCode) {
         await this.couponService.claimUsage(appliedCouponCode, manager);
       }
+      // Last, once every check that can refuse the order has passed, and before the order is stored:
+      // a payment is never taken for an order that is not placed (UC-001 BR-13).
+      order.paymentReference = await this.takePayment(
+        order.totalPrice,
+        request.paymentToken,
+      );
       await manager.withRepository(this.orderRepository).save(order);
       await this.orderPlacedOutbox.append(manager, {
         orderNumber: order.orderNumber,
@@ -221,6 +232,22 @@ export class OrderService {
     });
 
     return response;
+  }
+
+  /** Takes the order's total and returns the provider's payment reference. */
+  private async takePayment(
+    totalPrice: Decimal,
+    paymentToken: string | undefined,
+  ): Promise<string | null> {
+    // Nothing to pay for a free order (a full discount), so the provider is not asked to take 0.00.
+    if (totalPrice.lte(0)) {
+      return null;
+    }
+    const token = paymentToken?.trim()
+      ? paymentToken
+      : OrderService.DEFAULT_PAYMENT_TOKEN;
+    const payment = await this.paymentGateway.pay(totalPrice.toNumber(), token);
+    return payment.paymentReference ?? null;
   }
 
   // Intermediate amounts stay exact; each value is rounded exactly once, here, to the scale of the
@@ -441,6 +468,7 @@ export class OrderService {
     response.country = order.country;
     response.appliedCouponCode = order.appliedCouponCode;
     response.shippingAddress = order.shippingAddress ?? null;
+    response.paymentReference = order.paymentReference ?? null;
     return response;
   }
 

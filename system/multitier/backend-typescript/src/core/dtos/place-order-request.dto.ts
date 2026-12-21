@@ -40,6 +40,15 @@ export class PlaceOrderRequest {
   @IsString({ message: 'Coupon code must be a string', context: TYPE_MISMATCH })
   couponCode?: string;
 
+  // What the customer pays with, passed to the payment provider unchanged; absent: a default token it approves.
+  @BlankAsMissing()
+  @IsOptional()
+  @IsString({
+    message: 'Payment token must be a string',
+    context: TYPE_MISMATCH,
+  })
+  paymentToken?: string;
+
   @IsOptional()
   @IsObject({
     message: 'Shipping address must be an object',

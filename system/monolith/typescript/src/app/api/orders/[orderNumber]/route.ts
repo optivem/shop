@@ -38,6 +38,7 @@ export async function GET(
       appliedCouponCode: order.applied_coupon_code,
       status: order.status,
       shippingAddress: order.shipping_address ?? null,
+      paymentReference: order.payment_reference ?? null,
     });
   } catch (error) {
     return internalErrorResponse(error);

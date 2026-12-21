@@ -41,6 +41,8 @@ export const orderDetailSchema = z.object({
       country: z.string(),
     })
     .nullish(),
+  // Null for free orders and orders placed before payments were taken.
+  paymentReference: z.string().nullish(),
 });
 
 export const ordersResponseSchema = z.object({

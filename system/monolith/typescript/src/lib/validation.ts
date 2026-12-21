@@ -73,6 +73,8 @@ export const placeOrderSchema = z.object({
   // Required only without a shipping address: checked in parsePlaceOrderRequest.
   country: z.unknown().optional(),
   couponCode: z.preprocess(blankAsMissing, z.string({ error: 'Coupon code must be a string' }).nullish()),
+  // What the customer pays with, passed to the payment provider unchanged; absent: a default token it approves.
+  paymentToken: z.preprocess(blankAsMissing, z.string({ error: 'Payment token must be a string' }).nullish()),
   shippingAddress: z
     .object(shippingAddressSchema.shape, { error: 'Shipping address must be an object' })
     .nullish(),

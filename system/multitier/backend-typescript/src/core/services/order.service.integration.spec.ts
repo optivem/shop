@@ -15,6 +15,7 @@ import { OrderService } from './order.service';
 import { CouponService } from './coupon.service';
 import { ErpGateway } from './external/erp.gateway';
 import { TaxGateway } from './external/tax.gateway';
+import { PaymentGateway } from './external/payment.gateway';
 import { ClockGateway } from './external/clock.gateway';
 import { PlaceOrderRequest } from '../dtos/place-order-request.dto';
 import { applyMigrations } from '../../../test/support/migrations';
@@ -83,6 +84,11 @@ describe('OrderService [integration]', () => {
       .useValue({
         getTaxDetails: () =>
           Promise.resolve({ id: 'US', countryName: 'US', taxRate: 0.1 }),
+      })
+      .overrideProvider(PaymentGateway)
+      .useValue({
+        pay: () =>
+          Promise.resolve({ status: 'APPROVED', paymentReference: 'PAY-1' }),
       })
       .overrideProvider(ClockGateway)
       .useValue({

@@ -12,6 +12,7 @@ import {
 import { ErpUnavailableError, getCurrentTime, getProductDetails, getPromotionDetails, getTaxDetails } from '@/lib/external';
 import { stockError } from '@/lib/stock';
 import { parsePlaceOrderRequest } from '@/lib/validation';
+import { takePayment } from '@/lib/payment';
 import {
   badRequestResponse,
   validationErrorResponse,
@@ -100,11 +101,13 @@ function usageLimitExceededMessage(couponCode: string): string {
 type NewOrder = Parameters<typeof insertOrder>[0];
 
 // The key row, the coupon use (a conditional UPDATE, so concurrent orders cannot exceed the limit),
-// the order and its OrderPlaced outbox event commit in one transaction; a rejection rolls all of them back.
+// the payment, the order and its OrderPlaced outbox event commit in one transaction; a rejection rolls
+// all of them back.
 async function persistOrder(
   scope: IdempotencyScope | null,
   responseBody: string,
   appliedCouponCode: string | null,
+  paymentToken: string | null,
   order: NewOrder,
 ): Promise<NextResponse> {
   try {
@@ -112,7 +115,9 @@ async function persistOrder(
       if (appliedCouponCode && !(await tryIncrementCouponUsage(appliedCouponCode, db))) {
         throw new OrderRejection(couponErrorResponse(usageLimitExceededMessage(appliedCouponCode)));
       }
-      await insertOrder(order, db);
+      // Last, once every check that can refuse the order has passed, and before the order is stored.
+      const paymentReference = await takePayment(order.totalPrice, paymentToken);
+      await insertOrder({ ...order, paymentReference }, db);
       await appendOrderPlaced(db, {
         orderNumber: order.orderNumber,
         sku: order.sku,
@@ -259,6 +264,7 @@ export async function POST(request: NextRequest) {
       scope,
       responseBody,
       appliedCouponCode,
+      parsed.value.paymentToken ?? null,
       {
         orderNumber,
         orderTimestamp,

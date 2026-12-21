@@ -11,6 +11,7 @@ import { OrderService } from './order.service';
 import type { ErpGateway } from './external/erp.gateway';
 import type { TaxGateway } from './external/tax.gateway';
 import type { ClockGateway } from './external/clock.gateway';
+import type { PaymentGateway } from './external/payment.gateway';
 import type { CouponService } from './coupon.service';
 import { IdempotencyKeyStore } from './idempotency-key.store';
 import { IdempotencyKey } from '../entities/idempotency-key.entity';
@@ -66,6 +67,7 @@ describe('OrderService', () => {
   >;
   let clockGateway: jest.Mocked<Pick<ClockGateway, 'getCurrentTime'>>;
   let taxGateway: jest.Mocked<Pick<TaxGateway, 'getTaxDetails'>>;
+  let paymentGateway: jest.Mocked<Pick<PaymentGateway, 'pay'>>;
   let couponService: jest.Mocked<Pick<CouponService, 'getDiscount'>>;
   let idempotencyKeys: jest.Mocked<
     Pick<IdempotencyKeyStore, 'find' | 'findLive' | 'claim'>
@@ -94,6 +96,12 @@ describe('OrderService', () => {
     };
     clockGateway = { getCurrentTime: jest.fn() };
     taxGateway = { getTaxDetails: jest.fn() };
+    paymentGateway = {
+      pay: jest.fn().mockResolvedValue({
+        status: 'APPROVED',
+        paymentReference: 'PAY-1',
+      }),
+    };
     couponService = { getDiscount: jest.fn() };
     idempotencyKeys = {
       find: jest.fn().mockResolvedValue(null),
@@ -111,6 +119,7 @@ describe('OrderService', () => {
       couponService as unknown as CouponService,
       idempotencyKeys as unknown as IdempotencyKeyStore,
       orderPlacedOutbox,
+      paymentGateway as unknown as PaymentGateway,
     );
   });
 
@@ -199,6 +208,52 @@ describe('OrderService', () => {
 
       expect(error).toBeInstanceOf(ValidationException);
       expect((error as ValidationException).fieldName).toBe('country');
+    });
+  });
+
+  describe('placeOrder payment', () => {
+    beforeEach(() => {
+      givenNormalTime();
+      givenProductExists('BOOK-123', 10);
+      givenNoPromotion();
+      givenTaxRate('US', 0.1);
+      orderRepository.save.mockResolvedValue({} as Order);
+    });
+
+    it('takes the total with the default token and stores the payment reference', async () => {
+      givenNoDiscount();
+
+      await service.placeOrder(buildRequest('BOOK-123', 2, 'US'), CUSTOMER);
+
+      expect(paymentGateway.pay).toHaveBeenCalledWith(22, 'tok_approved');
+      expect(orderRepository.save).toHaveBeenCalledWith(
+        expect.objectContaining({ paymentReference: 'PAY-1' }),
+      );
+    });
+
+    it('passes the request token to the provider unchanged', async () => {
+      givenNoDiscount();
+      const request = buildRequest('BOOK-123', 1, 'US');
+      request.paymentToken = 'tok_custom';
+
+      await service.placeOrder(request, CUSTOMER);
+
+      expect(paymentGateway.pay).toHaveBeenCalledWith(11, 'tok_custom');
+    });
+
+    it('takes no payment for a free order', async () => {
+      givenNoDiscount();
+      erpGateway.getPromotionDetails.mockResolvedValue({
+        promotionActive: true,
+        discount: 0,
+      });
+
+      await service.placeOrder(buildRequest('BOOK-123', 1, 'US'), CUSTOMER);
+
+      expect(paymentGateway.pay).not.toHaveBeenCalled();
+      expect(orderRepository.save).toHaveBeenCalledWith(
+        expect.objectContaining({ paymentReference: null }),
+      );
     });
   });
 
