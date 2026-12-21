@@ -50,9 +50,31 @@ updates:
         patterns: ["*"]
         update-types: [minor, patch]
 
+  # system/monolith/typescript has its own entry: eslint-config-next 15 accepts only ESLint <=9, so
+  # ESLint 10 fails `npm ci` with ERESOLVE there. eslint-config-next 16 and ESLint 10 move with the
+  # TypeScript 7 hold (typescript-eslint's peer range is still typescript <6.1.0). The other projects
+  # are on ESLint 10 already. Remove these holds once typescript-eslint supports TypeScript 7.
   - package-ecosystem: npm
     directories:
       - /system/monolith/typescript
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "eslint"
+        versions: [">=10"]
+      - dependency-name: "eslint-config-next"
+        versions: [">=16"]
+    groups:
+      npm-minor-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directories:
       - /system/multitier/backend-typescript
       - /system/multitier/frontend-react
       - /system-test/typescript
