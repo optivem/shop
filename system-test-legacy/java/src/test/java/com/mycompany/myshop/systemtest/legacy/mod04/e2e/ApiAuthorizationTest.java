@@ -4,7 +4,7 @@ import com.mycompany.myshop.systemtest.legacy.mod04.e2e.base.BaseE2eTest;
 import com.mycompany.myshop.testkit.driver.adapter.api.client.ApiIdentity;
 import com.mycompany.myshop.testkit.driver.adapter.external.identity.KeycloakIdentityProviderDriver;
 import com.mycompany.myshop.testkit.driver.adapter.shared.client.http.TestUser;
-import com.mycompany.myshop.testkit.driver.port.UserIdentity;
+import com.mycompany.myshop.testkit.driver.port.shared.UserIdentity;
 import com.mycompany.myshop.testkit.driver.port.dtos.PublishCouponRequest;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;

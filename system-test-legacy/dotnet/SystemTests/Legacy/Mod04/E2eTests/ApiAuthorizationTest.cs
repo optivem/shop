@@ -7,6 +7,7 @@ using Shouldly;
 using SystemTests.Legacy.Mod04.E2eTests.Base;
 using Common;
 using Xunit;
+using Driver.Port.Shared;
 
 namespace SystemTests.Legacy.Mod04.E2eTests;
 
