@@ -1,0 +1,20 @@
+package com.mycompany.myshop.core.dtos.external;
+
+import lombok.Data;
+
+import java.math.BigDecimal;
+
+/** The payment provider's answer: APPROVED with a payment reference, or DECLINED with a reason. */
+@Data
+public class PaymentPayResponse {
+    public static final String APPROVED = "APPROVED";
+
+    private String status;
+    private String paymentReference;
+    private BigDecimal amount;
+    private String reason;
+
+    public boolean approved() {
+        return APPROVED.equals(status);
+    }
+}

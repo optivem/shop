@@ -24,8 +24,8 @@ import java.time.Duration;
 // retry with exponential backoff and jitter, and a circuit breaker (Resilience4j), one instance per
 // external system.
 //
-// GET only, and that is what makes the retry safe: repeating a read cannot duplicate a side effect.
-// If a POST ever needs to go through here, it must not be retried.
+// A GET is retried, and that is safe: repeating a read cannot duplicate a side effect. A POST (taking a
+// payment) goes through the circuit breaker but is never retried: repeating it could take the action twice.
 //
 // Only transient failures are retried and counted by the breaker: a timeout, a refused or dropped
 // connection, a 5xx. A 4xx -- the ERP's 404 "no such product" included -- is an answer about our
@@ -111,6 +111,42 @@ public final class GatewayHttpClient {
 
         try {
             return guarded.get();
+        } catch (ServerErrorResponse e) {
+            return e.response;
+        } catch (CallNotPermittedException e) {
+            throw new IOException("Circuit breaker for " + name + " is open; not calling " + url, e);
+        } catch (IOException | InterruptedException | RuntimeException | Error e) {
+            throw e;
+        } catch (Throwable e) {
+            throw new IOException(e);
+        }
+    }
+
+    // A POST asks the other system to do something (take a payment), so it is never retried: a timeout
+    // does not say whether the first attempt went through, and a second one could do it twice. It still
+    // goes through the circuit breaker, so an outage is counted and stops further calls.
+    public HttpResponse<String> post(String url, String jsonBody, ObservationRegistry observationRegistry)
+            throws IOException, InterruptedException {
+        var client = MicrometerHttpClient.instrumentationBuilder(httpClient, Metrics.globalRegistry)
+                .observationRegistry(observationRegistry)
+                .build();
+        var request = HttpRequest.newBuilder()
+                .uri(URI.create(url))
+                .timeout(readTimeout)
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(jsonBody))
+                .build();
+
+        CheckedSupplier<HttpResponse<String>> attempt = () -> {
+            var response = client.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() >= 500) {
+                throw new ServerErrorResponse(response);
+            }
+            return response;
+        };
+
+        try {
+            return CircuitBreaker.decorateCheckedSupplier(circuitBreaker, attempt).get();
         } catch (ServerErrorResponse e) {
             return e.response;
         } catch (CallNotPermittedException e) {

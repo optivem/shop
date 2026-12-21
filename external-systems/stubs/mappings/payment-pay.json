@@ -1,0 +1,19 @@
+{
+  "priority": 10,
+  "request": {
+    "method": "POST",
+    "url": "/payment/api/payments"
+  },
+  "response": {
+    "status": 200,
+    "jsonBody": {
+      "status": "APPROVED",
+      "paymentReference": "PAY-STUB-000001",
+      "amount": null,
+      "reason": null
+    },
+    "headers": {
+      "Content-Type": "application/json"
+    }
+  }
+}
