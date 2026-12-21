@@ -3,7 +3,7 @@ package com.mycompany.myshop.testkit.driver.adapter.external.identity;
 import com.mycompany.myshop.testkit.common.Result;
 import com.mycompany.myshop.testkit.driver.adapter.external.identity.client.KeycloakAdminClient;
 import com.mycompany.myshop.testkit.driver.adapter.external.identity.client.KeycloakRealmClient;
-import com.mycompany.myshop.testkit.driver.port.UserAccount;
+import com.mycompany.myshop.testkit.driver.port.shared.UserAccount;
 import com.mycompany.myshop.testkit.driver.port.external.identity.IdentityProviderDriver;
 import com.mycompany.myshop.testkit.driver.port.external.identity.dtos.error.IdentityProviderErrorResponse;
 

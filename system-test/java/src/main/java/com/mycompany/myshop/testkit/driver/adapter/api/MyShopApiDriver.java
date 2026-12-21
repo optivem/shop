@@ -38,7 +38,7 @@ import com.mycompany.myshop.testkit.driver.port.dtos.CheckAccessibilityRequest;
 import com.mycompany.myshop.testkit.driver.port.dtos.CheckAccessibilityResponse;
 import com.mycompany.myshop.testkit.driver.port.MyShopDriver;
 import com.mycompany.myshop.testkit.driver.adapter.shared.client.http.TestUser;
-import com.mycompany.myshop.testkit.driver.port.UserIdentity;
+import com.mycompany.myshop.testkit.driver.port.shared.UserIdentity;
 import com.mycompany.myshop.testkit.common.Closer;
 import com.mycompany.myshop.testkit.common.Result;
 

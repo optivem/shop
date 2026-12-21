@@ -1,7 +1,7 @@
 package com.mycompany.myshop.testkit.dsl.core.usecase;
 
 import com.mycompany.myshop.testkit.driver.port.MyShopDriver;
-import com.mycompany.myshop.testkit.driver.port.UserIdentity;
+import com.mycompany.myshop.testkit.driver.port.shared.UserIdentity;
 import com.mycompany.myshop.testkit.dsl.core.usecase.usecases.BrowseCatalog;
 import com.mycompany.myshop.testkit.dsl.core.usecase.usecases.ManageCart;
 import com.mycompany.myshop.testkit.dsl.core.usecase.usecases.CheckOut;

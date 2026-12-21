@@ -1,5 +1,6 @@
 package com.mycompany.myshop.testkit.driver.port;
 
+import com.mycompany.myshop.testkit.driver.port.shared.ActingUserSelector;
 import com.mycompany.myshop.testkit.driver.port.dtos.error.SystemError;
 import com.mycompany.myshop.testkit.driver.port.dtos.BrowseCatalogRequest;
 import com.mycompany.myshop.testkit.driver.port.dtos.BrowseCatalogResponse;

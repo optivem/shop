@@ -1,7 +1,7 @@
 package com.mycompany.myshop.testkit.dsl.core.scenario.given.steps;
 
 import com.mycompany.myshop.testkit.common.Converter;
-import com.mycompany.myshop.testkit.driver.port.UserIdentity;
+import com.mycompany.myshop.testkit.driver.port.shared.UserIdentity;
 import com.mycompany.myshop.testkit.dsl.core.usecase.UseCaseDsl;
 import com.mycompany.myshop.testkit.dsl.core.scenario.given.GivenImpl;
 import com.mycompany.myshop.testkit.dsl.port.given.steps.GivenOrder;

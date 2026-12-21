@@ -1,6 +1,6 @@
 package com.mycompany.myshop.testkit.driver.adapter.shared.client.http;
 
-import com.mycompany.myshop.testkit.driver.port.UserIdentity;
+import com.mycompany.myshop.testkit.driver.port.shared.UserIdentity;
 
 import java.util.Objects;
 

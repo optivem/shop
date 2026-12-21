@@ -1,6 +1,6 @@
 package com.mycompany.myshop.testkit.dsl.core.scenario.given;
 
-import com.mycompany.myshop.testkit.driver.port.UserIdentity;
+import com.mycompany.myshop.testkit.driver.port.shared.UserIdentity;
 
 /** Resolves the scenario's customer aliases to test customers, for steps that name a customer after setup. */
 public interface CustomerResolver {

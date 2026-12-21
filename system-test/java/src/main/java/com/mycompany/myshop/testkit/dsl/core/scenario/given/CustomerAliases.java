@@ -1,6 +1,6 @@
 package com.mycompany.myshop.testkit.dsl.core.scenario.given;
 
-import com.mycompany.myshop.testkit.driver.port.UserIdentity;
+import com.mycompany.myshop.testkit.driver.port.shared.UserIdentity;
 
 import java.util.ArrayList;
 import java.util.List;

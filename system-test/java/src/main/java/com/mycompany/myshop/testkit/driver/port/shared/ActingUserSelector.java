@@ -1,4 +1,4 @@
-package com.mycompany.myshop.testkit.driver.port;
+package com.mycompany.myshop.testkit.driver.port.shared;
 
 import java.util.function.Supplier;
 
