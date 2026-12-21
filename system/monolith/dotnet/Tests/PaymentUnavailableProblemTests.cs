@@ -1,0 +1,36 @@
+using System.Text.Json;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging.Abstractions;
+using MyCompany.MyShop.Monolith.Api.Exception;
+using MyCompany.MyShop.Monolith.Core.Exceptions;
+using Xunit;
+
+namespace MyCompany.MyShop.Monolith.Tests;
+
+/// <summary>An unavailable payment provider answers 503 problem+json, with a Retry-After of the payment breaker's break duration.</summary>
+public class PaymentUnavailableProblemTests
+{
+    [Fact]
+    public async Task PaymentUnavailableIsA503WithRetryAfterAndAGenericDetail()
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Resilience:Payment:BreakDurationMilliseconds"] = "2500" })
+            .Build();
+        var handler = new GlobalExceptionHandler(NullLogger<GlobalExceptionHandler>.Instance, configuration);
+        var context = new DefaultHttpContext();
+        context.Response.Body = new MemoryStream();
+
+        var handled = await handler.TryHandleAsync(context,
+            new PaymentUnavailableException("Payment API returned status 503. URL: http://payment.test"), CancellationToken.None);
+
+        Assert.True(handled);
+        Assert.Equal(StatusCodes.Status503ServiceUnavailable, context.Response.StatusCode);
+        Assert.Equal("3", context.Response.Headers.RetryAfter.ToString());
+        Assert.StartsWith("application/problem+json", context.Response.ContentType);
+        context.Response.Body.Position = 0;
+        using var body = await JsonDocument.ParseAsync(context.Response.Body);
+        Assert.Equal("Payment is temporarily unavailable", body.RootElement.GetProperty("detail").GetString());
+        Assert.Equal(503, body.RootElement.GetProperty("status").GetInt32());
+    }
+}

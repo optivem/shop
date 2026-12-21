@@ -16,6 +16,7 @@ public sealed class CheckoutPlacer
 {
     // The same texts the place-order API answers with (GlobalExceptionHandler).
     internal const string ErpUnavailable = "Product information can't be retrieved right now";
+    internal const string PaymentUnavailable = "Payment is temporarily unavailable";
     internal const string UnexpectedError = "An unexpected error occurred. Please try again later.";
 
     private readonly OrderService _orderService;
@@ -82,6 +83,12 @@ public sealed class CheckoutPlacer
             Forget();
             _logger.LogError(e, "ERP unavailable while placing a checkout order");
             return (null, ErpUnavailable);
+        }
+        catch (PaymentUnavailableException e)
+        {
+            Forget();
+            _logger.LogError(e, "Payment provider unavailable while placing a checkout order");
+            return (null, PaymentUnavailable);
         }
         catch (Exception e)
         {

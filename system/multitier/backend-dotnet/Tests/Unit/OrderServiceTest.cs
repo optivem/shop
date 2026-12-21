@@ -651,6 +651,34 @@ public class OrderServiceTest : IDisposable
         Assert.Null((await _service.GetOrderAsync(response.OrderNumber, Alice)).PaymentReference);
     }
 
+    [Fact]
+    public async Task PlaceOrder_ADeclinedPaymentFailsTheOrderAndStoresNothing()
+    {
+        GivenAnOrderCanBePlaced();
+        _paymentMock.Setup(g => g.PayAsync(It.IsAny<decimal>(), "tok_declined"))
+            .ReturnsAsync(new PaymentPayResponse { Status = "DECLINED", Reason = "Card declined" });
+        var request = BuildRequest("BOOK-123", 2, "US");
+        request.PaymentToken = "tok_declined";
+
+        var ex = await Assert.ThrowsAsync<ValidationException>(() => _service.PlaceOrderAsync(request, Alice));
+
+        Assert.Equal("Payment was declined", ex.Message);
+        Assert.Null(ex.FieldName);
+        Assert.Empty(_dbContext.Orders);
+    }
+
+    [Fact]
+    public async Task PlaceOrder_AnUnavailableProviderFailsTheOrderAndStoresNothing()
+    {
+        GivenAnOrderCanBePlaced();
+        _paymentMock.Setup(g => g.PayAsync(It.IsAny<decimal>(), It.IsAny<string>()))
+            .ThrowsAsync(new PaymentUnavailableException("Payment API returned status 503"));
+
+        await Assert.ThrowsAsync<PaymentUnavailableException>(() => _service.PlaceOrderAsync(BuildRequest("BOOK-123", 2, "US"), Alice));
+
+        Assert.Empty(_dbContext.Orders);
+    }
+
     private void GivenAnOrderCanBePlaced()
     {
         GivenNormalTime();

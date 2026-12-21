@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using MyCompany.MyShop.Monolith.Core.Dtos;
+using MyCompany.MyShop.Monolith.Core.Exceptions;
 using MyCompany.MyShop.Monolith.Core.Services;
 using MyCompany.MyShop.Monolith.Core.Services.External;
 using MyCompany.MyShop.Monolith.Data;
@@ -83,6 +84,28 @@ public class OrderPaymentTests : IDisposable
 
         Assert.Equal(0, _payment.Calls);
         Assert.Null((await _orderService.GetOrderAsync(response.OrderNumber, Ana)).PaymentReference);
+    }
+
+    [Fact]
+    public async Task PlaceOrder_ADeclinedPaymentFailsTheOrderAndStoresNothing()
+    {
+        _payment.Answers(HttpStatusCode.OK, "{\"status\":\"DECLINED\",\"reason\":\"Card declined\"}");
+
+        var ex = await Assert.ThrowsAsync<ValidationException>(() => _orderService.PlaceOrderAsync(Request(paymentToken: "tok_declined"), Ana));
+
+        Assert.Equal("Payment was declined", ex.Message);
+        Assert.Null(ex.FieldName);
+        Assert.Empty(_dbContext.Orders);
+    }
+
+    [Fact]
+    public async Task PlaceOrder_AnUnavailableProviderFailsTheOrderAndStoresNothing()
+    {
+        _payment.Answers(HttpStatusCode.ServiceUnavailable, "{}");
+
+        await Assert.ThrowsAsync<PaymentUnavailableException>(() => _orderService.PlaceOrderAsync(Request(paymentToken: "tok_unavailable"), Ana));
+
+        Assert.Empty(_dbContext.Orders);
     }
 
     /// <summary>The payment provider: answers every call with the scripted status and body, and records what it was sent.</summary>

@@ -44,6 +44,8 @@ public class OrderService
     /// <summary>The token paid with when the request names none; the payment provider approves it.</summary>
     public const string DefaultPaymentToken = "tok_approved";
 
+    public const string MsgPaymentDeclined = "Payment was declined";
+
     private readonly AppDbContext _dbContext;
     private readonly ErpGateway _erpGateway;
     private readonly TaxGateway _taxGateway;
@@ -212,6 +214,12 @@ public class OrderService
 
         var token = string.IsNullOrWhiteSpace(paymentToken) ? DefaultPaymentToken : paymentToken;
         var payment = await _paymentGateway.PayAsync(totalPrice, token);
+        if (!payment.IsApproved)
+        {
+            // Rolls back the coupon use and the idempotency key with it: no order is placed.
+            throw new ValidationException(MsgPaymentDeclined);
+        }
+
         return payment.PaymentReference;
     }
 

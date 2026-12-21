@@ -15,6 +15,7 @@ public class GlobalExceptionHandler : IExceptionHandler
     private const string InternalServerErrorTypeUri = "https://api.my-company.com/errors/internal-server-error";
     private const string ServiceUnavailableTypeUri = "https://api.my-company.com/errors/service-unavailable";
     private const string ErpUnavailableDetail = "Product information can't be retrieved right now";
+    private const string PaymentUnavailableDetail = "Payment is temporarily unavailable";
     // The exception is logged server-side only. Its message can carry internals (SQL, connection
     // strings, stack fragments), so the client gets a generic detail instead.
     private const string GeneralErrorDetail = "An unexpected error occurred. Please try again later.";
@@ -22,12 +23,20 @@ public class GlobalExceptionHandler : IExceptionHandler
     private readonly ILogger<GlobalExceptionHandler> _logger;
     // Tells clients when to retry: the ERP circuit breaker's break duration, after which it lets calls through again.
     private readonly string _erpRetryAfterSeconds;
+    // The payment circuit breaker's break duration, likewise.
+    private readonly string _paymentRetryAfterSeconds;
 
     public GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger, IConfiguration configuration)
     {
         _logger = logger;
-        _erpRetryAfterSeconds = System.Math.Max(1, (int)System.Math.Ceiling(configuration.GetValue("Resilience:Erp:BreakDurationMilliseconds", 10000) / 1000.0)).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        _erpRetryAfterSeconds = RetryAfterSeconds(configuration, "Erp");
+        _paymentRetryAfterSeconds = RetryAfterSeconds(configuration, "Payment");
     }
+
+    // Whole seconds, rounded up and never 0: Retry-After has no finer unit.
+    private static string RetryAfterSeconds(IConfiguration configuration, string externalSystem) =>
+        System.Math.Max(1, (int)System.Math.Ceiling(configuration.GetValue($"Resilience:{externalSystem}:BreakDurationMilliseconds", 10000) / 1000.0))
+            .ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, System.Exception exception, CancellationToken cancellationToken)
     {
@@ -43,6 +52,10 @@ public class GlobalExceptionHandler : IExceptionHandler
 
             case ErpUnavailableException erpEx:
                 await WriteErpUnavailableResponse(httpContext, erpEx, cancellationToken);
+                return true;
+
+            case PaymentUnavailableException paymentEx:
+                await WritePaymentUnavailableResponse(httpContext, paymentEx, cancellationToken);
                 return true;
 
             case DbUpdateConcurrencyException:
@@ -145,6 +158,29 @@ public class GlobalExceptionHandler : IExceptionHandler
             title = "Service Unavailable",
             status = 503,
             detail = ErpUnavailableDetail,
+            timestamp = DateTime.UtcNow,
+            traceId = ProblemTraceId.Of(httpContext)
+        };
+
+        await httpContext.Response.WriteAsJsonAsync(
+            response, options: (JsonSerializerOptions?)null, contentType: ProblemJsonContentType, cancellationToken);
+    }
+
+    private async Task WritePaymentUnavailableResponse(HttpContext httpContext, PaymentUnavailableException ex, CancellationToken cancellationToken)
+    {
+        // The provider's failure details (URL, status, body) are logged server-side only; the client is
+        // told payment is temporarily unavailable. No order was stored.
+        _logger.LogError(ex, "Payment provider unavailable");
+
+        httpContext.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+        httpContext.Response.Headers.RetryAfter = _paymentRetryAfterSeconds;
+
+        var response = new
+        {
+            type = ServiceUnavailableTypeUri,
+            title = "Service Unavailable",
+            status = 503,
+            detail = PaymentUnavailableDetail,
             timestamp = DateTime.UtcNow,
             traceId = ProblemTraceId.Of(httpContext)
         };
