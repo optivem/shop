@@ -129,7 +129,7 @@ gh optivem system-test run
 ```
 
 Use this when iterating on a single language, or for the `--sample`
-pre-commit verification described in [CLAUDE.md](CLAUDE.md).
+pre-commit verification described in [AGENTS.md](AGENTS.md).
 
 Do **not** substitute `./gradlew test`, `mvn test`, `dotnet test`, or `npm
 test` — these wrappers manage Docker containers and per-suite environment

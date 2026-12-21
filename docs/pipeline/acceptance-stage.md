@@ -27,7 +27,7 @@ hand afterwards (see [QA and production stages](qa-and-prod-stages.md)).
 The prerelease pipeline's `local` job is "Docker Compose, like on your machine". It runs the same
 compile, lint, unit and component checks as the commit stages, then `gh optivem system start`
 (real and stub stacks), and one sample test per suite for latest and, unless skipped, legacy. It is
-the same thing a developer runs locally before committing (see the repo `CLAUDE.md`).
+the same thing a developer runs locally before committing (see the repo `AGENTS.md`).
 
 ## Legacy is a separate, deletable workflow
 
