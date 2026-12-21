@@ -8,54 +8,20 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.mycompany.myshop.backend.core.dtos.CurrentUser;
-import com.mycompany.myshop.backend.core.dtos.PlaceOrderRequest;
 import com.mycompany.myshop.backend.core.dtos.ShippingAddress;
-import com.mycompany.myshop.backend.core.dtos.external.ErpGetPromotionResponse;
-import com.mycompany.myshop.backend.core.dtos.external.ErpProductDetailsResponse;
-import com.mycompany.myshop.backend.core.dtos.external.TaxDetailsResponse;
 import com.mycompany.myshop.backend.core.entities.Address;
 import com.mycompany.myshop.backend.core.entities.Order;
 import com.mycompany.myshop.backend.core.entities.OrderStatus;
 import com.mycompany.myshop.backend.core.exceptions.ValidationException;
-import com.mycompany.myshop.backend.core.outbox.OutboxStore;
-import com.mycompany.myshop.backend.core.repositories.OrderRepository;
-import com.mycompany.myshop.backend.core.services.external.ClockGateway;
-import com.mycompany.myshop.backend.core.services.external.ErpGateway;
-import com.mycompany.myshop.backend.core.services.external.TaxGateway;
 import java.math.BigDecimal;
-import java.time.Instant;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
 
 /** The shipping address on an order: taxed by its country, stored trimmed, returned with the order. */
-@ExtendWith(MockitoExtension.class)
-class OrderServiceShippingAddressTest {
+class OrderServiceShippingAddressTest extends OrderServiceTestBase {
 
     private static final CurrentUser CUSTOMER = new CurrentUser("customer-sub", "customer1", false);
-    private static final Instant NORMAL_TIME = Instant.parse("2025-06-15T10:00:00Z");
-
-    @Mock
-    private OrderRepository orderRepository;
-    @Mock
-    private ErpGateway erpGateway;
-    @Mock
-    private TaxGateway taxGateway;
-    @Mock
-    private ClockGateway clockGateway;
-    @Mock
-    private CouponService couponService;
-    @Mock
-    private IdempotencyKeyStore idempotencyKeyStore;
-    @Mock
-    private OutboxStore outboxStore;
-
-    @InjectMocks
-    private OrderService orderService;
 
     @Test
     void placeOrderWithShippingAddressTaxesByAddressCountryAndStoresTrimmedAddress() {
@@ -120,41 +86,6 @@ class OrderServiceShippingAddressTest {
         assertThat(orderService.getOrder("ORD-001", CUSTOMER).getShippingAddress())
                 .isEqualTo(new ShippingAddress("Ana", "Novak", "Main St 1", "10115", "Berlin", "DE"));
         assertThat(orderService.getOrder("ORD-002", CUSTOMER).getShippingAddress()).isNull();
-    }
-
-    private void givenNormalTime() {
-        when(clockGateway.getCurrentTime()).thenReturn(NORMAL_TIME);
-    }
-
-    private void givenProductExists(String sku, BigDecimal price) {
-        var product = new ErpProductDetailsResponse();
-        product.setPrice(price);
-        when(erpGateway.getProductDetails(sku)).thenReturn(Optional.of(product));
-    }
-
-    private void givenNoPromotion() {
-        var promotion = new ErpGetPromotionResponse();
-        promotion.setPromotionActive(false);
-        promotion.setDiscount(BigDecimal.ONE);
-        when(erpGateway.getPromotionDetails()).thenReturn(promotion);
-    }
-
-    private void givenTaxRate(String country, BigDecimal rate) {
-        var taxDetails = new TaxDetailsResponse();
-        taxDetails.setTaxRate(rate);
-        when(taxGateway.getTaxDetails(country)).thenReturn(Optional.of(taxDetails));
-    }
-
-    private void givenNoDiscount() {
-        when(couponService.getDiscount(null)).thenReturn(BigDecimal.ZERO);
-    }
-
-    private PlaceOrderRequest buildRequest(String sku, int quantity, String country) {
-        var request = new PlaceOrderRequest();
-        request.setSku(sku);
-        request.setQuantity(quantity);
-        request.setCountry(country);
-        return request;
     }
 
     private Order placedOrder(String orderNumber) {

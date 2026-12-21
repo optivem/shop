@@ -1,26 +1,14 @@
 package com.mycompany.myshop.backend.core.services;
 
 import com.mycompany.myshop.backend.core.dtos.CurrentUser;
-import com.mycompany.myshop.backend.core.dtos.PlaceOrderRequest;
 import com.mycompany.myshop.backend.core.dtos.PlaceOrderResponse;
-import com.mycompany.myshop.backend.core.dtos.external.ErpGetPromotionResponse;
 import com.mycompany.myshop.backend.core.dtos.external.ErpProductDetailsResponse;
-import com.mycompany.myshop.backend.core.dtos.external.TaxDetailsResponse;
 import com.mycompany.myshop.backend.core.entities.Order;
 import com.mycompany.myshop.backend.core.entities.OrderStatus;
 import com.mycompany.myshop.backend.core.exceptions.NotExistValidationException;
 import com.mycompany.myshop.backend.core.exceptions.ValidationException;
-import com.mycompany.myshop.backend.core.outbox.OutboxStore;
-import com.mycompany.myshop.backend.core.repositories.OrderRepository;
-import com.mycompany.myshop.backend.core.services.external.ClockGateway;
-import com.mycompany.myshop.backend.core.services.external.ErpGateway;
-import com.mycompany.myshop.backend.core.services.external.TaxGateway;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Pageable;
 
 import java.math.BigDecimal;
@@ -36,33 +24,13 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-@ExtendWith(MockitoExtension.class)
-class OrderServiceTest {
-
-    @Mock
-    private OrderRepository orderRepository;
-    @Mock
-    private ErpGateway erpGateway;
-    @Mock
-    private TaxGateway taxGateway;
-    @Mock
-    private ClockGateway clockGateway;
-    @Mock
-    private CouponService couponService;
-    @Mock
-    private IdempotencyKeyStore idempotencyKeyStore;
-    @Mock
-    private OutboxStore outboxStore;
-
-    @InjectMocks
-    private OrderService orderService;
+class OrderServiceTest extends OrderServiceTestBase {
 
     private static final CurrentUser CUSTOMER = new CurrentUser("customer-sub", "customer1", false);
     private static final CurrentUser OTHER_CUSTOMER = new CurrentUser("other-sub", "customer2", false);
     private static final CurrentUser NO_SUBJECT = new CurrentUser(null, "nosub", false);
     private static final CurrentUser ADMIN = new CurrentUser("admin-sub", "admin1", true);
 
-    private static final Instant NORMAL_TIME = Instant.parse("2025-06-15T10:00:00Z");
     private static final Instant DEC_31_YEAR_END_BLACKOUT = Instant.parse("2025-12-31T23:59:00Z");
     private static final Instant DEC_31_CANCEL_BLACKOUT = Instant.parse("2025-12-31T22:15:00Z");
 
@@ -395,41 +363,6 @@ class OrderServiceTest {
         orderService.placeOrder(buildRequest("BOOK-123", 2, "US"), CUSTOMER);
 
         verify(idempotencyKeyStore, never()).saveResponse(any(), org.mockito.ArgumentMatchers.anyInt(), any());
-    }
-
-    private void givenNormalTime() {
-        when(clockGateway.getCurrentTime()).thenReturn(NORMAL_TIME);
-    }
-
-    private void givenProductExists(String sku, BigDecimal price) {
-        var product = new ErpProductDetailsResponse();
-        product.setPrice(price);
-        when(erpGateway.getProductDetails(sku)).thenReturn(Optional.of(product));
-    }
-
-    private void givenNoPromotion() {
-        var promotion = new ErpGetPromotionResponse();
-        promotion.setPromotionActive(false);
-        promotion.setDiscount(BigDecimal.ONE);
-        when(erpGateway.getPromotionDetails()).thenReturn(promotion);
-    }
-
-    private void givenTaxRate(String country, BigDecimal rate) {
-        var taxDetails = new TaxDetailsResponse();
-        taxDetails.setTaxRate(rate);
-        when(taxGateway.getTaxDetails(country)).thenReturn(Optional.of(taxDetails));
-    }
-
-    private void givenNoDiscount() {
-        when(couponService.getDiscount(null)).thenReturn(BigDecimal.ZERO);
-    }
-
-    private PlaceOrderRequest buildRequest(String sku, int quantity, String country) {
-        var request = new PlaceOrderRequest();
-        request.setSku(sku);
-        request.setQuantity(quantity);
-        request.setCountry(country);
-        return request;
     }
 
     private void assertSavedOrder(Order saved, PlaceOrderResponse response) {
