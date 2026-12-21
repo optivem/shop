@@ -26,7 +26,7 @@ A Claude Code cloud session (claude.ai/code) runs in a container whose network i
 
 | Language | Works out of the box? | What to set up |
 |---|---|---|
-| Java | Yes | Nothing. The image ships JDK 21, Gradle and Maven, and Maven Central is an allowed package registry, so `./gradlew build` works. |
+| Java | No | The image ships JDK 21, Gradle and Maven, and Maven Central is an allowed package registry, but every Java project (`system/monolith/java`, `system/multitier/backend-java`, `system/multitier/backend-clean-java`, `system-test/java`, `system-test-legacy/java`) needs a JDK 25 toolchain, which the image lacks and Gradle can't download here (`api.adoptium.net` is not allowed): `.claude/cloud-setup.sh` installs `openjdk-25-jdk-headless` from apt, otherwise CI is their compile check. |
 | TypeScript | Yes | Nothing. The image ships Node 22, and npm is an allowed package registry, so `npm ci && npm run typecheck` works. |
 | .NET | No | The image has no .NET SDK, and the SDK download host is not a package registry. Allow it, then install the SDK (below). NuGet restores need no extra host. |
 

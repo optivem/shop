@@ -4,7 +4,7 @@
 
 - gh CLI with the optivem extension: `gh extension install optivem/gh-optivem`
 - Docker Desktop (running)
-- JDK 21+
+- JDK 25+
 
 ## Running Tests
 

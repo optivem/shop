@@ -8,7 +8,7 @@ set -euo pipefail
 command -v dotnet >/dev/null 2>&1 || { curl -fsSL https://dot.net/v1/dotnet-install.sh | bash -s -- --channel LTS --install-dir /usr/local/dotnet && ln -sf /usr/local/dotnet/dotnet /usr/local/bin/dotnet; }
 
 # java
-command -v java >/dev/null 2>&1 || { apt-get update && apt-get install -y openjdk-21-jdk-headless; }
+java -version 2>&1 | grep -q 'version "25[".]' || { apt-get update && apt-get install -y openjdk-25-jdk-headless; }
 
 # node
 command -v node >/dev/null 2>&1 || { curl -fsSL https://nodejs.org/dist/v22.11.0/node-v22.11.0-linux-x64.tar.xz | tar -xJ -C /usr/local --strip-components=1; }

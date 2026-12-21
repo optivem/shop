@@ -13,7 +13,7 @@ Install these tools locally, matching the versions CI uses. `gh optivem compile 
 | Toolchain | Version | Install (Windows) |
 |---|---|---|
 | .NET SDK | 11 | `winget install Microsoft.DotNet.SDK.11` |
-| JDK | 21 | `winget install Microsoft.OpenJDK.21` |
+| JDK | 25 | `winget install Microsoft.OpenJDK.25` |
 | Node.js | 26 | `winget install OpenJS.NodeJS.LTS` |
 | Docker | — | Docker Desktop |
 | gh CLI | — | `winget install --id GitHub.cli -e`, then `gh auth login` |
