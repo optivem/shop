@@ -16,6 +16,10 @@ If you find yourself proposing a `pages.yml` workflow, a `build_type=workflow` P
 
 To cover a legacy app with acceptance tests, follow [docs/atdd/legacy-coverage.md](docs/atdd/legacy-coverage.md): it maps each `system-test-legacy` module (mod02 to mod11) to the step it demonstrates (pin behaviour, add clients, drivers, DSLs, stubs, an acceptance stage, contract tests).
 
+## Shop and greeter match outside the domain
+
+optivem/greeter is copied by `gh optivem init` and must keep shop's structure outside the domain. It matches shop except for the domain (the greeting use case, JSONPlaceholder, no sign-in). A general change (structure, tooling, workflows, conventions) made in this repo is made in optivem/greeter too, and the other way round.
+
 ## Pre-Commit Verification
 
 Before committing any code changes, always verify compilation locally. The default is to run `gh optivem compile --all-configs` from the repo root — it fans out over the `gh-optivem-*.yaml` configs in the repo root and compiles every project those configs declare, across all three languages, then prints a pass/fail summary. Never commit code that does not compile.
