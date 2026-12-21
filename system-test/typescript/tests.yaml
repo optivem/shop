@@ -47,7 +47,7 @@
 # strings that could parse as a YAML scalar (`yes`, `no`, country codes).
 
 setupCommands:
-  # The spec gate (spec.yaml) reads every junit-results/*.xml, so a
+  # The spec gate (the spec: section of the gh-optivem config) reads every junit-results/*.xml, so a
   # leftover file from an earlier run would be read as this run's (REL #69).
   - name: Clear JUnit Results
     command: node -e "require('node:fs').rmSync('junit-results',{recursive:true,force:true})"
