@@ -1,5 +1,6 @@
 using Common;
 using Driver.Port.External.Identity.Dtos.Error;
+using Driver.Port.Shared;
 
 namespace Driver.Port.External.Identity;
 

@@ -1,6 +1,7 @@
 using Dsl.Port.Given.Steps;
 using Driver.Port;
 using static Dsl.Core.Scenario.ScenarioDefaults;
+using Driver.Port.Shared;
 
 namespace Dsl.Core.Scenario.Given;
 

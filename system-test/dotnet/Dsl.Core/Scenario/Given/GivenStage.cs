@@ -8,6 +8,7 @@ using Driver.Adapter;
 using Driver.Port;
 using Dsl.Core.Scenario.Given;
 using Optivem.Testing;
+using Driver.Port.Shared;
 
 namespace Dsl.Core.Scenario.Given
 {

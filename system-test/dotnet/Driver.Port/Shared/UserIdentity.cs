@@ -1,4 +1,4 @@
-namespace Driver.Port;
+namespace Driver.Port.Shared;
 
 /// <summary>
 /// Who an operation is performed as. A shared test customer carries its zero-based position (0 = customer1,

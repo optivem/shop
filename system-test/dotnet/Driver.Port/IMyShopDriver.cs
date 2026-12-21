@@ -1,6 +1,7 @@
 using Common;
 using Driver.Port.Dtos;
 using Driver.Port.Dtos.Error;
+using Driver.Port.Shared;
 
 namespace Driver.Port;
 

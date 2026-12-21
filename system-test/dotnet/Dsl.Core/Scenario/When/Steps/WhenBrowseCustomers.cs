@@ -5,6 +5,7 @@ using Driver.Adapter;
 using Driver.Port;
 using Driver.Port.Dtos;
 using Dsl.Core.UseCase.UseCases;
+using Driver.Port.Shared;
 
 namespace Dsl.Core.Scenario.When.Steps;
 

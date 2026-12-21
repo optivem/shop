@@ -1,4 +1,4 @@
-namespace Driver.Port;
+namespace Driver.Port.Shared;
 
 /// <summary>
 /// Selects who subsequent driver operations are performed as. Kept apart from <see cref="IMyShopDriver"/>, which

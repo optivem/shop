@@ -5,6 +5,7 @@ using Driver.Adapter.Api.Client;
 using Driver.Port.Dtos;
 using Driver.Port.Dtos.Error;
 using Driver.Port;
+using Driver.Port.Shared;
 
 namespace Driver.Adapter.Api;
 

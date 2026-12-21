@@ -4,6 +4,7 @@ using Driver.Port.Dtos;
 using Driver.Port.Dtos.Error;
 using Common;
 using Common.Domain;
+using Driver.Port.Shared;
 
 namespace Driver.Adapter.Ui.Client.Pages;
 

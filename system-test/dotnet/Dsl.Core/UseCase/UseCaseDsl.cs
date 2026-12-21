@@ -21,6 +21,7 @@ using Dsl.Core.External.Identity;
 using Driver.Adapter.Events;
 using Driver.Port.Events;
 using MyCompany.MyShop.SystemTest.Channel;
+using Driver.Port.Shared;
 
 namespace Dsl.Core;
 

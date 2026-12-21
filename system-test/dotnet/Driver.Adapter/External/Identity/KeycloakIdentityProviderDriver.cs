@@ -3,6 +3,7 @@ using Driver.Adapter.External.Identity.Client;
 using Driver.Port;
 using Driver.Port.External.Identity;
 using Driver.Port.External.Identity.Dtos.Error;
+using Driver.Port.Shared;
 
 namespace Driver.Adapter.External.Identity;
 

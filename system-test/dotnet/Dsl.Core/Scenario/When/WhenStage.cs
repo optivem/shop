@@ -5,6 +5,7 @@ using Dsl.Port.When.Steps;
 using Optivem.Testing;
 using Driver.Adapter;
 using Driver.Port;
+using Driver.Port.Shared;
 
 namespace Dsl.Core.Scenario.When
 {

@@ -1,7 +1,7 @@
 using Common;
 using Driver.Port.Dtos.Error;
 
-namespace Driver.Port;
+namespace Driver.Port.Shared;
 
 public static class SystemResults
 {

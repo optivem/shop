@@ -1,4 +1,5 @@
 using Driver.Port;
+using Driver.Port.Shared;
 
 namespace Dsl.Core.Scenario.Given;
 

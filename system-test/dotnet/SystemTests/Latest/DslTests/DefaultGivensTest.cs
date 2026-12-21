@@ -19,6 +19,7 @@ using Dsl.Core.Scenario;
 using Dsl.Core.Shared;
 using Dsl.Core.UseCase;
 using Dsl.Port;
+using Driver.Port.Shared;
 
 namespace SystemTests.Latest.DslTests;
 

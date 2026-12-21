@@ -1,6 +1,7 @@
 using Driver.Port;
 using Dsl.Core.UseCase.UseCases;
 using Dsl.Core.Shared;
+using Driver.Port.Shared;
 
 namespace Dsl.Core.UseCase;
 

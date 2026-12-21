@@ -5,6 +5,7 @@ using Driver.Port;
 using Driver.Port.Dtos;
 using Common.Domain;
 using static Dsl.Core.Scenario.ScenarioDefaults;
+using Driver.Port.Shared;
 
 namespace Dsl.Core.Scenario.Given;
 
