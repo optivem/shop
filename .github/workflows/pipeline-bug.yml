@@ -38,7 +38,11 @@ jobs:
           DEFAULT: ${{ github.event.repository.default_branch }}
           REPO: ${{ github.repository }}
         run: |
-          if [ "$HEAD" = "$DEFAULT" ] || gh api "repos/$REPO/git/ref/tags/$HEAD" --silent 2>/dev/null; then echo "file=true" >> "$GITHUB_OUTPUT"; fi
+          # Only an HTTP 404 means "not a tag"; any other failure (401/403, 5xx, network) fails the job, never reads as "not a tag".
+          if [ "$HEAD" = "$DEFAULT" ]; then echo "file=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if err="$(gh api "repos/$REPO/git/ref/tags/$HEAD" --silent 2>&1)"; then echo "file=true" >> "$GITHUB_OUTPUT"
+          elif grep -q 'HTTP 404' <<<"$err"; then echo "$HEAD is not a tag in $REPO: no Bug filed"
+          else echo "::error::could not tell whether $HEAD is a tag in $REPO (the tag lookup failed, not a 404): $err"; exit 1; fi
       - if: steps.scope.outputs.file == 'true'
         uses: optivem/actions/file-pipeline-bug@v1
         with:
