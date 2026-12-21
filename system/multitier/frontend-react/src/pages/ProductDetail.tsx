@@ -141,8 +141,8 @@ export function ProductDetail() {
               {formatMoney(product.price)}
             </p>
             {product.availableQuantity !== undefined && product.availableQuantity <= 0 ? (
-              <p className="text-muted fw-semibold mb-0" aria-label={t('productCard.outOfStock')}>
-                {t('productCard.outOfStock')}
+              <p className="text-muted fw-semibold mb-0" aria-label={t('productDetail.outOfStock')}>
+                {t('productDetail.outOfStock')}
               </p>
             ) : (
             <div className="product-buy-row">

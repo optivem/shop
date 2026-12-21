@@ -68,6 +68,7 @@ export const catalog: Messages<typeof en> = {
     newTag: 'Neu',
   },
   productDetail: {
+    outOfStock: 'Nicht vorrätig',
     notFoundTitle: 'Produkt nicht gefunden',
     notFoundText: 'Wir konnten kein Produkt mit der SKU {{sku}} finden.',
     backToCatalog: 'Zurück zum Katalog',

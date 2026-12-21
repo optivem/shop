@@ -68,6 +68,7 @@ export const catalog: Messages<typeof en> = {
     newTag: 'Ново',
   },
   productDetail: {
+    outOfStock: 'Нема на залихама',
     notFoundTitle: 'Производ није пронађен',
     notFoundText: 'Нисмо могли да пронађемо производ са ознаком {{sku}}.',
     backToCatalog: 'Назад на каталог',

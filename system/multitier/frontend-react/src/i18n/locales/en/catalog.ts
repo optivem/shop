@@ -66,6 +66,7 @@ export const catalog = {
     newTag: 'New',
   },
   productDetail: {
+    outOfStock: 'Out of stock',
     notFoundTitle: 'Product not found',
     notFoundText: "We couldn't find a product with SKU {{sku}}.",
     backToCatalog: 'Back to the catalog',
