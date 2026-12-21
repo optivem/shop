@@ -20,6 +20,7 @@ import { ProfileService } from './core/services/profile.service';
 import { ErpGateway } from './core/services/external/erp.gateway';
 import { ClockGateway } from './core/services/external/clock.gateway';
 import { TaxGateway } from './core/services/external/tax.gateway';
+import { PaymentGateway } from './core/services/external/payment.gateway';
 import { Order } from './core/entities/order.entity';
 import { Coupon } from './core/entities/coupon.entity';
 import { IdempotencyKey } from './core/entities/idempotency-key.entity';
@@ -102,6 +103,7 @@ function parsePort(value: string): number {
     ErpGateway,
     ClockGateway,
     TaxGateway,
+    PaymentGateway,
     {
       provide: JwtVerifier,
       inject: [ConfigService],

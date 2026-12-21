@@ -90,7 +90,31 @@ export function idempotentCallPolicy(
       maxDelay: BACKOFF_MAX_DELAY_MS,
     }),
   });
-  const breakerPolicy = circuitBreaker(handleWhen(isTransient), {
+  const breakerPolicy = breakerPolicyFor(options);
+  const timeoutPolicy = timeout(options.timeoutMs, TimeoutStrategy.Aggressive);
+  const policy = wrap(retryPolicy, breakerPolicy, timeoutPolicy);
+  return <T>(call: ExternalCall<T>) =>
+    policy.execute(({ signal }) => call(signal));
+}
+
+/**
+ * Timeout per attempt and a circuit breaker, but no retry: for a call that asks the external system
+ * to do something (a POST, such as taking a payment). A timeout does not say whether the first attempt
+ * went through, and a second one could do it twice. An outage is still counted by the breaker.
+ */
+export function nonIdempotentCallPolicy(
+  options: ResilienceOptions,
+): IdempotentCallPolicy {
+  const policy = wrap(
+    breakerPolicyFor(options),
+    timeout(options.timeoutMs, TimeoutStrategy.Aggressive),
+  );
+  return <T>(call: ExternalCall<T>) =>
+    policy.execute(({ signal }) => call(signal));
+}
+
+function breakerPolicyFor(options: ResilienceOptions) {
+  return circuitBreaker(handleWhen(isTransient), {
     halfOpenAfter: options.halfOpenAfterMs,
     ...(options.halfOpenCalls === undefined
       ? {}
@@ -106,10 +130,6 @@ export function idempotentCallPolicy(
       minimumRps: BREAKER_MINIMUM_CALLS / (BREAKER_SAMPLING_DURATION_MS / 1000),
     }),
   });
-  const timeoutPolicy = timeout(options.timeoutMs, TimeoutStrategy.Aggressive);
-  const policy = wrap(retryPolicy, breakerPolicy, timeoutPolicy);
-  return <T>(call: ExternalCall<T>) =>
-    policy.execute(({ signal }) => call(signal));
 }
 
 function isTransient(error: unknown): boolean {

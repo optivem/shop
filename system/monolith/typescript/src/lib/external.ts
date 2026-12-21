@@ -1,10 +1,12 @@
+import type Decimal from 'decimal.js';
 import { z } from 'zod';
 import { envOrDefault } from './env';
-import { HttpStatusError, callIdempotent } from './resilience';
+import { HttpStatusError, callIdempotent, callNonIdempotent } from './resilience';
 
 const ERP_API_URL = () => envOrDefault('ERP_API_URL', 'http://localhost:9001/erp');
 const CLOCK_API_URL = () => envOrDefault('CLOCK_API_URL', 'http://localhost:9001/clock');
 const TAX_API_URL = () => envOrDefault('TAX_API_URL', 'http://localhost:9001/tax');
+const PAYMENT_API_URL = () => envOrDefault('PAYMENT_API_URL', 'http://localhost:9001/payment');
 const EXTERNAL_SYSTEM_MODE = () => envOrDefault('EXTERNAL_SYSTEM_MODE', 'real');
 
 // Only the fields the monolith uses are required; anything else in the response is ignored.
@@ -33,6 +35,14 @@ const promotionDetailsSchema = z.object({ promotionActive: z.boolean(), discount
 
 const taxDetailsSchema = z.object({ taxRate: z.number() });
 
+// The payment provider's answer: APPROVED with a payment reference, or DECLINED with a reason.
+const paymentResultSchema = z.object({
+  status: z.string(),
+  paymentReference: z.string().nullish(),
+  amount: z.number().nullish(),
+  reason: z.string().nullish(),
+});
+
 export interface ErpProductImage {
   content: Buffer;
   contentType: string;
@@ -41,6 +51,9 @@ export interface ErpProductImage {
 export type ErpProductDetails = z.infer<typeof productDetailsSchema>;
 export type ErpPromotionDetails = z.infer<typeof promotionDetailsSchema>;
 export type TaxDetails = z.infer<typeof taxDetailsSchema>;
+export type PaymentResult = z.infer<typeof paymentResultSchema>;
+
+export const PAYMENT_APPROVED = 'APPROVED';
 
 /**
  * The ERP could not answer: it is unreachable, timed out, returned an error status or a malformed
@@ -50,6 +63,17 @@ export class ErpUnavailableError extends Error {
   constructor(message: string, options?: ErrorOptions) {
     super(message, options);
     this.name = 'ErpUnavailableError';
+  }
+}
+
+/**
+ * The payment provider could not answer: it is unreachable, timed out, returned an error status or a
+ * malformed response. A declined payment is not this; it is an answer.
+ */
+export class PaymentUnavailableError extends Error {
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, options);
+    this.name = 'PaymentUnavailableError';
   }
 }
 
@@ -153,6 +177,34 @@ export async function getTaxDetails(country: string): Promise<TaxDetails | null>
     }
     return parseResponse(response, taxDetailsSchema, `tax details (country ${country})`);
   });
+}
+
+/**
+ * Asks the payment provider to take `amount`. Approved and declined are both answers and are returned;
+ * no answer (unreachable, an error status, a body that cannot be read, an open breaker) is a
+ * PaymentUnavailableError. The token is passed on unchanged and never logged. A payment is a POST, so it
+ * goes through the payment provider's breaker but is never retried.
+ */
+export async function pay(amount: Decimal, paymentToken: string): Promise<PaymentResult> {
+  const url = `${PAYMENT_API_URL()}/api/payments`;
+  try {
+    return await callNonIdempotent('payment', async (signal) => {
+      const response = await fetch(url, {
+        method: 'POST',
+        cache: 'no-store',
+        signal,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ amount: amount.toDecimalPlaces(2).toNumber(), paymentToken }),
+      });
+      if (response.status !== 200) {
+        throw new HttpStatusError(`Payment API returned status ${response.status}`, response.status);
+      }
+      return parseResponse(response, paymentResultSchema, 'payment');
+    });
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new PaymentUnavailableError(`Failed to take a payment at URL: ${url}. ${reason}`, { cause: error });
+  }
 }
 
 function fetchExternal(url: string, signal: AbortSignal): Promise<Response> {

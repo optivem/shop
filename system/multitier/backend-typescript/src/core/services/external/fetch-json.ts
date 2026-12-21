@@ -27,6 +27,34 @@ export async function fetchJson<T extends object>(
   signal: AbortSignal,
 ): Promise<T> {
   const response = await fetch(url, { signal });
+  return readJsonObject(url, response, responseType);
+}
+
+// POSTs a JSON body and validates the JSON answer like fetchJson. Only 200 is an answer; any other
+// status is an HttpStatusError.
+export async function postJson<T extends object>(
+  url: string,
+  requestBody: unknown,
+  responseType: ClassConstructor<T>,
+  signal: AbortSignal,
+): Promise<T> {
+  const response = await fetch(url, {
+    method: 'POST',
+    signal,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(requestBody),
+  });
+  if (response.status !== 200) {
+    throw new HttpStatusError(url, response.status, await response.text());
+  }
+  return readJsonObject(url, response, responseType);
+}
+
+async function readJsonObject<T extends object>(
+  url: string,
+  response: Response,
+  responseType: ClassConstructor<T>,
+): Promise<T> {
   if (!response.ok) {
     throw new HttpStatusError(url, response.status, await response.text());
   }

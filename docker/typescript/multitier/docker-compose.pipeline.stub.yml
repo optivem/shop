@@ -50,6 +50,7 @@ services:
       - Resilience__Tax__FailureRatio=1.0
       - CLOCK_API_URL=http://external-system-stubs:8080/clock
       - TAX_API_URL=http://external-system-stubs:8080/tax
+      - PAYMENT_API_URL=http://external-system-stubs:8080/payment
       - EXTERNAL_SYSTEM_MODE=stub
       - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
       - AUTH_ISSUER_URI=http://localhost:8392/realms/shop

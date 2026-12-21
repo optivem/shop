@@ -42,7 +42,7 @@ export class HttpStatusError extends Error {
   }
 }
 
-export type ExternalSystem = 'erp' | 'clock' | 'tax';
+export type ExternalSystem = 'erp' | 'clock' | 'tax' | 'payment';
 
 /** An outbound call; it must pass the signal to fetch so a timed-out attempt really aborts. */
 export type ExternalCall<T> = (signal: AbortSignal) => Promise<T>;
@@ -51,6 +51,7 @@ type IdempotentCallPolicy = <T>(call: ExternalCall<T>) => Promise<T>;
 
 // One breaker per external system, shared by every call to it in this process.
 const policies = new Map<ExternalSystem, IdempotentCallPolicy>();
+const nonIdempotentPolicies = new Map<ExternalSystem, IdempotentCallPolicy>();
 
 /**
  * Runs an idempotent call (a GET) to an external system with a timeout per attempt, retry and that
@@ -67,19 +68,29 @@ export function callIdempotent<T>(system: ExternalSystem, call: ExternalCall<T>)
   return policy(call);
 }
 
+/**
+ * Runs a call that asks the external system to do something (a POST, such as taking a payment) with a
+ * timeout and that system's circuit breaker, but never retries it: a timeout does not say whether the
+ * first attempt went through, and a second one could do it twice. An outage is still counted by the breaker.
+ */
+export function callNonIdempotent<T>(system: ExternalSystem, call: ExternalCall<T>): Promise<T> {
+  let policy = nonIdempotentPolicies.get(system);
+  if (!policy) {
+    policy = nonIdempotentCallPolicy();
+    nonIdempotentPolicies.set(system, policy);
+  }
+  return policy(call);
+}
+
 /** Forgets every breaker's state, so each test starts with closed breakers. */
 export function resetExternalCallPolicies(): void {
   policies.clear();
+  nonIdempotentPolicies.clear();
 }
 
-function idempotentCallPolicy(): IdempotentCallPolicy {
-  // An open breaker (BrokenCircuitError) is not transient, so it fails fast instead of retrying.
-  const retryPolicy = retry(handleWhen(isTransient), {
-    maxAttempts: RETRIES,
-    backoff: new ExponentialBackoff({ initialDelay: BACKOFF_INITIAL_DELAY_MS, maxDelay: BACKOFF_MAX_DELAY_MS }),
-  });
+function breakerPolicyFor() {
   const failureThreshold = breakerFailureThreshold();
-  const breakerPolicy = circuitBreaker(handleWhen(isTransient), {
+  return circuitBreaker(handleWhen(isTransient), {
     halfOpenAfter: EXTERNAL_BREAKER_HALF_OPEN_AFTER_MS(),
     ...halfOpenSampling(failureThreshold),
     breaker: new SamplingBreaker({
@@ -88,6 +99,20 @@ function idempotentCallPolicy(): IdempotentCallPolicy {
       minimumRps: BREAKER_MINIMUM_CALLS / (BREAKER_SAMPLING_DURATION_MS / 1000),
     }),
   });
+}
+
+function nonIdempotentCallPolicy(): IdempotentCallPolicy {
+  const policy = wrap(breakerPolicyFor(), timeout(EXTERNAL_TIMEOUT_MS(), TimeoutStrategy.Aggressive));
+  return <T>(call: ExternalCall<T>) => policy.execute(({ signal }) => call(signal));
+}
+
+function idempotentCallPolicy(): IdempotentCallPolicy {
+  // An open breaker (BrokenCircuitError) is not transient, so it fails fast instead of retrying.
+  const retryPolicy = retry(handleWhen(isTransient), {
+    maxAttempts: RETRIES,
+    backoff: new ExponentialBackoff({ initialDelay: BACKOFF_INITIAL_DELAY_MS, maxDelay: BACKOFF_MAX_DELAY_MS }),
+  });
+  const breakerPolicy = breakerPolicyFor();
   const timeoutPolicy = timeout(EXTERNAL_TIMEOUT_MS(), TimeoutStrategy.Aggressive);
   const policy = wrap(retryPolicy, breakerPolicy, timeoutPolicy);
   return <T>(call: ExternalCall<T>) => policy.execute(({ signal }) => call(signal));
