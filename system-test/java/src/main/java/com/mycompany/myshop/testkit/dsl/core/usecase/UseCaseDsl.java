@@ -7,10 +7,12 @@ import org.slf4j.LoggerFactory;
 import com.mycompany.myshop.testkit.dsl.core.usecase.external.clock.ClockDsl;
 import com.mycompany.myshop.testkit.dsl.core.usecase.external.erp.ErpDsl;
 import com.mycompany.myshop.testkit.dsl.core.usecase.external.identity.IdentityProviderDsl;
+import com.mycompany.myshop.testkit.dsl.core.usecase.external.payment.PaymentDsl;
 import com.mycompany.myshop.testkit.dsl.core.usecase.external.tax.TaxDsl;
 import com.mycompany.myshop.testkit.channel.ChannelType;
 import com.mycompany.myshop.testkit.driver.port.external.clock.ClockDriver;
 import com.mycompany.myshop.testkit.driver.port.external.erp.ErpDriver;
+import com.mycompany.myshop.testkit.driver.port.external.payment.PaymentDriver;
 import com.mycompany.myshop.testkit.driver.port.external.tax.TaxDriver;
 import com.mycompany.myshop.testkit.driver.port.MyShopDriver;
 import com.mycompany.myshop.testkit.driver.port.shared.UserAccount;
@@ -41,6 +43,7 @@ public class UseCaseDsl implements Closeable {
     private final Supplier<TaxDriver> taxDriverSupplier;
     private final Supplier<IdentityProviderDriver> identityProviderDriverSupplier;
     private final Supplier<OrderPlacedEventsDriver> orderPlacedEventsDriverSupplier;
+    private final Supplier<PaymentDriver> paymentDriverSupplier;
 
     private final Map<String, MyShopDsl> shops = new HashMap<>();
     private UserIdentity identity = UserIdentity.DEFAULT;
@@ -49,12 +52,14 @@ public class UseCaseDsl implements Closeable {
     private TaxDriver taxDriver;
     private IdentityProviderDriver identityProviderDriver;
     private OrderPlacedEventsDriver orderPlacedEventsDriver;
+    private PaymentDriver paymentDriver;
     private UserIdentity admin;
 
     private ErpDsl erp;
     private ClockDsl clock;
     private TaxDsl tax;
     private IdentityProviderDsl identityProvider;
+    private PaymentDsl payment;
 
     public UseCaseDsl(ExternalSystemMode externalSystemMode,
                      ChannelMode channelMode,
@@ -91,6 +96,22 @@ public class UseCaseDsl implements Closeable {
                      Supplier<TaxDriver> taxDriverSupplier,
                      Supplier<IdentityProviderDriver> identityProviderDriverSupplier,
                      Supplier<OrderPlacedEventsDriver> orderPlacedEventsDriverSupplier) {
+        this(externalSystemMode, channelMode, myShopDriverFactory, erpDriverSupplier, clockDriverSupplier,
+                taxDriverSupplier, identityProviderDriverSupplier, orderPlacedEventsDriverSupplier, () -> {
+                    throw new IllegalStateException("This DSL was built without a Payment driver, so it cannot"
+                            + " stage the Payment provider's answer");
+                });
+    }
+
+    public UseCaseDsl(ExternalSystemMode externalSystemMode,
+                     ChannelMode channelMode,
+                     Function<String, MyShopDriver> myShopDriverFactory,
+                     Supplier<ErpDriver> erpDriverSupplier,
+                     Supplier<ClockDriver> clockDriverSupplier,
+                     Supplier<TaxDriver> taxDriverSupplier,
+                     Supplier<IdentityProviderDriver> identityProviderDriverSupplier,
+                     Supplier<OrderPlacedEventsDriver> orderPlacedEventsDriverSupplier,
+                     Supplier<PaymentDriver> paymentDriverSupplier) {
         this.context = new UseCaseContext(externalSystemMode);
         this.channelMode = channelMode;
         this.myShopDriverFactory = myShopDriverFactory;
@@ -99,6 +120,7 @@ public class UseCaseDsl implements Closeable {
         this.taxDriverSupplier = taxDriverSupplier;
         this.identityProviderDriverSupplier = identityProviderDriverSupplier;
         this.orderPlacedEventsDriverSupplier = orderPlacedEventsDriverSupplier;
+        this.paymentDriverSupplier = paymentDriverSupplier;
     }
 
     @Override
@@ -121,6 +143,12 @@ public class UseCaseDsl implements Closeable {
             Closer.close(tax);
         } else {
             Closer.close(taxDriver);
+        }
+
+        if (payment != null) {
+            Closer.close(payment);
+        } else {
+            Closer.close(paymentDriver);
         }
 
         Closer.close(orderPlacedEventsDriver);
@@ -269,6 +297,14 @@ public class UseCaseDsl implements Closeable {
             taxDriver = getOrCreate(taxDriver, taxDriverSupplier);
             tax = new TaxDsl(taxDriver, context);
             return tax;
+        });
+    }
+
+    public PaymentDsl payment() {
+        return getOrCreate(payment, () -> {
+            paymentDriver = getOrCreate(paymentDriver, paymentDriverSupplier);
+            payment = new PaymentDsl(paymentDriver, context);
+            return payment;
         });
     }
 

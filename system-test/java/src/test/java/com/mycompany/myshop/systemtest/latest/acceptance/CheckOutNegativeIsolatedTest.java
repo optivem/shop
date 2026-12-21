@@ -19,10 +19,12 @@ import static com.mycompany.myshop.systemtest.commons.constants.ErrorMessages.PE
 // The @UC-009.10 scenarios (first order) sign in as a new customer, who has no saved profile. The @UC-009.11 scenarios
 // start from a saved address and choose "Ship to a different address": the same form and the same rules as on a
 // first order.
-@Isolated("stages the shared ERP stub's product list and saves the shared test customer's profile")
+@Isolated("stages the shared ERP and Payment stubs and saves the shared test customer's profile")
 class CheckOutNegativeIsolatedTest extends BaseCheckOutTest {
     private static final String PLEASE_CORRECT_THE_ADDRESS = "Please correct the shipping address.";
     private static final String NO_ORDER_WAS_PLACED = "No order was placed.";
+    private static final String PAYMENT_WAS_DECLINED = "Payment was declined";
+    private static final String PAYMENT_IS_TEMPORARILY_UNAVAILABLE = "Payment is temporarily unavailable";
 
     @Tag("UC-009.7")
     @TestTemplate
@@ -255,5 +257,44 @@ class CheckOutNegativeIsolatedTest extends BaseCheckOutTest {
                         .saysRejected(HP_15, "Coupon code INVALIDCOUPON does not exist")
                         .saysRejected(DELL_XPS, "Coupon code INVALIDCOUPON does not exist")
                         .hasCartLines(HP_15, DELL_XPS);
+    }
+
+    @Tag("UC-009.15")
+    @TestTemplate
+    @Channel(ChannelType.UI)
+    void shouldPlaceNoOrderAndKeepTheCartWhenThePaymentIsDeclined() {
+        givenTheCatalogAndSavedAddress(ANA_NOVAK_BERLIN)
+                .payment()
+                    .declines()
+                .when().checkOut()
+                    .withCartContaining(HP_15, 2)
+                    .withOrderPlaced()
+                .then().shouldSucceed()
+                    .checkout()
+                        .isShown()
+                        .confirmsNoOrder()
+                        .showsMessage(NO_ORDER_WAS_PLACED)
+                        .saysRejected(HP_15, PAYMENT_WAS_DECLINED)
+                        .hasCartLines(HP_15)
+                        .hasCartLineQuantity(HP_15, 2);
+    }
+
+    @Tag("UC-009.16")
+    @TestTemplate
+    @Channel(ChannelType.UI)
+    void shouldPlaceNoOrderWhenThePaymentProviderIsUnavailable() {
+        givenTheCatalogAndSavedAddress(ANA_NOVAK_BERLIN)
+                .payment()
+                    .unavailable()
+                .when().checkOut()
+                    .withCartContaining(HP_15, 1)
+                    .withOrderPlaced()
+                .then().shouldSucceed()
+                    .checkout()
+                        .isShown()
+                        .confirmsNoOrder()
+                        .showsMessage(NO_ORDER_WAS_PLACED)
+                        .saysRejected(HP_15, PAYMENT_IS_TEMPORARILY_UNAVAILABLE)
+                        .hasCartLines(HP_15);
     }
 }

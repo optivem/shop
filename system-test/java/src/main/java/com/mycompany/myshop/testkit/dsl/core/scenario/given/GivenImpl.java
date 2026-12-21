@@ -11,6 +11,7 @@ import com.mycompany.myshop.testkit.dsl.core.scenario.given.steps.GivenCountryIm
 import com.mycompany.myshop.testkit.dsl.core.scenario.given.steps.GivenErpImpl;
 import com.mycompany.myshop.testkit.dsl.core.scenario.given.steps.GivenNewCustomerImpl;
 import com.mycompany.myshop.testkit.dsl.core.scenario.given.steps.GivenOrderImpl;
+import com.mycompany.myshop.testkit.dsl.core.scenario.given.steps.GivenPaymentImpl;
 import com.mycompany.myshop.testkit.dsl.core.scenario.given.steps.GivenProductImpl;
 import com.mycompany.myshop.testkit.dsl.core.scenario.given.steps.GivenProductsImpl;
 import com.mycompany.myshop.testkit.dsl.core.scenario.given.steps.GivenPromotionImpl;
@@ -28,6 +29,7 @@ public class GivenImpl implements GivenStage {
     private final ScenarioDslImpl scenario;
     private GivenClockImpl clock;
     private GivenErpImpl erp;
+    private GivenPaymentImpl payment;
     private GivenPromotionImpl promotion;
     private final List<GivenProductImpl> products;
     private final List<GivenProductsImpl> productLists;
@@ -59,6 +61,12 @@ public class GivenImpl implements GivenStage {
     public GivenErpImpl erp() {
         erp = new GivenErpImpl(this);
         return erp;
+    }
+
+    @Override
+    public GivenPaymentImpl payment() {
+        payment = new GivenPaymentImpl(this);
+        return payment;
     }
 
     public GivenProductImpl product() {
@@ -236,6 +244,7 @@ public class GivenImpl implements GivenStage {
         setupTax();
         setupPromotion();
         setupMyShop();
+        setupPayment();
         app.actAs(loggedIn.get());
     }
 
@@ -267,6 +276,13 @@ public class GivenImpl implements GivenStage {
         }
         if (erp != null) {
             erp.execute(app);
+        }
+    }
+
+    // After the orders given are placed, so a declining or unavailable provider fails only the scenario's own.
+    private void setupPayment() {
+        if (payment != null) {
+            payment.execute(app);
         }
     }
 

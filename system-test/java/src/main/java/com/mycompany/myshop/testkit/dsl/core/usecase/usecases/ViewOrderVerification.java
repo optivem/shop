@@ -239,6 +239,15 @@ public class ViewOrderVerification extends ResponseVerification<ViewOrderRespons
     }
 
     /** The order's country as a code, such as "DE", not an alias: checkout offers only real shipping countries. */
+    public ViewOrderVerification paymentReference(String expectedPaymentReference) {
+        var actualPaymentReference = getResponse().getPaymentReference();
+        assertThat(actualPaymentReference)
+                .withFailMessage("Expected payment reference to be '%s', but was '%s'", expectedPaymentReference,
+                        actualPaymentReference)
+                .isEqualTo(expectedPaymentReference);
+        return this;
+    }
+
     public ViewOrderVerification countryCode(String expectedCountry) {
         var actualCountry = getResponse().getCountry();
         assertThat(actualCountry)

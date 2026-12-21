@@ -40,6 +40,9 @@ public interface ThenOrder extends ThenStep<ThenOrder> {
 
     ThenOrder hasAppliedCoupon();
 
+    /** The order keeps the Payment provider's reference for its payment. */
+    ThenOrder hasPaymentReference(String expectedPaymentReference);
+
     /** The order used no coupon: the UI shows "None". */
     ThenOrder hasNoAppliedCoupon();
 

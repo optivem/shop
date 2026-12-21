@@ -78,7 +78,8 @@ public abstract class BaseConfigurableTest {
                 () -> createTaxDriver(configuration),
                 // Unchecked: the smoke check works without KEYCLOAK_URL; creating a user still requires it.
                 () -> new KeycloakIdentityProviderDriver(configuration.getKeycloakBaseUrl()),
-                () -> createOrderPlacedEventsDriver(configuration)
+                () -> createOrderPlacedEventsDriver(configuration),
+                () -> createPaymentDriver(configuration)
         );
     }
 
@@ -125,7 +126,6 @@ public abstract class BaseConfigurableTest {
         };
     }
 
-    // The contract tests of an external system that has no scenario steps yet drive it directly.
     protected PaymentDriver createPaymentDriver(Configuration configuration) {
         return switch (configuration.getExternalSystemMode()) {
             case REAL -> new PaymentRealDriver(configuration.getPaymentBaseUrl());
@@ -133,6 +133,7 @@ public abstract class BaseConfigurableTest {
         };
     }
 
+    // The contract tests of an external system that has no scenario steps yet drive it directly.
     protected CarrierDriver createCarrierDriver(Configuration configuration) {
         return switch (configuration.getExternalSystemMode()) {
             case REAL -> new CarrierRealDriver(configuration.getCarrierBaseUrl());

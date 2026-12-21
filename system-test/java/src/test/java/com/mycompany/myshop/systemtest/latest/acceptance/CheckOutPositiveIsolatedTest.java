@@ -13,9 +13,10 @@ import java.util.stream.Stream;
 
 // The cart lives in the browser and only the UI checks it out; there is no checkout API. The orders it places are
 // checked through the order API.
-@Isolated("stages the shared ERP stub's product list and saves the shared test customer's profile")
+@Isolated("stages the shared ERP and Payment stubs and saves the shared test customer's profile")
 class CheckOutPositiveIsolatedTest extends BaseCheckOutTest {
     private static final String SUMMER2025 = "SUMMER2025";
+    private static final String PAYMENT_REFERENCE = "PAY-ACC-000001";
 
     // Accessibility (FT Step 4): axe finds no serious or critical violation on the checkout.
     @TestTemplate
@@ -234,5 +235,22 @@ class CheckOutPositiveIsolatedTest extends BaseCheckOutTest {
                         .linksEachOrderToItsDetails()
                         .offersViewMyOrdersAndContinueShopping()
                         .hasCartLines();
+    }
+
+    @Tag("UC-009.14")
+    @TestTemplate
+    @Channel(ChannelType.UI)
+    void shouldPlaceTheOrderWithThePaymentReferenceWhenThePaymentIsApproved() {
+        givenTheCatalogAndSavedAddress(ANA_NOVAK_BERLIN)
+                .payment()
+                    .approves(PAYMENT_REFERENCE)
+                .when().checkOut()
+                    .withCartContaining(HP_15, 1)
+                    .withOrderPlaced()
+                .then().shouldSucceed()
+                    .checkout()
+                        .confirmsOrdersFor(HP_15)
+                    .and().orderFor(HP_15)
+                        .hasPaymentReference(PAYMENT_REFERENCE);
     }
 }

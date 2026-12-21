@@ -6,6 +6,7 @@ import com.mycompany.myshop.testkit.dsl.port.given.steps.GivenCountry;
 import com.mycompany.myshop.testkit.dsl.port.given.steps.GivenErp;
 import com.mycompany.myshop.testkit.dsl.port.given.steps.GivenNewCustomer;
 import com.mycompany.myshop.testkit.dsl.port.given.steps.GivenOrder;
+import com.mycompany.myshop.testkit.dsl.port.given.steps.GivenPayment;
 import com.mycompany.myshop.testkit.dsl.port.given.steps.GivenProduct;
 import com.mycompany.myshop.testkit.dsl.port.given.steps.GivenProducts;
 import com.mycompany.myshop.testkit.dsl.port.given.steps.GivenPromotion;
@@ -17,6 +18,8 @@ public interface GivenStage {
     GivenClock clock();
 
     GivenErp erp();
+
+    GivenPayment payment();
 
     GivenProduct product();
 

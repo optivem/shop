@@ -108,6 +108,12 @@ public class ThenOrderImpl<R, V extends ResponseVerification<R>>
     }
 
     @Override
+    public ThenOrderImpl<R, V> hasPaymentReference(String expectedPaymentReference) {
+        orderVerification.paymentReference(expectedPaymentReference);
+        return this;
+    }
+
+    @Override
     public ThenOrderImpl<R, V> hasNoAppliedCoupon() {
         orderVerification.noAppliedCoupon();
         return this;

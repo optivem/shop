@@ -30,6 +30,8 @@ public class ViewOrderResponse {
     private BigDecimal totalPrice;
     private OrderStatus status;
     private String appliedCouponCode;
+    /** The Payment provider's reference for the order's payment; null for a free order. API only: null on the UI. */
+    private String paymentReference;
     /** Null for an order placed without one (Quick order). */
     private ShippingAddress shippingAddress;
     /** UI only: whether the order details offer Cancel Order; null on the API. */
