@@ -31,6 +31,8 @@ public class PlaceOrder implements UseCase<PlaceOrderRequest, PlaceOrderResponse
     // The token paid with when the request names none; the payment provider approves it.
     static final String DEFAULT_PAYMENT_TOKEN = "tok_approved";
 
+    private static final String MSG_PAYMENT_DECLINED = "Payment was declined";
+
     private final OrderRepository orderRepository;
     private final CouponRepository couponRepository;
     private final ErpGateway erpGateway;
@@ -119,7 +121,12 @@ public class PlaceOrder implements UseCase<PlaceOrderRequest, PlaceOrderResponse
             return null;
         }
         var token = paymentToken == null || paymentToken.isBlank() ? DEFAULT_PAYMENT_TOKEN : paymentToken;
-        return paymentGateway.pay(totalPrice, token).reference();
+        var payment = paymentGateway.pay(totalPrice, token);
+        if (!payment.approved()) {
+            // A refusal like any other: the transaction ends with nothing stored and no coupon use.
+            throw new ValidationException(MSG_PAYMENT_DECLINED);
+        }
+        return payment.reference();
     }
 
     private Optional<Coupon> findCoupon(Optional<CouponCode> requestedCode) {

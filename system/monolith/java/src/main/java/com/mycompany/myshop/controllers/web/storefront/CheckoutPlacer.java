@@ -4,6 +4,7 @@ import com.mycompany.myshop.core.dtos.CurrentUser;
 import com.mycompany.myshop.core.dtos.PlaceOrderRequest;
 import com.mycompany.myshop.core.dtos.ShippingAddress;
 import com.mycompany.myshop.core.exceptions.ErpUnavailableException;
+import com.mycompany.myshop.core.exceptions.PaymentUnavailableException;
 import com.mycompany.myshop.core.exceptions.ValidationException;
 import com.mycompany.myshop.core.services.OrderService;
 import jakarta.validation.ConstraintViolation;
@@ -24,6 +25,7 @@ public class CheckoutPlacer {
 
     // The same texts the place-order API answers with (GlobalExceptionHandler).
     static final String ERP_UNAVAILABLE = "Product information can't be retrieved right now";
+    static final String PAYMENT_UNAVAILABLE = "Payment is temporarily unavailable";
     static final String UNEXPECTED_ERROR = "An unexpected error occurred. Please try again later.";
 
     private static final Logger log = LoggerFactory.getLogger(CheckoutPlacer.class);
@@ -70,6 +72,9 @@ public class CheckoutPlacer {
         } catch (ErpUnavailableException e) {
             log.error("ERP unavailable while placing a checkout order", e);
             return ERP_UNAVAILABLE;
+        } catch (PaymentUnavailableException e) {
+            log.error("Payment provider unavailable while placing a checkout order", e);
+            return PAYMENT_UNAVAILABLE;
         } catch (RuntimeException e) {
             log.error("Unexpected error while placing a checkout order", e);
             return UNEXPECTED_ERROR;

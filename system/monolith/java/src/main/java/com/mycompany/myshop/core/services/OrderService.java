@@ -42,6 +42,8 @@ public class OrderService {
     /** The token paid with when the request names none; the payment provider approves it. */
     static final String DEFAULT_PAYMENT_TOKEN = "tok_approved";
 
+    static final String PAYMENT_DECLINED = "Payment was declined";
+
     private static final int MONEY_SCALE = 2;
     private static final int RATE_SCALE = 4;
     private static final MonthDay YEAR_END_RESTRICTED_MONTH_DAY = MonthDay.of(Month.DECEMBER, 31);
@@ -169,6 +171,10 @@ public class OrderService {
         }
         var token = paymentToken == null || paymentToken.isBlank() ? DEFAULT_PAYMENT_TOKEN : paymentToken;
         var payment = paymentGateway.pay(totalPrice, token);
+        if (!payment.approved()) {
+            // Rolls back the coupon use and the idempotency key with it: no order is placed.
+            throw new ValidationException(PAYMENT_DECLINED);
+        }
         return payment.getPaymentReference();
     }
 

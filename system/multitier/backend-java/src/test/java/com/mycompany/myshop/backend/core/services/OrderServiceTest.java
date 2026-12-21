@@ -1,5 +1,7 @@
 package com.mycompany.myshop.backend.core.services;
 
+import com.mycompany.myshop.backend.core.dtos.external.PaymentPayResponse;
+import com.mycompany.myshop.backend.core.exceptions.PaymentUnavailableException;
 import com.mycompany.myshop.backend.core.dtos.CurrentUser;
 import com.mycompany.myshop.backend.core.dtos.PlaceOrderResponse;
 import com.mycompany.myshop.backend.core.dtos.external.ErpProductDetailsResponse;
@@ -92,6 +94,40 @@ class OrderServiceTest extends OrderServiceTestBase {
         var captor = ArgumentCaptor.forClass(Order.class);
         verify(orderRepository).save(captor.capture());
         assertThat(captor.getValue().getPaymentReference()).isEqualTo("PAY-000001");
+    }
+
+    @Test
+    void placeOrderWithADeclinedPaymentIsRejectedAndNotStored() {
+        givenNormalTime();
+        givenProductExists("BOOK-123", new BigDecimal("10.00"));
+        givenNoPromotion();
+        givenNoDiscount();
+        givenTaxRate("US", new BigDecimal("0.10"));
+        var declined = new PaymentPayResponse();
+        declined.setStatus("DECLINED");
+        when(paymentGateway.pay(any(), eq("tok_declined"))).thenReturn(declined);
+        var request = buildRequest("BOOK-123", 2, "US");
+        request.setPaymentToken("tok_declined");
+
+        var thrown = catchThrowable(() -> orderService.placeOrder(request, CUSTOMER));
+
+        assertThat(thrown).isInstanceOf(ValidationException.class).hasMessage("Payment was declined");
+        verify(orderRepository, never()).save(any());
+    }
+
+    @Test
+    void placeOrderWithThePaymentProviderUnavailableIsNotStored() {
+        givenNormalTime();
+        givenProductExists("BOOK-123", new BigDecimal("10.00"));
+        givenNoPromotion();
+        givenNoDiscount();
+        givenTaxRate("US", new BigDecimal("0.10"));
+        when(paymentGateway.pay(any(), any())).thenThrow(new PaymentUnavailableException("down"));
+
+        var thrown = catchThrowable(() -> orderService.placeOrder(buildRequest("BOOK-123", 2, "US"), CUSTOMER));
+
+        assertThat(thrown).isInstanceOf(PaymentUnavailableException.class);
+        verify(orderRepository, never()).save(any());
     }
 
     @Test

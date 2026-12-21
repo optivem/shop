@@ -9,6 +9,7 @@ import com.mycompany.myshop.backend.domain.values.TaxRate;
 import com.mycompany.myshop.backend.domain.gateways.ClockGateway;
 import com.mycompany.myshop.backend.domain.gateways.ErpGateway;
 import com.mycompany.myshop.backend.domain.gateways.PaymentGateway;
+import com.mycompany.myshop.backend.domain.gateways.PaymentGatewayException;
 import com.mycompany.myshop.backend.domain.values.Payment;
 import com.mycompany.myshop.backend.domain.gateways.TaxGateway;
 import com.mycompany.myshop.backend.domain.repositories.CouponRepository;
@@ -94,6 +95,32 @@ class PlaceOrderTest {
         var captor = ArgumentCaptor.forClass(Order.class);
         verify(orderRepository).add(captor.capture());
         assertThat(captor.getValue().getPaymentReference()).isEqualTo("PAY-000001");
+    }
+
+    @Test
+    void placeOrderRefusesWhenThePaymentIsDeclined() {
+        givenNormalTime();
+        givenProductExists("BOOK-123", Money.of("10.00"));
+        givenNoPromotion();
+        givenTaxRate("US", Rate.of("0.10"));
+        when(paymentGateway.pay(any(), eq("tok_declined"))).thenReturn(Payment.declined());
+        var request = buildRequest("BOOK-123", 2, "US");
+        request.setPaymentToken("tok_declined");
+
+        assertRefusal(request, null, "Payment was declined");
+    }
+
+    @Test
+    void placeOrderStoresNothingWhenThePaymentProviderIsUnavailable() {
+        givenNormalTime();
+        givenProductExists("BOOK-123", Money.of("10.00"));
+        givenNoPromotion();
+        givenTaxRate("US", Rate.of("0.10"));
+        when(paymentGateway.pay(any(), any())).thenThrow(new PaymentGatewayException("down"));
+
+        assertThat(catchThrowable(() -> placeOrder.execute(buildRequest("BOOK-123", 2, "US"))))
+                .isInstanceOf(PaymentGatewayException.class);
+        verifyNoInteractions(orderRepository);
     }
 
     // Each of these refusals is thrown by a different step of the pipeline and none of them is

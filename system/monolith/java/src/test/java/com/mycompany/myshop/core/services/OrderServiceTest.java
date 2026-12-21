@@ -26,6 +26,7 @@ import com.mycompany.myshop.core.repositories.OrderRepository;
 import com.mycompany.myshop.core.services.external.ClockGateway;
 import com.mycompany.myshop.core.services.external.ErpGateway;
 import com.mycompany.myshop.core.dtos.external.PaymentPayResponse;
+import com.mycompany.myshop.core.exceptions.PaymentUnavailableException;
 import com.mycompany.myshop.core.services.external.PaymentGateway;
 import com.mycompany.myshop.core.services.external.TaxGateway;
 import java.math.BigDecimal;
@@ -168,6 +169,55 @@ class OrderServiceTest {
         var captor = ArgumentCaptor.forClass(Order.class);
         verify(orderRepository).save(captor.capture());
         assertThat(captor.getValue().getPaymentReference()).isEqualTo("PAY-000001");
+    }
+
+    @Test
+    void placeOrderWithADeclinedPaymentIsRejectedAndNotStored() {
+        givenAnOrderOfTwoBooksToTheUs();
+        var declined = new PaymentPayResponse();
+        declined.setStatus("DECLINED");
+        when(paymentGateway.pay(any(), eq("tok_declined"))).thenReturn(declined);
+        var request = twoBooksToTheUs();
+        request.setPaymentToken("tok_declined");
+
+        var ex = catchThrowableOfType(ValidationException.class, () -> orderService.placeOrder(request, CUSTOMER));
+
+        assertThat(ex).hasMessage("Payment was declined");
+        verify(orderRepository, never()).save(any());
+    }
+
+    @Test
+    void placeOrderWithThePaymentProviderUnavailableIsNotStored() {
+        givenAnOrderOfTwoBooksToTheUs();
+        when(paymentGateway.pay(any(), any())).thenThrow(new PaymentUnavailableException("down"));
+
+        var thrown = catchThrowable(() -> orderService.placeOrder(twoBooksToTheUs(), CUSTOMER));
+
+        assertThat(thrown).isInstanceOf(PaymentUnavailableException.class);
+        verify(orderRepository, never()).save(any());
+    }
+
+    private void givenAnOrderOfTwoBooksToTheUs() {
+        when(clockGateway.getCurrentTime()).thenReturn(NORMAL_TIME);
+        var product = new ErpProductDetailsResponse();
+        product.setPrice(new BigDecimal("10.00"));
+        when(erpGateway.getProductDetails("BOOK-123")).thenReturn(Optional.of(product));
+        var promotion = new ErpGetPromotionResponse();
+        promotion.setPromotionActive(false);
+        promotion.setDiscount(BigDecimal.ONE);
+        when(erpGateway.getPromotionDetails()).thenReturn(promotion);
+        when(couponService.getDiscount(null)).thenReturn(BigDecimal.ZERO);
+        var taxDetails = new TaxDetailsResponse();
+        taxDetails.setTaxRate(new BigDecimal("0.10"));
+        when(taxGateway.getTaxDetails("US")).thenReturn(Optional.of(taxDetails));
+    }
+
+    private static PlaceOrderRequest twoBooksToTheUs() {
+        var request = new PlaceOrderRequest();
+        request.setSku("BOOK-123");
+        request.setQuantity(2);
+        request.setCountry("US");
+        return request;
     }
 
     @Test

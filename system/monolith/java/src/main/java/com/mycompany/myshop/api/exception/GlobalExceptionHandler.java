@@ -2,6 +2,7 @@ package com.mycompany.myshop.api.exception;
 
 import com.mycompany.myshop.core.exceptions.ErpUnavailableException;
 import com.mycompany.myshop.core.exceptions.NotExistValidationException;
+import com.mycompany.myshop.core.exceptions.PaymentUnavailableException;
 import com.mycompany.myshop.core.exceptions.ValidationException;
 import com.mycompany.myshop.core.validation.TypeValidationMessageExtractor;
 import org.slf4j.Logger;
@@ -34,6 +35,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final String GENERAL_ERROR_DETAIL = "An unexpected error occurred. Please try again later.";
     private static final String ERP_UNAVAILABLE_DETAIL = "Product information can't be retrieved right now";
+    private static final String PAYMENT_UNAVAILABLE_DETAIL = "Payment is temporarily unavailable";
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
     private static final Pattern CLASS_NAME_PATTERN = Pattern.compile(
             "(com\\.mycompany\\.myshop\\.core\\.dtos\\.[^\\[\\]\"\\s\\)]+)");
@@ -121,6 +123,25 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         var problemDetail = ProblemDetail.forStatusAndDetail(
                 HttpStatus.SERVICE_UNAVAILABLE,
                 ERP_UNAVAILABLE_DETAIL
+        );
+        problemDetail.setType(URI.create(serviceUnavailableTypeUri));
+        problemDetail.setTitle("Service Unavailable");
+        problemDetail.setProperty(PROP_TIMESTAMP, Instant.now());
+
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .header(HttpHeaders.RETRY_AFTER, retryAfterSeconds())
+                .body(problemDetail);
+    }
+
+    @ExceptionHandler(PaymentUnavailableException.class)
+    public ResponseEntity<ProblemDetail> handlePaymentUnavailable(PaymentUnavailableException ex) {
+        // The provider's failure details (URL, status, body) are logged server-side only; the client is
+        // told payment is temporarily unavailable. No order was stored.
+        log.error("Payment provider unavailable", ex);
+
+        var problemDetail = ProblemDetail.forStatusAndDetail(
+                HttpStatus.SERVICE_UNAVAILABLE,
+                PAYMENT_UNAVAILABLE_DETAIL
         );
         problemDetail.setType(URI.create(serviceUnavailableTypeUri));
         problemDetail.setTitle("Service Unavailable");

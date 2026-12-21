@@ -3,6 +3,7 @@ package com.mycompany.myshop.backend.presentation.exception;
 import tools.jackson.databind.exc.MismatchedInputException;
 import com.mycompany.myshop.backend.domain.gateways.ErpGatewayException;
 import com.mycompany.myshop.backend.domain.gateways.GatewayException;
+import com.mycompany.myshop.backend.domain.gateways.PaymentGatewayException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -37,6 +38,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     private static final String GATEWAY_ERROR_DETAIL =
             "An external system did not answer. Please try again later.";
     private static final String ERP_UNAVAILABLE_DETAIL = "Product information can't be retrieved right now";
+    private static final String PAYMENT_UNAVAILABLE_DETAIL = "Payment is temporarily unavailable";
     private static final String PROP_ERRORS = "errors";
     private static final String PROP_FIELD = "field";
     private static final String PROP_MESSAGE = "message";
@@ -184,6 +186,25 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         var problemDetail = ProblemDetail.forStatusAndDetail(
                 HttpStatus.SERVICE_UNAVAILABLE,
                 ERP_UNAVAILABLE_DETAIL
+        );
+        problemDetail.setType(URI.create(serviceUnavailableTypeUri));
+        problemDetail.setTitle("Service Unavailable");
+        problemDetail.setProperty(PROP_TIMESTAMP, Instant.now());
+
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .header(HttpHeaders.RETRY_AFTER, retryAfterSeconds())
+                .body(problemDetail);
+    }
+
+    @ExceptionHandler(PaymentGatewayException.class)
+    public ResponseEntity<ProblemDetail> handlePaymentUnavailable(PaymentGatewayException ex) {
+        // The provider's failure details (URL, status, body) are logged server-side only; the client is
+        // told payment is temporarily unavailable. No order was stored.
+        log.error("Payment provider unavailable", ex);
+
+        var problemDetail = ProblemDetail.forStatusAndDetail(
+                HttpStatus.SERVICE_UNAVAILABLE,
+                PAYMENT_UNAVAILABLE_DETAIL
         );
         problemDetail.setType(URI.create(serviceUnavailableTypeUri));
         problemDetail.setTitle("Service Unavailable");
