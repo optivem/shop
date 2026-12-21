@@ -5,13 +5,13 @@ import { defineConfig } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 
 // Layer boundaries of the test kit (optivem/shop#221). TypeScript keeps one npm package, so the
-// directions the .NET projects get from their references (system-test/dotnet/*/*.csproj) are
-// enforced here instead:
-//   channel, common       -> nothing else in the kit (Channel.csproj, Common.csproj)
-//   driver/port           -> common (Driver.Port)
-//   driver/adapter        -> driver/port, common (Driver.Adapter)
-//   dsl/port              -> driver/port, common (Dsl.Port)
-//   dsl/core              -> dsl/port, driver/adapter, driver/port, channel, common (Dsl.Core)
+// directions between layers are
+// enforced here:
+//   channel, common       -> nothing else in the kit 
+//   driver/port           -> common
+//   driver/adapter        -> driver/port, common
+//   dsl/port              -> driver/port, common
+//   dsl/core              -> dsl/port, driver/adapter, driver/port, channel, common
 //   fixtures, test-setup  -> any kit layer: the composition root that wires a scenario per test
 //   tests/legacy/**       -> any kit layer: the early course modules use clients and drivers directly
 // No kit file imports tests/** or config/** (except test-setup, which loads the configuration).

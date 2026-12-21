@@ -247,7 +247,7 @@ public class PageClient
 
     /// <summary>Waits until the page address differs from <paramref name="previousUrl"/>: a page load or an in-app route change.</summary>
     /// <remarks>
-    /// Polls <c>location.href</c> in the page rather than calling <c>WaitForURLAsync</c>. The .NET client checks its cached
+    /// Polls <c>location.href</c> in the page rather than calling <c>WaitForURLAsync</c>. The client checks its cached
     /// URL and then subscribes to navigation events; a client-side route change (Next.js <c>router.push</c>) that lands
     /// between the two is missed, and the wait hangs although the address has already changed.
     /// </remarks>

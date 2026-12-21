@@ -20,8 +20,8 @@ export class WhenPlaceOrder {
     private readonly useCaseContext: UseCaseContext,
   ) {}
 
-  // Accepted so scenarios read the same as their Java/.NET twins, where the order number is the
-  // alias the placed order is stored under. Here Then reads the number off the place-order result,
+  // Accepted so scenarios can name the order number as the alias the placed order is stored under.
+  // Here Then reads the number off the place-order result,
   // so there is nothing to store.
   withOrderNumber(_orderNumber: string): this {
     return this;

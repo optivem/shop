@@ -1,6 +1,6 @@
 import { test, forChannels, ChannelType } from './base/BaseE2eTest.js';
 
-// Aliases resolved through UseCaseContext (matching Java/.NET/eshop-tests):
+// Aliases resolved through UseCaseContext:
 //   SKU          → context.getParamValue('sku')            → generates 'sku-<uuid>' on first use
 //   ORDER_NUMBER → result alias; stored after placeOrder, retrieved by viewOrder
 //   COUNTRY      → context.getParamValueOrLiteral('US')    → literal in real mode

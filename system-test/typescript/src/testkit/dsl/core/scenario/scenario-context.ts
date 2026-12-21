@@ -1,5 +1,5 @@
-// Together with `app-context.ts`, this file fills the role that Java/.NET collapse
-// into a single `ExecutionResultContext`. Here the split is deliberate:
+// Together with `app-context.ts`, this file holds the scenario state,
+// split deliberately:
 // `scenario-context.ts` holds Given-stage scenario data (products, coupons, orders, etc.),
 // and `app-context.ts` holds the active channel and driver registry.
 

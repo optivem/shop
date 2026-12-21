@@ -3,7 +3,7 @@
 #
 # Per-suite fields:
 #   - id, name: how the user / CI selects and labels this run
-#   - command: the language-native test-runner invocation (gradle / dotnet /
+#   - command: the language-native test-runner invocation (for example
 #     npx --no-install playwright) that runs the suite
 #   - env (optional): env vars added to the suite's process (CHANNEL,
 #     EXTERNAL_SYSTEM_MODE, etc.) — the runner injects these on top of the

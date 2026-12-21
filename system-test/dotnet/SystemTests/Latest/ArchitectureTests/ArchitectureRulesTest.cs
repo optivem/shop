@@ -10,7 +10,7 @@ using static ArchUnitNET.Fluent.ArchRuleDefinition;
 namespace SystemTests.Latest.ArchitectureTests;
 
 /// <summary>
-/// POC parity with Java's ArchitectureRulesTest: which DSL/driver structural rules can be
+/// POC: which DSL/driver structural rules can be
 /// enforced mechanically? Four representative rules (A1/A2/A7/A10) via ArchUnitNET.
 /// </summary>
 public class ArchitectureRulesTest

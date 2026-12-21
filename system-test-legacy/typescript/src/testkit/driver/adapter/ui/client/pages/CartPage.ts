@@ -124,7 +124,7 @@ export class CartPage extends BasePage {
   /** Runs an action that loads a new document (such as a form post), and waits until the new document is ready. */
   private async runAndWaitForNewDocument(action: () => Promise<void>): Promise<void> {
     // Functions, not expression strings: Playwright runs a string predicate through eval in the page, which a
-    // Content-Security-Policy without 'unsafe-eval' (the .NET monolith's) blocks once the new document loads.
+    // Content-Security-Policy without 'unsafe-eval' (the monolith's) blocks once the new document loads.
     await this.page.evaluate(() => {
       (globalThis as unknown as DocumentWindow).__previousDocument = true;
     });

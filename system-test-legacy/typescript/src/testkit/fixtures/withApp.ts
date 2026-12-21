@@ -1,9 +1,7 @@
 // TypeScript-specific Playwright fixture that provides a `scenario` per test.
-// Java/.NET use abstract base test classes for the equivalent setup; TS uses
-// `test.extend(...)` composition, so spec fixtures import and invoke this.
+// It uses `test.extend(...)` composition, so spec fixtures import and invoke this.
 //
-// The test level decides the external-system mode, as in Java/.NET (`BaseAcceptanceTest` → STUB,
-// `BaseE2eTest` → REAL): `withAppAt('acceptance')` always runs in stub mode and `withAppAt('e2e')`
+// The test level decides the external-system mode, (acceptance → STUB, e2e → REAL): `withAppAt('acceptance')` always runs in stub mode and `withAppAt('e2e')`
 // always in real mode. A conflicting EXTERNAL_SYSTEM_MODE fails fast instead of being ignored.
 //
 // `withApp()` is for the levels that choose the mode per run or per class: `externalSystemMode` is a

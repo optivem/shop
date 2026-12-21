@@ -184,7 +184,7 @@ namespace Dsl.Core.Scenario.Given
 
         /// <summary>
         /// Resolves an alias first named in the when or then stage (e.g. filtering on a customer who placed no order),
-        /// registering it on first use, as Java's CustomerResolver and TS's withCustomer do.
+        /// registering it on first use.
         /// </summary>
         private UserIdentity RegisterAndResolveCustomer(string alias)
         {

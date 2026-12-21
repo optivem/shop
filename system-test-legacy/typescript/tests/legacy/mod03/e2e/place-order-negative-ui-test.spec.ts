@@ -16,8 +16,7 @@ test('shouldRejectOrderWithNonIntegerQuantity', async ({ config, myShopPage }) =
     await myShopPage.locator('[aria-label="Place Order"]').click({ timeout: TIMEOUT });
 
     // Then: should see an error alert whose text contains the validation message,
-    // the "quantity" field, and the integer constraint message (single text match,
-    // matching Java/.NET test shape).
+    // the "quantity" field, and the integer constraint message (single text match).
     const errorAlert = myShopPage.locator("[role='alert'][data-notification-id]");
     await errorAlert.waitFor({ state: 'visible', timeout: TIMEOUT });
     const errorText = (await errorAlert.textContent({ timeout: TIMEOUT })) ?? '';

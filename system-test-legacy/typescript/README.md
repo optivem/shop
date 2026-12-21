@@ -2,7 +2,7 @@
 
 The `legacy` (mod02 to mod11) suites used by the course's migration exercises. A team that copies the template for a real product does not need them: delete this folder, `system-test/typescript` builds and runs on its own.
 
-Unlike the Java and .NET legacy projects, this one carries its own copy of the test kit (`src/testkit`, `config`). The legacy tests import the kit by relative path, and Playwright fails when a test file and the kit it imports load two different installs of `@playwright/test`, which a cross-folder reference would cause. When the kit in `system-test/typescript` changes, the copy is updated by hand; the legacy suites are frozen course material, so that is rare.
+This project carries its own copy of the test kit (`src/testkit`, `config`). The legacy tests import the kit by relative path, and Playwright fails when a test file and the kit it imports load two different installs of `@playwright/test`, which a cross-folder reference would cause. When the kit in `system-test/typescript` changes, the copy is updated by hand; the legacy suites are frozen course material, so that is rare.
 
 ## Running
 
