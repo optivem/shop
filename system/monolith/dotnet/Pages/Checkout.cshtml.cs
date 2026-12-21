@@ -101,6 +101,8 @@ namespace MyCompany.MyShop.Monolith.Pages
             public string? Country { get; init; }
             public string? SaveAsDefault { get; init; }
             public string? CouponCode { get; init; }
+            /// <summary>What the customer pays with; absent: the default token the payment provider approves.</summary>
+            public string? PaymentToken { get; init; }
         }
 
         public async Task<IActionResult> OnPostAsync([FromForm] CheckoutForm form)
@@ -137,7 +139,7 @@ namespace MyCompany.MyShop.Monolith.Pages
 
             var target = Choice == Saved ? SavedAddress! : Address.Trimmed();
             var code = string.IsNullOrWhiteSpace(CouponCode) ? null : CouponCode.Trim();
-            var result = await _placer.PlaceAsync(cart.Lines, target, code, user);
+            var result = await _placer.PlaceAsync(cart.Lines, target, code, form.PaymentToken, user);
 
             if (result.Placed.Count == 0)
             {

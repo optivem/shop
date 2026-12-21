@@ -40,12 +40,13 @@ public class OrderShippingAddressAndProfileServiceTests : IDisposable
             .Returns("/api/countries/US", HttpStatusCode.OK, "{\"id\":\"US\",\"countryName\":\"USA\",\"taxRate\":0.10}")
             .Returns("/api/countries/DE", HttpStatusCode.OK, "{\"id\":\"DE\",\"countryName\":\"Germany\",\"taxRate\":0.19}")
             .Returns("/api/countries/GB", HttpStatusCode.OK, "{\"id\":\"GB\",\"countryName\":\"UK\",\"taxRate\":0.20}");
+        externalSystems.Returns("/api/payments", HttpStatusCode.OK, "{\"status\":\"APPROVED\",\"paymentReference\":\"PAY-000001\"}");
         var http = new HttpClient(externalSystems);
         var configuration = new ConfigurationBuilder().Build();
         var clock = new ClockGateway(http, configuration);
 
         _orderService = new OrderService(_dbContext, new ErpGateway(http, configuration), new TaxGateway(http, configuration),
-            clock, new CouponService(_dbContext, clock));
+            clock, new CouponService(_dbContext, clock), new PaymentGateway(http, configuration));
         _profileService = new ProfileService(_dbContext);
     }
 

@@ -37,6 +37,7 @@ public partial class StorefrontPagesTests : IClassFixture<ShopWebApplicationFact
             services.AddScoped(sp => new ErpGateway(new HttpClient(stub), sp.GetRequiredService<IConfiguration>()));
             services.AddScoped(sp => new TaxGateway(new HttpClient(stub), sp.GetRequiredService<IConfiguration>()));
             services.AddScoped(sp => new ClockGateway(new HttpClient(stub), sp.GetRequiredService<IConfiguration>()));
+            services.AddScoped(sp => new PaymentGateway(new HttpClient(stub), sp.GetRequiredService<IConfiguration>()));
         }));
         var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
         if (role != null)
@@ -58,7 +59,8 @@ public partial class StorefrontPagesTests : IClassFixture<ShopWebApplicationFact
         .Returns("/api/time", HttpStatusCode.OK, """{"time":"2025-06-15T10:00:00Z"}""")
         .Returns("/api/countries/US", HttpStatusCode.OK, """{"id":"US","countryName":"USA","taxRate":0.00}""")
         .Returns("/api/countries/DE", HttpStatusCode.OK, """{"id":"DE","countryName":"Germany","taxRate":0.19}""")
-        .Returns("/api/countries/GB", HttpStatusCode.OK, """{"id":"GB","countryName":"UK","taxRate":0.20}""");
+        .Returns("/api/countries/GB", HttpStatusCode.OK, """{"id":"GB","countryName":"UK","taxRate":0.20}""")
+        .Returns("/api/payments", HttpStatusCode.OK, """{"status":"APPROVED","paymentReference":"PAY-000001"}""");
 
     [Fact]
     public async Task AnonymousVisitorBrowsesTheCatalogAndIsOfferedToSignIn()

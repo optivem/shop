@@ -31,12 +31,13 @@ public class OrderPlacedOutboxTests : IDisposable
             .Returns("/api/promotion", HttpStatusCode.OK, "{\"promotionActive\":false,\"discount\":1.0}")
             .Returns("/api/time", HttpStatusCode.OK, "{\"time\":\"2025-06-15T10:00:00Z\"}")
             .Returns("/api/countries/US", HttpStatusCode.OK, "{\"id\":\"US\",\"countryName\":\"USA\",\"taxRate\":0.10}");
+        externalSystems.Returns("/api/payments", HttpStatusCode.OK, "{\"status\":\"APPROVED\",\"paymentReference\":\"PAY-000001\"}");
         var http = new HttpClient(externalSystems);
         var configuration = new ConfigurationBuilder().Build();
         var clock = new ClockGateway(http, configuration);
 
         _orderService = new OrderService(_dbContext, new ErpGateway(http, configuration), new TaxGateway(http, configuration),
-            clock, new CouponService(_dbContext, clock));
+            clock, new CouponService(_dbContext, clock), new PaymentGateway(http, configuration));
     }
 
     public void Dispose()

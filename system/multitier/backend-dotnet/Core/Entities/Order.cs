@@ -88,6 +88,11 @@ public class Order
     [Column("owner_name")]
     public string? OwnerName { get; set; }
 
+    /// <summary>The payment provider's reference for the payment taken when the order was placed; null for older orders and free orders.</summary>
+    [MaxLength(255)]
+    [Column("payment_reference")]
+    public string? PaymentReference { get; set; }
+
     /// <summary>
     /// The shipping address as a JSON object {firstName, lastName, street, postalCode, city, country};
     /// null for Quick orders (country only) and for orders that predate addresses.

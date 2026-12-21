@@ -31,4 +31,6 @@ public class ViewOrderDetailsResponse
     public string? AppliedCouponCode { get; set; }
     /// <summary>The address the order was placed with; null for Quick orders.</summary>
     public ShippingAddress? ShippingAddress { get; set; }
+    /// <summary>The payment provider's reference for the payment taken at checkout; null for older and free orders.</summary>
+    public string? PaymentReference { get; set; }
 }

@@ -26,7 +26,7 @@ public class OrderConsistencyIntegrationTest : AbstractIntegrationTest
             .Build();
         var clock = new ClockGateway(http, config);
         return new OrderService(db, new ErpGateway(http, config), new TaxGateway(http, config), clock,
-            new CouponService(db, clock));
+            new CouponService(db, clock), new PaymentGateway(http, config));
     }
 
     private static PlaceOrderRequest Request(string? couponCode) =>
@@ -165,7 +165,8 @@ public class OrderConsistencyIntegrationTest : AbstractIntegrationTest
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             var path = request.RequestUri!.AbsolutePath;
-            var json = path.EndsWith("/promotion") ? "{\"promotionActive\":false,\"discount\":1.0}"
+            var json = path.EndsWith("/payments") ? "{\"status\":\"APPROVED\",\"paymentReference\":\"PAY-000001\"}"
+                : path.EndsWith("/promotion") ? "{\"promotionActive\":false,\"discount\":1.0}"
                 : path.Contains("/products/") ? "{\"id\":\"BOOK-123\",\"price\":10.00}"
                 : "{\"id\":\"US\",\"countryName\":\"US\",\"taxRate\":0.10}";
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)

@@ -18,6 +18,9 @@ public class PlaceOrderRequest
 
     public string? CouponCode { get; set; }
 
+    /// <summary>What the customer pays with, passed to the payment provider unchanged; absent: a default token it approves.</summary>
+    public string? PaymentToken { get; set; }
+
     /// <summary>Optional; when present its country is the tax country and the address is stored with the order.</summary>
     public ShippingAddress? ShippingAddress { get; set; }
 }

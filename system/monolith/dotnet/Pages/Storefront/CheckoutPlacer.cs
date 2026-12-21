@@ -30,7 +30,7 @@ public sealed class CheckoutPlacer
     }
 
     public async Task<CheckoutResult> PlaceAsync(
-        IReadOnlyList<CartLine> lines, ShippingAddress address, string? couponCode, CurrentUser user)
+        IReadOnlyList<CartLine> lines, ShippingAddress address, string? couponCode, string? paymentToken, CurrentUser user)
     {
         var placed = new List<PlacedLine>();
         var rejected = new List<RejectedLine>();
@@ -42,6 +42,7 @@ public sealed class CheckoutPlacer
                 Quantity = line.Quantity,
                 ShippingAddress = address,
                 CouponCode = couponCode,
+                PaymentToken = paymentToken,
             };
             var (orderNumber, reason) = await PlaceOneAsync(request, user);
             if (orderNumber != null)

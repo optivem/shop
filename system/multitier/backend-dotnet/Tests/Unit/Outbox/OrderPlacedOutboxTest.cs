@@ -42,7 +42,11 @@ public class OrderPlacedOutboxTest : IDisposable
         var coupons = new Mock<CouponService>(_dbContext, clock.Object);
         coupons.Setup(s => s.GetDiscountAsync(null)).ReturnsAsync(0m);
 
-        _service = new OrderService(_dbContext, erp.Object, tax.Object, clock.Object, coupons.Object);
+        var payment = new Mock<PaymentGateway>(httpClient, config.Object);
+        payment.Setup(g => g.PayAsync(It.IsAny<decimal>(), It.IsAny<string>()))
+            .ReturnsAsync(new PaymentPayResponse { Status = PaymentPayResponse.Approved, PaymentReference = "PAY-000001" });
+
+        _service = new OrderService(_dbContext, erp.Object, tax.Object, clock.Object, coupons.Object, payment.Object);
     }
 
     public void Dispose()

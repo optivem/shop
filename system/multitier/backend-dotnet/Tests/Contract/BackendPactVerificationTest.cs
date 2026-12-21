@@ -65,6 +65,7 @@ public class BackendPactVerificationTest : IAsyncLifetime
     private WireMockServer _erp = null!;
     private WireMockServer _tax = null!;
     private WireMockServer _clock = null!;
+    private WireMockServer _payment = null!;
     private KestrelWebApplicationFactory _factory = null!;
     private HttpListener _stateListener = null!;
     private Thread _stateThread = null!;
@@ -86,6 +87,7 @@ public class BackendPactVerificationTest : IAsyncLifetime
         _erp = WireMockServer.Start();
         _tax = WireMockServer.Start();
         _clock = WireMockServer.Start();
+        _payment = WireMockServer.Start();
 
         // The gateways read these from environment variables first (config is only a fallback), so
         // setting them via WebApplicationFactory config alone would not take effect. stub mode makes
@@ -94,6 +96,7 @@ public class BackendPactVerificationTest : IAsyncLifetime
         SetEnv("ERP_API_URL", _erp.Url!);
         SetEnv("TAX_API_URL", _tax.Url!);
         SetEnv("CLOCK_API_URL", _clock.Url!);
+        SetEnv("PAYMENT_API_URL", _payment.Url!);
 
         _factory = new KestrelWebApplicationFactory(_postgres.GetConnectionString());
 
@@ -141,6 +144,7 @@ public class BackendPactVerificationTest : IAsyncLifetime
         _erp.Stop();
         _tax.Stop();
         _clock.Stop();
+        _payment.Stop();
         await _postgres.DisposeAsync();
         RestoreEnv();
     }
@@ -190,6 +194,8 @@ public class BackendPactVerificationTest : IAsyncLifetime
         _erp.Reset();
         _tax.Reset();
         _clock.Reset();
+        _payment.Reset();
+        ApprovesPayments();
         _db.ChangeTracker.Clear();
         _db.Orders.RemoveRange(_db.Orders);
         _db.Coupons.RemoveRange(_db.Coupons);
@@ -333,6 +339,13 @@ public class BackendPactVerificationTest : IAsyncLifetime
     private void ReturnsNoTaxRate(string country) =>
         _tax.Given(Request.Create().WithPath($"/api/countries/{country}").UsingGet())
             .RespondWith(Response.Create().WithStatusCode(404));
+
+    // Every placed order takes a payment; the contract's states all expect it approved.
+    private void ApprovesPayments() =>
+        _payment.Given(Request.Create().WithPath("/api/payments").UsingPost())
+            .RespondWith(Response.Create().WithStatusCode(200)
+                .WithBody("{\"status\":\"APPROVED\",\"paymentReference\":\"PAY-000001\"}")
+                .WithHeader("Content-Type", "application/json"));
 
     private void ReturnsTaxRate(string country, string rate) =>
         _tax.Given(Request.Create().WithPath($"/api/countries/{country}").UsingGet())

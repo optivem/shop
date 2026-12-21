@@ -41,19 +41,25 @@ public class OrderService
 
     private static readonly JsonSerializerOptions StoredResponseJson = new(JsonSerializerDefaults.Web);
 
+    /// <summary>The token paid with when the request names none; the payment provider approves it.</summary>
+    public const string DefaultPaymentToken = "tok_approved";
+
     private readonly AppDbContext _dbContext;
     private readonly ErpGateway _erpGateway;
     private readonly TaxGateway _taxGateway;
     private readonly ClockGateway _clockGateway;
     private readonly CouponService _couponService;
+    private readonly PaymentGateway _paymentGateway;
 
-    public OrderService(AppDbContext dbContext, ErpGateway erpGateway, TaxGateway taxGateway, ClockGateway clockGateway, CouponService couponService)
+    public OrderService(AppDbContext dbContext, ErpGateway erpGateway, TaxGateway taxGateway, ClockGateway clockGateway,
+        CouponService couponService, PaymentGateway paymentGateway)
     {
         _dbContext = dbContext;
         _erpGateway = erpGateway;
         _taxGateway = taxGateway;
         _clockGateway = clockGateway;
         _couponService = couponService;
+        _paymentGateway = paymentGateway;
     }
 
     /// <summary>
@@ -180,6 +186,10 @@ public class OrderService
             await _couponService.IncrementUsageCountAsync(appliedCouponCode);
         }
 
+        // Last, once every check that can refuse the order has passed, and before the order is stored:
+        // a payment is never taken for an order that is not placed (UC-001 BR-13).
+        order.PaymentReference = await TakePaymentAsync(order.TotalPrice, request.PaymentToken);
+
         _dbContext.Orders.Add(order);
         // Transactional outbox: the event row commits or rolls back with the order, so the relay can publish it
         // later without a dual write (see Core/Outbox).
@@ -189,6 +199,20 @@ public class OrderService
         await transaction.CommitAsync();
 
         return response;
+    }
+
+    /// <summary>Takes the order's total and returns the provider's payment reference.</summary>
+    private async Task<string?> TakePaymentAsync(decimal totalPrice, string? paymentToken)
+    {
+        // Nothing to pay for a free order (a full discount), so the provider is not asked to take 0.00.
+        if (totalPrice <= 0m)
+        {
+            return null;
+        }
+
+        var token = string.IsNullOrWhiteSpace(paymentToken) ? DefaultPaymentToken : paymentToken;
+        var payment = await _paymentGateway.PayAsync(totalPrice, token);
+        return payment.PaymentReference;
     }
 
     private sealed record IdempotencyClaim(string Owner, string Key, string RequestHash)
@@ -474,7 +498,8 @@ public class OrderService
             AppliedCouponCode = order.AppliedCouponCode,
             ShippingAddress = order.ShippingAddress == null
                 ? null
-                : JsonSerializer.Deserialize<ShippingAddress>(order.ShippingAddress, StoredResponseJson)
+                : JsonSerializer.Deserialize<ShippingAddress>(order.ShippingAddress, StoredResponseJson),
+            PaymentReference = order.PaymentReference
         };
     }
 

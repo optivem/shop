@@ -27,6 +27,7 @@ public class OrderServiceTest : IDisposable
     private readonly Mock<ErpGateway> _erpMock;
     private readonly Mock<TaxGateway> _taxMock;
     private readonly Mock<CouponService> _couponMock;
+    private readonly Mock<PaymentGateway> _paymentMock;
     private readonly OrderService _service;
 
     public OrderServiceTest()
@@ -43,8 +44,13 @@ public class OrderServiceTest : IDisposable
         _erpMock = new Mock<ErpGateway>(httpClient, config.Object);
         _taxMock = new Mock<TaxGateway>(httpClient, config.Object);
         _couponMock = new Mock<CouponService>(_dbContext, _clockMock.Object);
+        _paymentMock = new Mock<PaymentGateway>(httpClient, config.Object);
+        // Every placed order takes a payment: approved unless a test sets up another answer.
+        _paymentMock.Setup(g => g.PayAsync(It.IsAny<decimal>(), It.IsAny<string>()))
+            .ReturnsAsync(new PaymentPayResponse { Status = PaymentPayResponse.Approved, PaymentReference = "PAY-000001" });
 
-        _service = new OrderService(_dbContext, _erpMock.Object, _taxMock.Object, _clockMock.Object, _couponMock.Object);
+        _service = new OrderService(_dbContext, _erpMock.Object, _taxMock.Object, _clockMock.Object, _couponMock.Object,
+            _paymentMock.Object);
     }
 
     public void Dispose()
@@ -608,6 +614,42 @@ public class OrderServiceTest : IDisposable
         City = "Berlin",
         Country = country
     };
+
+    [Fact]
+    public async Task PlaceOrder_TakesTheTotalWithTheGivenTokenAndStoresThePaymentReference()
+    {
+        GivenAnOrderCanBePlaced();
+        _paymentMock.Setup(g => g.PayAsync(22.00m, "tok_visa"))
+            .ReturnsAsync(new PaymentPayResponse { Status = PaymentPayResponse.Approved, PaymentReference = "PAY-42" });
+        var request = BuildRequest("BOOK-123", 2, "US");
+        request.PaymentToken = "tok_visa";
+
+        var response = await _service.PlaceOrderAsync(request, Alice);
+
+        Assert.Equal("PAY-42", (await _service.GetOrderAsync(response.OrderNumber, Alice)).PaymentReference);
+    }
+
+    [Fact]
+    public async Task PlaceOrder_WithoutATokenPaysWithTheDefaultToken()
+    {
+        GivenAnOrderCanBePlaced();
+
+        await _service.PlaceOrderAsync(BuildRequest("BOOK-123", 2, "US"), Alice);
+
+        _paymentMock.Verify(g => g.PayAsync(22.00m, OrderService.DefaultPaymentToken), Times.Once);
+    }
+
+    [Fact]
+    public async Task PlaceOrder_AFreeOrderTakesNoPayment()
+    {
+        GivenAnOrderCanBePlaced();
+        GivenProductExists("FREE-1", 0.00m);
+
+        var response = await _service.PlaceOrderAsync(BuildRequest("FREE-1", 2, "US"), Alice);
+
+        _paymentMock.Verify(g => g.PayAsync(It.IsAny<decimal>(), It.IsAny<string>()), Times.Never);
+        Assert.Null((await _service.GetOrderAsync(response.OrderNumber, Alice)).PaymentReference);
+    }
 
     private void GivenAnOrderCanBePlaced()
     {
