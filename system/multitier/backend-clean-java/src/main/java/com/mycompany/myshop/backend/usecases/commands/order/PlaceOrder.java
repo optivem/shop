@@ -11,9 +11,9 @@ import com.mycompany.myshop.backend.domain.repositories.OrderRepository;
 import com.mycompany.myshop.backend.domain.services.YearEndBlackoutPolicy;
 import com.mycompany.myshop.backend.domain.values.Country;
 import com.mycompany.myshop.backend.domain.values.CouponCode;
-import com.mycompany.myshop.backend.domain.values.Money;
 import com.mycompany.myshop.backend.domain.values.OrderNumber;
 import com.mycompany.myshop.backend.domain.values.OrderPricing;
+import com.mycompany.myshop.backend.domain.values.Product;
 import com.mycompany.myshop.backend.domain.values.Rate;
 import com.mycompany.myshop.backend.domain.values.Sku;
 import com.mycompany.myshop.backend.common.Result;
@@ -58,7 +58,9 @@ public class PlaceOrder implements UseCase<PlaceOrderRequest, PlaceOrderResponse
         YearEndBlackoutPolicy.requirePlacementAllowed(orderTimestamp);
 
         var sku = Sku.of(request.getSku());
-        var unitPrice = unitPriceOf(sku, request.getQuantity());
+        var product = productOf(sku);
+        product.requireAvailable(request.getQuantity());
+        var unitPrice = product.price();
         var promotionFactor = erpGateway.getPromotionDetails().factor();
         var coupon = findCoupon(couponCode);
         var discountRate = coupon
@@ -112,18 +114,13 @@ public class PlaceOrder implements UseCase<PlaceOrderRequest, PlaceOrderResponse
         return coupon;
     }
 
-    private Money unitPriceOf(Sku sku, int quantity) {
+    private Product productOf(Sku sku) {
         var product = erpGateway.getProductDetails(sku);
         if (product.isEmpty()) {
             throw new ValidationException(Sku.FIELD_NAME, "Product does not exist for SKU: " + sku);
         }
 
-        var availableQuantity = product.get().availableQuantity();
-        if (availableQuantity != null && quantity > Math.max(0, availableQuantity)) {
-            throw new ValidationException("quantity", "Only " + Math.max(0, availableQuantity) + " units are in stock");
-        }
-
-        return product.get().price();
+        return product.get();
     }
 
     private Rate taxRateOf(Country country) {

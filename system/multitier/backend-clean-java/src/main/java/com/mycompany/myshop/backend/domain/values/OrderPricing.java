@@ -13,6 +13,8 @@ public record OrderPricing(
         Money taxAmount,
         Money totalPrice) {
 
+    public static final String QUANTITY_FIELD_NAME = "quantity";
+
     public OrderPricing {
         Guard.notNull(unitPrice, "unitPrice");
         Guard.notNull(basePrice, "basePrice");
@@ -22,7 +24,7 @@ public record OrderPricing(
         Guard.notNull(taxRate, "taxRate");
         Guard.notNull(taxAmount, "taxAmount");
         Guard.notNull(totalPrice, "totalPrice");
-        Guard.positive(quantity, "quantity");
+        Guard.positive(quantity, QUANTITY_FIELD_NAME);
         // Money is non-negative by construction, so only the amounts that must be strictly
         // positive need saying here.
         if (!unitPrice.isPositive()) {
