@@ -92,6 +92,10 @@ public class Order {
     @Column(name = "owner_name", nullable = true)
     private String ownerName;
 
+    /** The payment provider's reference for the payment taken when the order was placed; null for older orders. */
+    @Column(name = "payment_reference", nullable = true)
+    private String paymentReference;
+
     /** The address the order was placed with; null for Quick orders (country only) and older orders. */
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "shipping_address", nullable = true)

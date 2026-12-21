@@ -1,5 +1,8 @@
 package com.mycompany.myshop.backend;
 
+import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
+import static com.github.tomakehurst.wiremock.client.WireMock.post;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
 import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.options;
 
 import tools.jackson.databind.ObjectMapper;
@@ -40,11 +43,13 @@ public abstract class BaseComponentTest {
     protected static final WireMockServer ERP = new WireMockServer(options().dynamicPort());
     protected static final WireMockServer TAX = new WireMockServer(options().dynamicPort());
     protected static final WireMockServer CLOCK = new WireMockServer(options().dynamicPort());
+    protected static final WireMockServer PAYMENT = new WireMockServer(options().dynamicPort());
 
     static {
         ERP.start();
         TAX.start();
         CLOCK.start();
+        PAYMENT.start();
     }
 
     @DynamicPropertySource
@@ -54,6 +59,7 @@ public abstract class BaseComponentTest {
         registry.add("erp.url", ERP::baseUrl);
         registry.add("tax.url", TAX::baseUrl);
         registry.add("clock.url", CLOCK::baseUrl);
+        registry.add("payment.url", PAYMENT::baseUrl);
     }
 
     @LocalServerPort
@@ -107,6 +113,10 @@ public abstract class BaseComponentTest {
         ERP.resetAll();
         TAX.resetAll();
         CLOCK.resetAll();
+        PAYMENT.resetAll();
+        // Every placed order takes a payment: approved unless a test stubs another answer (priority 5 wins).
+        PAYMENT.stubFor(post(urlEqualTo("/api/payments")).atPriority(10)
+                .willReturn(okJson("{\"status\":\"APPROVED\",\"paymentReference\":\"PAY-000001\",\"amount\":null,\"reason\":null}")));
         orderRepository.deleteAll();
         couponRepository.deleteAll();
 

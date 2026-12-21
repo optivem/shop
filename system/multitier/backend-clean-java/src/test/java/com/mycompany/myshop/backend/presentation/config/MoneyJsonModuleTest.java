@@ -21,7 +21,7 @@ class MoneyJsonModuleTest {
                 "ORD-1", Instant.parse("2026-01-01T00:00:00Z"), "SKU-1", 2,
                 new BigDecimal("20"), new BigDecimal("40.0"), new BigDecimal("0.2"), new BigDecimal("8.005"),
                 new BigDecimal("32.00"), new BigDecimal("0.07"), new BigDecimal("2.24"), new BigDecimal("22"),
-                "PLACED", "US", null);
+                "PLACED", "US", null, null);
 
         var json = objectMapper.writeValueAsString(response);
 

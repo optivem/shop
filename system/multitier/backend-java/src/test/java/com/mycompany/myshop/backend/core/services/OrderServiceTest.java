@@ -79,6 +79,22 @@ class OrderServiceTest extends OrderServiceTestBase {
     }
 
     @Test
+    void placeOrderPaysTheTotalWithTheDefaultTokenAndKeepsThePaymentReference() {
+        givenNormalTime();
+        givenProductExists("BOOK-123", new BigDecimal("10.00"));
+        givenNoPromotion();
+        givenNoDiscount();
+        givenTaxRate("US", new BigDecimal("0.10"));
+
+        orderService.placeOrder(buildRequest("BOOK-123", 2, "US"), CUSTOMER);
+
+        verify(paymentGateway).pay(new BigDecimal("22.00"), "tok_approved");
+        var captor = ArgumentCaptor.forClass(Order.class);
+        verify(orderRepository).save(captor.capture());
+        assertThat(captor.getValue().getPaymentReference()).isEqualTo("PAY-000001");
+    }
+
+    @Test
     void placeOrderThrowsWhenOrderedOnYearEndBlackout() {
         when(clockGateway.getCurrentTime()).thenReturn(DEC_31_YEAR_END_BLACKOUT);
 

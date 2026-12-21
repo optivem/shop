@@ -37,7 +37,8 @@ public final class OrderMapper {
                 // Nullable column: an order placed without a coupon has none.
                 CouponCode.ofNullable(entity.getAppliedCouponCode()).orElse(null),
                 entity.getOwner(),
-                entity.getOwnerName());
+                entity.getOwnerName(),
+                entity.getPaymentReference());
     }
 
     public static OrderJpaEntity toEntity(Order order) {
@@ -62,6 +63,7 @@ public final class OrderMapper {
         entity.setAppliedCouponCode(appliedCouponCode == null ? null : appliedCouponCode.value());
         entity.setOwner(order.getOwner());
         entity.setOwnerName(order.getOwnerName());
+        entity.setPaymentReference(order.getPaymentReference());
         return entity;
     }
 }

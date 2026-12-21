@@ -22,6 +22,8 @@ import com.mycompany.myshop.backend.core.services.CouponService;
 import com.mycompany.myshop.backend.core.services.OrderService;
 import com.mycompany.myshop.backend.core.services.external.ClockGateway;
 import com.mycompany.myshop.backend.core.services.external.ErpGateway;
+import com.mycompany.myshop.backend.core.dtos.external.PaymentPayResponse;
+import com.mycompany.myshop.backend.core.services.external.PaymentGateway;
 import com.mycompany.myshop.backend.core.services.external.TaxGateway;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -61,6 +63,8 @@ class OrderConsistencyIntegrationTest {
     private TaxGateway taxGateway;
     @MockitoBean
     private ClockGateway clockGateway;
+    @MockitoBean
+    private PaymentGateway paymentGateway;
 
     @BeforeEach
     void setUp() {
@@ -79,6 +83,10 @@ class OrderConsistencyIntegrationTest {
         var tax = new TaxDetailsResponse();
         tax.setTaxRate(new BigDecimal("0.10"));
         when(taxGateway.getTaxDetails("US")).thenReturn(Optional.of(tax));
+        var payment = new PaymentPayResponse();
+        payment.setStatus(PaymentPayResponse.APPROVED);
+        payment.setPaymentReference("PAY-000001");
+        when(paymentGateway.pay(any(), any())).thenReturn(payment);
     }
 
     private PlaceOrderRequest request(String couponCode) {

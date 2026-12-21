@@ -2,6 +2,7 @@ package com.mycompany.myshop.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 import com.mycompany.myshop.AbstractIntegrationTest;
@@ -20,6 +21,8 @@ import com.mycompany.myshop.core.services.IdempotencyKeyStore;
 import com.mycompany.myshop.core.services.IdempotentOrderService;
 import com.mycompany.myshop.core.services.external.ClockGateway;
 import com.mycompany.myshop.core.services.external.ErpGateway;
+import com.mycompany.myshop.core.dtos.external.PaymentPayResponse;
+import com.mycompany.myshop.core.services.external.PaymentGateway;
 import com.mycompany.myshop.core.services.external.TaxGateway;
 import java.math.BigDecimal;
 import java.time.Duration;
@@ -63,6 +66,8 @@ class IdempotencyIntegrationTest extends AbstractIntegrationTest {
     private TaxGateway taxGateway;
     @MockitoBean
     private ClockGateway clockGateway;
+    @MockitoBean
+    private PaymentGateway paymentGateway;
 
     @BeforeEach
     void setUp() {
@@ -81,6 +86,10 @@ class IdempotencyIntegrationTest extends AbstractIntegrationTest {
         var tax = new TaxDetailsResponse();
         tax.setTaxRate(new BigDecimal("0.10"));
         when(taxGateway.getTaxDetails("US")).thenReturn(Optional.of(tax));
+        var payment = new PaymentPayResponse();
+        payment.setStatus(PaymentPayResponse.APPROVED);
+        payment.setPaymentReference("PAY-000001");
+        when(paymentGateway.pay(any(), any())).thenReturn(payment);
     }
 
     private PlaceOrderRequest request(int quantity, String couponCode) {

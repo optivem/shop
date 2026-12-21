@@ -10,7 +10,10 @@ import com.mycompany.myshop.backend.core.outbox.OutboxStore;
 import com.mycompany.myshop.backend.core.repositories.OrderRepository;
 import com.mycompany.myshop.backend.core.services.external.ClockGateway;
 import com.mycompany.myshop.backend.core.services.external.ErpGateway;
+import com.mycompany.myshop.backend.core.dtos.external.PaymentPayResponse;
+import com.mycompany.myshop.backend.core.services.external.PaymentGateway;
 import com.mycompany.myshop.backend.core.services.external.TaxGateway;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -26,6 +29,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -52,8 +56,20 @@ class OrderServiceOutboxTest {
     @Mock
     private OutboxStore outboxStore;
 
+    @Mock
+    private PaymentGateway paymentGateway;
+
     @InjectMocks
     private OrderService orderService;
+
+    // Every placed order takes a payment; approved unless a test says otherwise.
+    @BeforeEach
+    void approvePayments() {
+        var payment = new PaymentPayResponse();
+        payment.setStatus(PaymentPayResponse.APPROVED);
+        payment.setPaymentReference("PAY-000001");
+        lenient().when(paymentGateway.pay(any(), any())).thenReturn(payment);
+    }
 
     @Test
     void placeOrderWritesOrderPlacedEventWithTheStoredTotal() {

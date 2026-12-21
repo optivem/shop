@@ -22,6 +22,9 @@ public class PlaceOrderRequest {
 
     private String couponCode;
 
+    // What the customer pays with, passed to the payment provider unchanged; absent: a default token it approves.
+    private String paymentToken;
+
     // Not part of the request body: the presentation layer sets it from the bearer token, and the
     // placed order is owned by this caller. Null when nobody is known (e.g. a unit test).
     private CurrentUser caller;
@@ -56,6 +59,14 @@ public class PlaceOrderRequest {
 
     public void setCouponCode(String couponCode) {
         this.couponCode = couponCode;
+    }
+
+    public String getPaymentToken() {
+        return paymentToken;
+    }
+
+    public void setPaymentToken(String paymentToken) {
+        this.paymentToken = paymentToken;
     }
 
     public CurrentUser getCaller() {

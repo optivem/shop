@@ -25,4 +25,5 @@ public record ViewOrderDetailsResponse(
         BigDecimal totalPrice,
         String status,
         String country,
-        String appliedCouponCode) { }
+        String appliedCouponCode,
+        String paymentReference) { }

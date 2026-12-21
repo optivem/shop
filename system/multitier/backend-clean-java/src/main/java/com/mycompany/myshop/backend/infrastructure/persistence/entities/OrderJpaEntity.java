@@ -90,6 +90,9 @@ public class OrderJpaEntity {
     @Column(name = "owner_name", nullable = true)
     private String ownerName;
 
+    @Column(name = "payment_reference", nullable = true)
+    private String paymentReference;
+
     // Identity is the database id; the hash code is constant per class so it survives the id being assigned on save.
     @Override
     public boolean equals(Object other) {

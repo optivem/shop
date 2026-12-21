@@ -223,6 +223,7 @@ class OrderControllerIntegrationTest {
             new BigDecimal("22.00"),
             "PLACED",
             "US",
+            null,
             null);
         when(viewOrderDetails.execute(new ViewOrderDetailsRequest("ORD-001", CALLER))).thenReturn(Result.ok(response));
 

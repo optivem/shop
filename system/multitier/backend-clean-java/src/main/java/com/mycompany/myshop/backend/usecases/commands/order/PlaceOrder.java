@@ -5,6 +5,8 @@ import com.mycompany.myshop.backend.domain.entities.Order;
 import com.mycompany.myshop.backend.domain.exceptions.ValidationException;
 import com.mycompany.myshop.backend.domain.gateways.ClockGateway;
 import com.mycompany.myshop.backend.domain.gateways.ErpGateway;
+import com.mycompany.myshop.backend.domain.gateways.PaymentGateway;
+import com.mycompany.myshop.backend.domain.values.Money;
 import com.mycompany.myshop.backend.domain.gateways.TaxGateway;
 import com.mycompany.myshop.backend.domain.repositories.CouponRepository;
 import com.mycompany.myshop.backend.domain.repositories.OrderRepository;
@@ -26,19 +28,25 @@ public class PlaceOrder implements UseCase<PlaceOrderRequest, PlaceOrderResponse
 
     private static final String MSG_COUPON_DOES_NOT_EXIST = "Coupon code %s does not exist";
 
+    // The token paid with when the request names none; the payment provider approves it.
+    static final String DEFAULT_PAYMENT_TOKEN = "tok_approved";
+
     private final OrderRepository orderRepository;
     private final CouponRepository couponRepository;
     private final ErpGateway erpGateway;
     private final TaxGateway taxGateway;
     private final ClockGateway clockGateway;
+    private final PaymentGateway paymentGateway;
 
     public PlaceOrder(OrderRepository orderRepository, CouponRepository couponRepository,
-                      ErpGateway erpGateway, TaxGateway taxGateway, ClockGateway clockGateway) {
+                      ErpGateway erpGateway, TaxGateway taxGateway, ClockGateway clockGateway,
+                      PaymentGateway paymentGateway) {
         this.orderRepository = orderRepository;
         this.couponRepository = couponRepository;
         this.erpGateway = erpGateway;
         this.taxGateway = taxGateway;
         this.clockGateway = clockGateway;
+        this.paymentGateway = paymentGateway;
     }
 
     // No try and no catch. Every step below can refuse, and each one says so by throwing; the
@@ -79,12 +87,17 @@ public class PlaceOrder implements UseCase<PlaceOrderRequest, PlaceOrderResponse
         var appliedCouponCode = coupon.map(Coupon::getCode).orElse(null);
         var orderNumber = OrderNumber.generate();
 
+        // The coupon is redeemed first and the payment taken last, once every step that can refuse the
+        // order has passed: a payment is never taken for an order that is not placed (UC-001 BR-13).
+        redeem(appliedCouponCode);
+        var paymentReference = takePayment(pricing.totalPrice(), request.getPaymentToken());
+
         var caller = request.getCaller();
         var order = Order.place(orderNumber, orderTimestamp, country, sku, pricing, appliedCouponCode,
-                caller == null ? null : caller.subject(), caller == null ? null : caller.username());
+                caller == null ? null : caller.subject(), caller == null ? null : caller.username(),
+                paymentReference);
 
         orderRepository.add(order);
-        redeem(appliedCouponCode);
 
         return Result.ok(new PlaceOrderResponse(orderNumber.value()));
     }
@@ -94,9 +107,19 @@ public class PlaceOrder implements UseCase<PlaceOrderRequest, PlaceOrderResponse
             return;
         }
         if (!couponRepository.tryRedeem(appliedCouponCode)) {
-            // Rolls the order back with it: that is what the transaction boundary is for.
+            // Nothing is stored and no payment is taken: the refusal ends the transaction.
             throw Coupon.usageLimitReached(appliedCouponCode);
         }
+    }
+
+    // Returns the provider's payment reference for the order's total.
+    private String takePayment(Money totalPrice, String paymentToken) {
+        // Nothing to pay for a free order (a full discount), so the provider is not asked to take 0.00.
+        if (totalPrice.amount().signum() <= 0) {
+            return null;
+        }
+        var token = paymentToken == null || paymentToken.isBlank() ? DEFAULT_PAYMENT_TOKEN : paymentToken;
+        return paymentGateway.pay(totalPrice, token).reference();
     }
 
     private Optional<Coupon> findCoupon(Optional<CouponCode> requestedCode) {

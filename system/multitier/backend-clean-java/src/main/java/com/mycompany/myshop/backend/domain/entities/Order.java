@@ -25,6 +25,9 @@ public class Order {
     // against) and their username for display. Both null for an order placed by no one in particular.
     private final String owner;
     private final String ownerName;
+    // The payment provider's reference for the payment taken when the order was placed; null for an
+    // order placed before payments, or a free one.
+    private final String paymentReference;
 
     // An Order comes into existence in one of two ways, and neither of them is `new`. `place` is the
     // domain's verb for the transition, sitting beside `deliver` and `cancel` instead of being spelled
@@ -38,8 +41,16 @@ public class Order {
 
     public static Order place(OrderNumber orderNumber, Instant orderTimestamp, Country country, Sku sku,
                               OrderPricing pricing, CouponCode appliedCouponCode, String owner, String ownerName) {
+        return place(orderNumber, orderTimestamp, country, sku, pricing, appliedCouponCode, owner, ownerName, null);
+    }
+
+    // one arg per persisted field -- the wide list is intrinsic to the order
+    @SuppressWarnings("java:S107")
+    public static Order place(OrderNumber orderNumber, Instant orderTimestamp, Country country, Sku sku,
+                              OrderPricing pricing, CouponCode appliedCouponCode, String owner, String ownerName,
+                              String paymentReference) {
         return new Order(orderNumber, orderTimestamp, country, sku, pricing, OrderStatus.PLACED,
-                appliedCouponCode, owner, ownerName);
+                appliedCouponCode, owner, ownerName, paymentReference);
     }
 
     public static Order restore(OrderNumber orderNumber, Instant orderTimestamp, Country country, Sku sku,
@@ -50,13 +61,22 @@ public class Order {
     public static Order restore(OrderNumber orderNumber, Instant orderTimestamp, Country country, Sku sku,
                                 OrderPricing pricing, OrderStatus status, CouponCode appliedCouponCode,
                                 String owner, String ownerName) {
+        return restore(orderNumber, orderTimestamp, country, sku, pricing, status, appliedCouponCode,
+                owner, ownerName, null);
+    }
+
+    // one arg per persisted field -- the wide list is intrinsic to the order
+    @SuppressWarnings("java:S107")
+    public static Order restore(OrderNumber orderNumber, Instant orderTimestamp, Country country, Sku sku,
+                                OrderPricing pricing, OrderStatus status, CouponCode appliedCouponCode,
+                                String owner, String ownerName, String paymentReference) {
         return new Order(orderNumber, orderTimestamp, country, sku, pricing, status, appliedCouponCode,
-                owner, ownerName);
+                owner, ownerName, paymentReference);
     }
 
     private Order(OrderNumber orderNumber, Instant orderTimestamp, Country country, Sku sku,
                   OrderPricing pricing, OrderStatus status, CouponCode appliedCouponCode,
-                  String owner, String ownerName) {
+                  String owner, String ownerName, String paymentReference) {
         Guard.notNull(orderNumber, OrderNumber.FIELD_NAME);
         Guard.notNull(orderTimestamp, "orderTimestamp");
         Guard.notNull(country, "country");
@@ -73,6 +93,7 @@ public class Order {
         this.appliedCouponCode = appliedCouponCode;
         this.owner = owner;
         this.ownerName = ownerName;
+        this.paymentReference = paymentReference;
     }
 
     // A refusal is thrown, not returned, because no caller does anything with it but stop: every
@@ -145,5 +166,9 @@ public class Order {
 
     public String getOwnerName() {
         return ownerName;
+    }
+
+    public String getPaymentReference() {
+        return paymentReference;
     }
 }

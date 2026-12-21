@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -24,11 +25,14 @@ import com.mycompany.myshop.core.exceptions.ValidationException;
 import com.mycompany.myshop.core.repositories.OrderRepository;
 import com.mycompany.myshop.core.services.external.ClockGateway;
 import com.mycompany.myshop.core.services.external.ErpGateway;
+import com.mycompany.myshop.core.dtos.external.PaymentPayResponse;
+import com.mycompany.myshop.core.services.external.PaymentGateway;
 import com.mycompany.myshop.core.services.external.TaxGateway;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -62,8 +66,20 @@ class OrderServiceTest {
     @Mock
     private OutboxStore outboxStore;
 
+    @Mock
+    private PaymentGateway paymentGateway;
+
     @InjectMocks
     private OrderService orderService;
+
+    // Every placed order takes a payment; approved unless a test says otherwise.
+    @BeforeEach
+    void approvePayments() {
+        var payment = new PaymentPayResponse();
+        payment.setStatus(PaymentPayResponse.APPROVED);
+        payment.setPaymentReference("PAY-000001");
+        lenient().when(paymentGateway.pay(any(), any())).thenReturn(payment);
+    }
 
     @Test
     void placeOrderAboveStockIsRejectedWithQuantityFieldError() {
@@ -125,6 +141,33 @@ class OrderServiceTest {
         verify(orderRepository).save(captor.capture());
         assertThat(captor.getValue().getOwner()).isEqualTo("customer-sub");
         assertThat(captor.getValue().getOwnerName()).isEqualTo("customer1");
+    }
+
+    @Test
+    void placeOrderPaysTheTotalWithTheDefaultTokenAndKeepsThePaymentReference() {
+        when(clockGateway.getCurrentTime()).thenReturn(NORMAL_TIME);
+        var product = new ErpProductDetailsResponse();
+        product.setPrice(new BigDecimal("10.00"));
+        when(erpGateway.getProductDetails("BOOK-123")).thenReturn(Optional.of(product));
+        var promotion = new ErpGetPromotionResponse();
+        promotion.setPromotionActive(false);
+        promotion.setDiscount(BigDecimal.ONE);
+        when(erpGateway.getPromotionDetails()).thenReturn(promotion);
+        when(couponService.getDiscount(null)).thenReturn(BigDecimal.ZERO);
+        var taxDetails = new TaxDetailsResponse();
+        taxDetails.setTaxRate(new BigDecimal("0.10"));
+        when(taxGateway.getTaxDetails("US")).thenReturn(Optional.of(taxDetails));
+
+        var request = new PlaceOrderRequest();
+        request.setSku("BOOK-123");
+        request.setQuantity(2);
+        request.setCountry("US");
+        orderService.placeOrder(request, CUSTOMER);
+
+        verify(paymentGateway).pay(new BigDecimal("22.00"), "tok_approved");
+        var captor = ArgumentCaptor.forClass(Order.class);
+        verify(orderRepository).save(captor.capture());
+        assertThat(captor.getValue().getPaymentReference()).isEqualTo("PAY-000001");
     }
 
     @Test

@@ -36,7 +36,8 @@ public class CheckoutPlacer {
         this.validator = validator;
     }
 
-    public CheckoutResult place(List<Cart.CartLine> lines, ShippingAddress address, String couponCode, CurrentUser user) {
+    public CheckoutResult place(List<Cart.CartLine> lines, ShippingAddress address, String couponCode, String paymentToken,
+                                CurrentUser user) {
         var placed = new ArrayList<CheckoutResult.PlacedLine>();
         var rejected = new ArrayList<CheckoutResult.RejectedLine>();
         for (var line : lines) {
@@ -45,6 +46,7 @@ public class CheckoutPlacer {
             request.setQuantity(line.quantity());
             request.setShippingAddress(address);
             request.setCouponCode(couponCode);
+            request.setPaymentToken(paymentToken);
             var reason = placeOne(request, user, placed);
             if (reason != null) {
                 rejected.add(new CheckoutResult.RejectedLine(line.sku(), line.quantity(), reason));

@@ -1,5 +1,7 @@
 package com.mycompany.myshop.backend.core.services;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
 import com.mycompany.myshop.backend.core.dtos.PlaceOrderRequest;
@@ -10,10 +12,13 @@ import com.mycompany.myshop.backend.core.outbox.OutboxStore;
 import com.mycompany.myshop.backend.core.repositories.OrderRepository;
 import com.mycompany.myshop.backend.core.services.external.ClockGateway;
 import com.mycompany.myshop.backend.core.services.external.ErpGateway;
+import com.mycompany.myshop.backend.core.dtos.external.PaymentPayResponse;
+import com.mycompany.myshop.backend.core.services.external.PaymentGateway;
 import com.mycompany.myshop.backend.core.services.external.TaxGateway;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -39,9 +44,20 @@ abstract class OrderServiceTestBase {
     protected IdempotencyKeyStore idempotencyKeyStore;
     @Mock
     protected OutboxStore outboxStore;
+    @Mock
+    protected PaymentGateway paymentGateway;
 
     @InjectMocks
     protected OrderService orderService;
+
+    // Every placed order takes a payment; approved unless a test says otherwise.
+    @BeforeEach
+    void approvePayments() {
+        var payment = new PaymentPayResponse();
+        payment.setStatus(PaymentPayResponse.APPROVED);
+        payment.setPaymentReference("PAY-000001");
+        lenient().when(paymentGateway.pay(any(), any())).thenReturn(payment);
+    }
 
     protected void givenNormalTime() {
         when(clockGateway.getCurrentTime()).thenReturn(NORMAL_TIME);

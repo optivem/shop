@@ -85,6 +85,7 @@ public class CheckoutController {
                                      @RequestParam(required = false, defaultValue = "") String country,
                                      @RequestParam(required = false) String saveAsDefault,
                                      @RequestParam(required = false, defaultValue = "") String couponCode,
+                                     @RequestParam(required = false) String paymentToken,
                                      HttpSession session, Authentication authentication, Model model) {
         var cart = Cart.of(session);
         if (cart.isEmpty()) {
@@ -105,7 +106,7 @@ public class CheckoutController {
 
         var target = SAVED.equals(choice) ? saved : entered.trimmed();
         var code = couponCode.isBlank() ? null : couponCode.trim();
-        var result = placer.place(cart.lines(), target, code, user);
+        var result = placer.place(cart.lines(), target, code, paymentToken, user);
 
         if (result.placed().isEmpty()) {
             // UC-009 8b: nothing was placed; the cart stays as it is.

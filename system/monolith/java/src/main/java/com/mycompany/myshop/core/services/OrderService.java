@@ -17,6 +17,7 @@ import com.mycompany.myshop.core.outbox.OutboxStore;
 import com.mycompany.myshop.core.repositories.OrderRepository;
 import com.mycompany.myshop.core.services.external.ClockGateway;
 import com.mycompany.myshop.core.services.external.ErpGateway;
+import com.mycompany.myshop.core.services.external.PaymentGateway;
 import com.mycompany.myshop.core.services.external.TaxGateway;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -38,6 +39,9 @@ public class OrderService {
     /** The status a successful place-order answers with (201 Created); stored with an idempotency key. */
     public static final int PLACE_ORDER_STATUS = 201;
 
+    /** The token paid with when the request names none; the payment provider approves it. */
+    static final String DEFAULT_PAYMENT_TOKEN = "tok_approved";
+
     private static final int MONEY_SCALE = 2;
     private static final int RATE_SCALE = 4;
     private static final MonthDay YEAR_END_RESTRICTED_MONTH_DAY = MonthDay.of(Month.DECEMBER, 31);
@@ -50,9 +54,13 @@ public class OrderService {
     private final CouponService couponService;
     private final IdempotencyKeyStore idempotencyKeyStore;
     private final OutboxStore outboxStore;
+    private final PaymentGateway paymentGateway;
 
+    // one arg per collaborator -- the order flow calls each external system and store it names
+    @SuppressWarnings("java:S107")
     public OrderService(OrderRepository orderRepository, ErpGateway erpGateway, TaxGateway taxGateway, ClockGateway clockGateway,
-                        CouponService couponService, IdempotencyKeyStore idempotencyKeyStore, OutboxStore outboxStore) {
+                        CouponService couponService, IdempotencyKeyStore idempotencyKeyStore, OutboxStore outboxStore,
+                        PaymentGateway paymentGateway) {
         this.orderRepository = orderRepository;
         this.erpGateway = erpGateway;
         this.taxGateway = taxGateway;
@@ -60,6 +68,7 @@ public class OrderService {
         this.couponService = couponService;
         this.idempotencyKeyStore = idempotencyKeyStore;
         this.outboxStore = outboxStore;
+        this.paymentGateway = paymentGateway;
     }
 
     @Transactional
@@ -138,6 +147,10 @@ public class OrderService {
             couponService.incrementUsageCount(appliedCouponCode);
         }
 
+        // Last, once every check that can refuse the order has passed, and before the order is stored:
+        // a payment is never taken for an order that is not placed (UC-001 BR-13).
+        order.setPaymentReference(takePayment(order.getTotalPrice(), request.getPaymentToken()));
+
         orderRepository.save(order);
 
         // Transactional outbox: the event row commits or rolls back with the order, so a relay can
@@ -146,6 +159,17 @@ public class OrderService {
                 new OrderPlaced(orderNumber, sku, quantity, order.getTotalPrice(), orderTimestamp));
 
         return response;
+    }
+
+    /** Takes the order's total and returns the provider's payment reference. */
+    private String takePayment(BigDecimal totalPrice, String paymentToken) {
+        // Nothing to pay for a free order (a full discount), so the provider is not asked to take 0.00.
+        if (totalPrice.signum() <= 0) {
+            return null;
+        }
+        var token = paymentToken == null || paymentToken.isBlank() ? DEFAULT_PAYMENT_TOKEN : paymentToken;
+        var payment = paymentGateway.pay(totalPrice, token);
+        return payment.getPaymentReference();
     }
 
     // Intermediate amounts stay exact; each value is rounded exactly once, here, to the scale of the
@@ -343,6 +367,7 @@ public class OrderService {
         response.setCountry(order.getCountry());
         response.setAppliedCouponCode(order.getAppliedCouponCode());
         response.setShippingAddress(toShippingAddress(order.getShippingAddress()));
+        response.setPaymentReference(order.getPaymentReference());
 
         return response;
     }

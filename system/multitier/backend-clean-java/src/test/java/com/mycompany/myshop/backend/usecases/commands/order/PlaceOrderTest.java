@@ -8,6 +8,8 @@ import com.mycompany.myshop.backend.domain.values.Promotion;
 import com.mycompany.myshop.backend.domain.values.TaxRate;
 import com.mycompany.myshop.backend.domain.gateways.ClockGateway;
 import com.mycompany.myshop.backend.domain.gateways.ErpGateway;
+import com.mycompany.myshop.backend.domain.gateways.PaymentGateway;
+import com.mycompany.myshop.backend.domain.values.Payment;
 import com.mycompany.myshop.backend.domain.gateways.TaxGateway;
 import com.mycompany.myshop.backend.domain.repositories.CouponRepository;
 import com.mycompany.myshop.backend.domain.repositories.OrderRepository;
@@ -15,6 +17,7 @@ import com.mycompany.myshop.backend.domain.values.Country;
 import com.mycompany.myshop.backend.domain.values.Money;
 import com.mycompany.myshop.backend.domain.values.Rate;
 import com.mycompany.myshop.backend.domain.values.Sku;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -27,6 +30,9 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -44,9 +50,17 @@ class PlaceOrderTest {
     private TaxGateway taxGateway;
     @Mock
     private ClockGateway clockGateway;
+    @Mock
+    private PaymentGateway paymentGateway;
 
     @InjectMocks
     private PlaceOrder placeOrder;
+
+    // Every placed order takes a payment; approved unless a test says otherwise.
+    @BeforeEach
+    void approvePayments() {
+        lenient().when(paymentGateway.pay(any(), any())).thenReturn(Payment.approved("PAY-000001"));
+    }
 
     private static final Instant NORMAL_TIME = Instant.parse("2025-06-15T10:00:00Z");
     private static final Instant DEC_31_YEAR_END_BLACKOUT = Instant.parse("2025-12-31T23:59:00Z");
@@ -63,6 +77,23 @@ class PlaceOrderTest {
         var captor = ArgumentCaptor.forClass(Order.class);
         verify(orderRepository).add(captor.capture());
         assertSavedOrder(captor.getValue(), result.value());
+    }
+
+    @Test
+    void placeOrderPaysTheTotalWithTheDefaultTokenAndKeepsThePaymentReference() {
+        givenNormalTime();
+        givenProductExists("BOOK-123", Money.of("10.00"));
+        givenNoPromotion();
+        givenTaxRate("US", Rate.of("0.10"));
+
+        placeOrder.execute(buildRequest("BOOK-123", 2, "US"));
+
+        var amount = ArgumentCaptor.forClass(Money.class);
+        verify(paymentGateway).pay(amount.capture(), eq("tok_approved"));
+        assertThat(amount.getValue().amount()).isEqualByComparingTo("22.00");
+        var captor = ArgumentCaptor.forClass(Order.class);
+        verify(orderRepository).add(captor.capture());
+        assertThat(captor.getValue().getPaymentReference()).isEqualTo("PAY-000001");
     }
 
     // Each of these refusals is thrown by a different step of the pipeline and none of them is

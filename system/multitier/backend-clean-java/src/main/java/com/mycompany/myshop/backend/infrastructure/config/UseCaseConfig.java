@@ -3,6 +3,7 @@ package com.mycompany.myshop.backend.infrastructure.config;
 import com.mycompany.myshop.backend.domain.gateways.ClockGateway;
 import com.mycompany.myshop.backend.infrastructure.external.clock.ClockGatewayQueryClock;
 import com.mycompany.myshop.backend.domain.gateways.ErpGateway;
+import com.mycompany.myshop.backend.domain.gateways.PaymentGateway;
 import com.mycompany.myshop.backend.domain.gateways.TaxGateway;
 import com.mycompany.myshop.backend.domain.repositories.CouponRepository;
 import com.mycompany.myshop.backend.domain.repositories.OrderRepository;
@@ -58,9 +59,10 @@ public class UseCaseConfig {
     @Bean
     UseCase<PlaceOrderRequest, PlaceOrderResponse> placeOrder(
             OrderRepository orderRepository, CouponRepository couponRepository, ErpGateway erpGateway,
-            TaxGateway taxGateway, ClockGateway clockGateway, TransactionRunner transactionRunner) {
+            TaxGateway taxGateway, ClockGateway clockGateway, PaymentGateway paymentGateway,
+            TransactionRunner transactionRunner) {
         return transacted("PlaceOrder", transactionRunner, new PlaceOrder(orderRepository,
-                couponRepository, erpGateway, taxGateway, clockGateway));
+                couponRepository, erpGateway, taxGateway, clockGateway, paymentGateway));
     }
 
     @Bean
