@@ -15,6 +15,8 @@ export interface ViewOrderResponse {
   totalPrice: string;
   country?: string;
   appliedCouponCode?: string | null;
+  /** The Payment provider's reference for the order's payment; null for a free order. API only: unset on the UI. */
+  paymentReference?: string | null;
   status: string;
   /** Null for an order placed without an address (Quick order); not read by the UI channel. */
   shippingAddress?: ShippingAddress | null;

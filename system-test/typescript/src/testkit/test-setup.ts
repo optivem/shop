@@ -10,11 +10,14 @@ import { ClockRealDriver } from './driver/adapter/external/clock/clock-real-driv
 import { ClockStubDriver } from './driver/adapter/external/clock/clock-stub-driver.js';
 import { TaxRealDriver } from './driver/adapter/external/tax/tax-real-driver.js';
 import { TaxStubDriver } from './driver/adapter/external/tax/tax-stub-driver.js';
+import { PaymentRealDriver } from './driver/adapter/external/payment/payment-real-driver.js';
+import { PaymentStubDriver } from './driver/adapter/external/payment/payment-stub-driver.js';
 import { KafkaOrderPlacedEventsDriver } from './driver/adapter/events/kafka-order-placed-events-driver.js';
 import { KeycloakIdentityProviderDriver } from './driver/adapter/external/identity/keycloak-identity-provider-driver.js';
 import type { ErpDriver } from './driver/port/external/erp/erp-driver.js';
 import type { ClockDriver } from './driver/port/external/clock/clock-driver.js';
 import type { TaxDriver } from './driver/port/external/tax/tax-driver.js';
+import type { PaymentDriver } from './driver/port/external/payment/payment-driver.js';
 import { test, type Browser } from '@playwright/test';
 import { ChannelType, type ChannelTypeValue } from './channel/channel-type.js';
 import { channelModeFromEnv } from './dsl/core/env.js';
@@ -47,6 +50,7 @@ export function createScenario(options: ScenarioOptions = {}): ScenarioDsl {
     taxDriver: createTaxDriver(config, mode),
     identityProviderDriverFactory: () => new KeycloakIdentityProviderDriver(config.keycloakUrl),
     orderPlacedEventsDriverFactory: () => createOrderPlacedEventsDriver(config),
+    paymentDriverFactory: () => createPaymentDriver(config, mode),
   });
 
   const useCaseContext = new UseCaseContext(mode);
@@ -89,4 +93,9 @@ function createClockDriver(config: TestConfig, mode: ExternalSystemMode): ClockD
 function createTaxDriver(config: TestConfig, mode: ExternalSystemMode): TaxDriver {
   if (mode === 'stub') return new TaxStubDriver(config.externalSystems.tax.url);
   return new TaxRealDriver(config.externalSystems.tax.url);
+}
+
+function createPaymentDriver(config: TestConfig, mode: ExternalSystemMode): PaymentDriver {
+  if (mode === 'stub') return new PaymentStubDriver(config.externalSystems.payment.url);
+  return new PaymentRealDriver(config.externalSystems.payment.url);
 }

@@ -418,6 +418,12 @@ export class ThenCheckedOutOrder extends BaseThenCheckoutStep {
     });
   }
 
+  hasPaymentReference(expectedPaymentReference: string): this {
+    return this.add((order) => {
+      expect(order.paymentReference ?? null, 'Order payment reference').toBe(expectedPaymentReference);
+    });
+  }
+
   hasCountryCode(expectedCountry: string): this {
     return this.add((order) => {
       new ViewOrderVerification(order, this.stage.useCaseContext).countryCode(expectedCountry);

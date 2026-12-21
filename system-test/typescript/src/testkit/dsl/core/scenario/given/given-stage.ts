@@ -7,6 +7,7 @@ import { ThenContractStage } from '../then/then-contract.js';
 import { DefaultGivens } from './default-givens.js';
 import { GivenClock } from './given-clock.js';
 import { GivenErp } from './given-erp.js';
+import { GivenPayment } from './given-payment.js';
 import { GivenProduct } from './given-product.js';
 import { GivenProducts } from './given-products.js';
 import { GivenPromotion } from './given-promotion.js';
@@ -33,6 +34,10 @@ export class GivenStage implements IGivenStage {
 
   erp(): GivenErp {
     return new GivenErp(this, this.ctx);
+  }
+
+  payment(): GivenPayment {
+    return new GivenPayment(this, this.ctx);
   }
 
   product(): GivenProduct {

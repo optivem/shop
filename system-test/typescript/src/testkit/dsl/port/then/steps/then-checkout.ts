@@ -77,6 +77,8 @@ export interface ThenCheckedOutOrder extends PromiseLike<void> {
   hasDiscountRate(expectedDiscountRate: string): this;
   hasDiscountAmount(expectedDiscountAmount: string): this;
   hasAppliedCoupon(expectedCouponCode?: string | null): this;
+  /** The order keeps the Payment provider's reference for its payment. */
+  hasPaymentReference(expectedPaymentReference: string): this;
   /** The country as a code, such as "DE", not an alias: checkout offers only real shipping countries. */
   hasCountryCode(expectedCountry: string): this;
   /** The shipping address, with its country as a code, not an alias. */

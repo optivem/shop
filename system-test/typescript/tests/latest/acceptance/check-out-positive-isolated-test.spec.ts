@@ -3,11 +3,12 @@ import { criteria } from '../../commons/criteria.js';
 import { DELL_XPS, HP_15, LOGI_MX3S } from './base/browse-catalog-background.js';
 import { ANA_NOVAK_BERLIN, JANE_BROWN_LONDON, JOHN_SMITH_NEW_YORK, givenTheCatalogAndSavedAddress } from './base/check-out-background.js';
 
-// Isolated: stages the shared ERP stub's product list and saves the shared test customer's profile.
+// Isolated: stages the shared ERP and Payment stubs and saves the shared test customer's profile.
 // The cart lives in the browser and only the UI checks it out; there is no checkout API. The orders it places are
 // checked through the order API.
 
 const SUMMER2025 = 'SUMMER2025';
+const PAYMENT_REFERENCE = 'PAY-ACC-000001';
 
 const taxCases = [
     { label: 'US', address: JOHN_SMITH_NEW_YORK, country: 'US', taxRate: '0.00' },
@@ -220,6 +221,23 @@ test.describe('@isolated', () => {
                 .linksEachOrderToItsDetails()
                 .offersViewMyOrdersAndContinueShopping()
                 .hasCartLines();
+        });
+
+        test('shouldPlaceTheOrderWithThePaymentReferenceWhenThePaymentIsApproved', criteria('UC-009.14'), async ({ scenario }) => {
+            await givenTheCatalogAndSavedAddress(scenario, ANA_NOVAK_BERLIN)
+                .payment()
+                .approves(PAYMENT_REFERENCE)
+                .when()
+                .checkOut()
+                .withCartContaining(HP_15, 1)
+                .withOrderPlaced()
+                .then()
+                .shouldSucceed()
+                .checkout()
+                .confirmsOrdersFor(HP_15)
+                .and()
+                .orderFor(HP_15)
+                .hasPaymentReference(PAYMENT_REFERENCE);
         });
     });
 });

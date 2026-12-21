@@ -10,7 +10,7 @@ import {
     givenTheCatalogAndTaxRates,
 } from './base/check-out-background.js';
 
-// Isolated: stages the shared ERP stub's product list and saves the shared test customer's profile.
+// Isolated: stages the shared ERP and Payment stubs and saves the shared test customer's profile.
 // The cart lives in the browser and only the UI checks it out; there is no checkout API.
 //
 // The @UC-009.10 scenarios (first order) sign in as a new customer, who has no saved profile. The @UC-009.11 scenarios
@@ -19,6 +19,8 @@ import {
 
 const PLEASE_CORRECT_THE_ADDRESS = 'Please correct the shipping address.';
 const NO_ORDER_WAS_PLACED = 'No order was placed.';
+const PAYMENT_WAS_DECLINED = 'Payment was declined';
+const PAYMENT_IS_TEMPORARILY_UNAVAILABLE = 'Payment is temporarily unavailable';
 
 const missingFieldCases = [
     { label: 'first_name', field: 'first name', expectedError: 'First name is required' },
@@ -253,6 +255,44 @@ test.describe('@isolated', () => {
                 .saysRejected(HP_15, 'Coupon code INVALIDCOUPON does not exist')
                 .saysRejected(DELL_XPS, 'Coupon code INVALIDCOUPON does not exist')
                 .hasCartLines(HP_15, DELL_XPS);
+        });
+
+        test('shouldPlaceNoOrderAndKeepTheCartWhenThePaymentIsDeclined', criteria('UC-009.15'), async ({ scenario }) => {
+            await givenTheCatalogAndSavedAddress(scenario, ANA_NOVAK_BERLIN)
+                .payment()
+                .declines()
+                .when()
+                .checkOut()
+                .withCartContaining(HP_15, 2)
+                .withOrderPlaced()
+                .then()
+                .shouldSucceed()
+                .checkout()
+                .isShown()
+                .confirmsNoOrder()
+                .showsMessage(NO_ORDER_WAS_PLACED)
+                .saysRejected(HP_15, PAYMENT_WAS_DECLINED)
+                .hasCartLines(HP_15)
+                .hasCartLineQuantity(HP_15, 2);
+        });
+
+        test('shouldPlaceNoOrderWhenThePaymentProviderIsUnavailable', criteria('UC-009.16'), async ({ scenario }) => {
+            await givenTheCatalogAndSavedAddress(scenario, ANA_NOVAK_BERLIN)
+                .payment()
+                .unavailable()
+                .when()
+                .checkOut()
+                .withCartContaining(HP_15, 1)
+                .withOrderPlaced()
+                .then()
+                .shouldSucceed()
+                .checkout()
+                .isShown()
+                .confirmsNoOrder()
+                .showsMessage(NO_ORDER_WAS_PLACED)
+                .saysRejected(HP_15, PAYMENT_IS_TEMPORARILY_UNAVAILABLE)
+                .hasCartLines(HP_15)
+                .hasCartLineQuantity(HP_15, 1);
         });
     });
 });

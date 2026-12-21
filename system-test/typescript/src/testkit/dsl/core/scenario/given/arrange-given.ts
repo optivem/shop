@@ -1,6 +1,6 @@
 import type { UseCaseContext } from '../../shared/use-case-context.js';
 import type { AppContext } from '../app-context.js';
-import type { ScenarioContext } from '../scenario-context.js';
+import type { PaymentConfig, ScenarioContext } from '../scenario-context.js';
 import { DefaultGivens } from './default-givens.js';
 import { placeGivenOrder } from './place-given-order.js';
 import { saveGivenProfile } from './save-given-profile.js';
@@ -11,7 +11,7 @@ export interface ArrangeGivenOptions {
 }
 
 /**
- * Sets up everything the Given stage declared (a new customer, clock, tax, promotion, products, ERP availability, coupons, orders, profiles), supplying the
+ * Sets up everything the Given stage declared (a new customer, clock, tax, promotion, products, ERP availability, coupons, orders, profiles, the Payment provider's answer), supplying the
  * defaults the given orders need, and then selects the identity the scenario action runs as.
  */
 export async function arrangeGiven(
@@ -89,5 +89,23 @@ export async function arrangeGiven(
     await saveGivenProfile(app, ctx, profileConfig);
   }
 
+  // After the orders given are placed, so a declining or unavailable provider fails only the scenario's own.
+  if (ctx.paymentConfig) {
+    await stagePayment(app, ctx.paymentConfig);
+  }
+
   app.actAs(await ctx.loggedInIdentity());
+}
+
+async function stagePayment(app: AppContext, paymentConfig: PaymentConfig): Promise<void> {
+  const payment = app.payment();
+  const staged =
+    paymentConfig.outcome === 'approved'
+      ? await payment.returnsApproved(paymentConfig.paymentReference ?? '')
+      : paymentConfig.outcome === 'declined'
+        ? await payment.returnsDeclined()
+        : await payment.returnsUnavailable();
+  if (!staged.success) {
+    throw new Error(`Failed to stage the Payment provider (${paymentConfig.outcome}): ${staged.error.message}`);
+  }
 }

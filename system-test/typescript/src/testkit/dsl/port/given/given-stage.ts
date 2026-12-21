@@ -1,5 +1,6 @@
 import type { GivenClock } from './steps/given-clock.js';
 import type { GivenErp } from './steps/given-erp.js';
+import type { GivenPayment } from './steps/given-payment.js';
 import type { GivenProduct } from './steps/given-product.js';
 import type { GivenProducts } from './steps/given-products.js';
 import type { GivenPromotion } from './steps/given-promotion.js';
@@ -14,6 +15,8 @@ import type { ThenStage } from '../then/then-stage.js';
 export interface GivenStage {
   clock(): GivenClock;
   erp(): GivenErp;
+  /** The Payment provider's answer to every payment of the scenario. */
+  payment(): GivenPayment;
   product(): GivenProduct;
   /** Stages the ERP product list; it replaces the default product, so a list scenario sees only what it stages. */
   products(): GivenProducts;

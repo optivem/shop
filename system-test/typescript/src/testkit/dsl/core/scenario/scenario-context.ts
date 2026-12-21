@@ -92,6 +92,13 @@ export interface NewCustomerConfig {
   signedUp?: boolean;
 }
 
+/** The Payment provider's answer to every payment of the scenario. */
+export interface PaymentConfig {
+  outcome: 'approved' | 'declined' | 'unavailable';
+  /** The reference an approved payment returns; only used when approved. */
+  paymentReference?: string;
+}
+
 export class ScenarioContext {
   clockConfig: ClockConfig | null = null;
   productConfigs: ProductConfig[] = [];
@@ -110,6 +117,8 @@ export class ScenarioContext {
   erpUnavailable = false;
   /** When set, every ERP call answers only after the system's outbound timeout, whatever is staged. */
   erpSlow = false;
+  /** When set, the Payment provider is staged to answer every payment this way, after the given orders are placed. */
+  paymentConfig: PaymentConfig | null = null;
   readonly customers = new CustomerAliases();
   private loggedIn: () => UserIdentity | Promise<UserIdentity> = () => UserIdentity.DEFAULT;
   private loggedInChosen = false;
