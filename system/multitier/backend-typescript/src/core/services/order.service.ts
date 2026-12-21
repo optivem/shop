@@ -21,6 +21,7 @@ import { ErpGateway } from './external/erp.gateway';
 import { ClockGateway } from './external/clock.gateway';
 import { TaxGateway } from './external/tax.gateway';
 import { PaymentGateway } from './external/payment.gateway';
+import { PAYMENT_APPROVED } from '../dtos/external/payment-pay-response.dto';
 import { CouponService } from './coupon.service';
 import {
   IdempotencyKeyStore,
@@ -55,6 +56,8 @@ export class OrderService {
 
   /** The token paid with when the request names none; the payment provider approves it. */
   static readonly DEFAULT_PAYMENT_TOKEN = 'tok_approved';
+
+  static readonly PAYMENT_DECLINED = 'Payment was declined';
 
   /**
    * Places an order. With an Idempotency-Key, a repeat of the same request inside 24 hours answers
@@ -247,6 +250,10 @@ export class OrderService {
       ? paymentToken
       : OrderService.DEFAULT_PAYMENT_TOKEN;
     const payment = await this.paymentGateway.pay(totalPrice.toNumber(), token);
+    if (payment.status !== PAYMENT_APPROVED) {
+      // Rolls back the coupon use and the idempotency key with it: no order is placed.
+      throw new ValidationException(OrderService.PAYMENT_DECLINED);
+    }
     return payment.paymentReference ?? null;
   }
 

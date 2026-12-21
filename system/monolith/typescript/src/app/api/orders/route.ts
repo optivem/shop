@@ -9,15 +9,16 @@ import {
   tryIncrementCouponUsage,
   type OrderFilter,
 } from '@/lib/db';
-import { ErpUnavailableError, getCurrentTime, getProductDetails, getPromotionDetails, getTaxDetails } from '@/lib/external';
+import { ErpUnavailableError, PaymentUnavailableError, getCurrentTime, getProductDetails, getPromotionDetails, getTaxDetails } from '@/lib/external';
 import { stockError } from '@/lib/stock';
 import { parsePlaceOrderRequest } from '@/lib/validation';
-import { takePayment } from '@/lib/payment';
+import { PaymentDeclinedError, takePayment } from '@/lib/payment';
 import {
   badRequestResponse,
   validationErrorResponse,
   generalValidationErrorResponse,
   erpUnavailableResponse,
+  paymentUnavailableResponse,
   internalErrorResponse,
   unauthorizedResponse,
 } from '@/lib/errors';
@@ -116,7 +117,12 @@ async function persistOrder(
         throw new OrderRejection(couponErrorResponse(usageLimitExceededMessage(appliedCouponCode)));
       }
       // Last, once every check that can refuse the order has passed, and before the order is stored.
-      const paymentReference = await takePayment(order.totalPrice, paymentToken);
+      // A declined payment rolls back the coupon use and the idempotency key with it: no order is placed.
+      const paymentReference = await takePayment(order.totalPrice, paymentToken).catch((error: unknown) => {
+        throw error instanceof PaymentDeclinedError
+          ? new OrderRejection(generalValidationErrorResponse(error.message))
+          : error;
+      });
       await insertOrder({ ...order, paymentReference }, db);
       await appendOrderPlaced(db, {
         orderNumber: order.orderNumber,
@@ -289,6 +295,9 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     if (error instanceof ErpUnavailableError) {
       return erpUnavailableResponse(error);
+    }
+    if (error instanceof PaymentUnavailableError) {
+      return paymentUnavailableResponse(error);
     }
     return internalErrorResponse(error);
   }

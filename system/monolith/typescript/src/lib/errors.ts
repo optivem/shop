@@ -143,6 +143,24 @@ export function erpUnavailableResponse(error: unknown) {
   );
 }
 
+// The payment provider's failure details (URL, status, body) are logged server-side only; the client
+// is told payment is temporarily unavailable. No order was stored.
+const PAYMENT_UNAVAILABLE_DETAIL = 'Payment is temporarily unavailable';
+
+export function paymentUnavailableResponse(error: unknown) {
+  logger.error('Payment provider unavailable', error);
+  return problemResponse(
+    {
+      type: `${BASE_URL}/service-unavailable`,
+      title: 'Service Unavailable',
+      status: 503,
+      detail: PAYMENT_UNAVAILABLE_DETAIL,
+      timestamp: new Date().toISOString(),
+    },
+    { status: 503, headers: { 'Retry-After': ERP_RETRY_AFTER_SECONDS } }
+  );
+}
+
 // The exception is logged server-side only. Its message can carry internals (SQL, connection
 // strings, stack fragments), so the client gets a generic detail instead.
 const GENERAL_ERROR_DETAIL = 'An unexpected error occurred. Please try again later.';

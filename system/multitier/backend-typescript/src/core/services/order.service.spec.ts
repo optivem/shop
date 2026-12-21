@@ -7,6 +7,7 @@ import { ShippingAddressRequest } from '../dtos/shipping-address.dto';
 import { ValidationException } from '../exceptions/validation.exception';
 import { ConcurrentModificationException } from '../exceptions/concurrent-modification.exception';
 import { NotExistValidationException } from '../exceptions/not-exist-validation.exception';
+import { PaymentUnavailableException } from '../exceptions/payment-unavailable.exception';
 import { OrderService } from './order.service';
 import type { ErpGateway } from './external/erp.gateway';
 import type { TaxGateway } from './external/tax.gateway';
@@ -239,6 +240,37 @@ describe('OrderService', () => {
       await service.placeOrder(request, CUSTOMER);
 
       expect(paymentGateway.pay).toHaveBeenCalledWith(11, 'tok_custom');
+    });
+
+    it('places no order when the payment is declined', async () => {
+      givenNoDiscount();
+      paymentGateway.pay.mockResolvedValue({
+        status: 'DECLINED',
+        reason: 'Card declined',
+      });
+
+      const error = await service
+        .placeOrder(buildRequest('BOOK-123', 1, 'US'), CUSTOMER)
+        .catch((e: unknown) => e);
+
+      expect(error).toBeInstanceOf(ValidationException);
+      expect((error as ValidationException).message).toBe(
+        'Payment was declined',
+      );
+      expect(orderRepository.save).not.toHaveBeenCalled();
+      expect(orderPlacedOutbox.append).not.toHaveBeenCalled();
+    });
+
+    it('places no order when the provider is unavailable', async () => {
+      givenNoDiscount();
+      paymentGateway.pay.mockRejectedValue(
+        new PaymentUnavailableException('down'),
+      );
+
+      await expect(
+        service.placeOrder(buildRequest('BOOK-123', 1, 'US'), CUSTOMER),
+      ).rejects.toThrow(PaymentUnavailableException);
+      expect(orderRepository.save).not.toHaveBeenCalled();
     });
 
     it('takes no payment for a free order', async () => {

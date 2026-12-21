@@ -14,6 +14,7 @@ import { ValidationException } from '../../core/exceptions/validation.exception'
 import { NotExistValidationException } from '../../core/exceptions/not-exist-validation.exception';
 import { ConcurrentModificationException } from '../../core/exceptions/concurrent-modification.exception';
 import { ErpUnavailableException } from '../../core/exceptions/erp-unavailable.exception';
+import { PaymentUnavailableException } from '../../core/exceptions/payment-unavailable.exception';
 import { RequestValidationException } from './request-validation.exception';
 
 // Types are built from one short base so line widths (and thus Prettier's
@@ -31,6 +32,8 @@ const SERVICE_UNAVAILABLE_TYPE_URI = `${PROBLEM_TYPE_BASE_URI}/service-unavailab
 // strings, stack fragments), so the client gets a generic detail instead.
 const GENERAL_ERROR_DETAIL =
   'An unexpected error occurred. Please try again later.';
+// The payment provider's failure details (URL, status, body) are logged server-side only; no order was stored.
+const PAYMENT_UNAVAILABLE_DETAIL = 'Payment is temporarily unavailable';
 // The ERP failure details (URL, status, body) are logged server-side only.
 const ERP_UNAVAILABLE_DETAIL =
   "Product information can't be retrieved right now";
@@ -62,6 +65,8 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       this.handleValidationException(exception, response);
     } else if (exception instanceof ErpUnavailableException) {
       this.handleErpUnavailableException(exception, response);
+    } else if (exception instanceof PaymentUnavailableException) {
+      this.handlePaymentUnavailableException(exception, response);
     } else if (exception instanceof ConcurrentModificationException) {
       this.handleConflictException(exception, response);
     } else if (exception instanceof UnauthorizedException) {
@@ -147,6 +152,27 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       title: 'Service Unavailable',
       status: 503,
       detail: ERP_UNAVAILABLE_DETAIL,
+      timestamp: new Date().toISOString(),
+      ...traceIdField(),
+    };
+    response
+      .status(503)
+      .set('Retry-After', ERP_RETRY_AFTER_SECONDS)
+      .type('application/problem+json')
+      .json(body);
+  }
+
+  private handlePaymentUnavailableException(
+    ex: PaymentUnavailableException,
+    response: Response,
+  ) {
+    this.logger.error('Payment provider unavailable', ex.stack);
+
+    const body = {
+      type: SERVICE_UNAVAILABLE_TYPE_URI,
+      title: 'Service Unavailable',
+      status: 503,
+      detail: PAYMENT_UNAVAILABLE_DETAIL,
       timestamp: new Date().toISOString(),
       ...traceIdField(),
     };
