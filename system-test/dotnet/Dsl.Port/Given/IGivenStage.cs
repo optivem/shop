@@ -8,6 +8,8 @@ public interface IGivenStage
 {
     IGivenErp Erp();
 
+    IGivenPayment Payment();
+
     IGivenProduct Product();
 
     IGivenProducts Products();

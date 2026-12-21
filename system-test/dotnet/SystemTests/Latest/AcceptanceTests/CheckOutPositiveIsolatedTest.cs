@@ -4,7 +4,7 @@ using Optivem.Testing;
 namespace SystemTests.Latest.AcceptanceTests;
 
 /// <summary>
-/// Isolated: stages the shared ERP stub's product list and saves the shared test customer's profile.
+/// Isolated: stages the shared ERP and Payment stubs and saves the shared test customer's profile.
 /// The cart lives in the browser and only the UI checks it out; there is no checkout API. The orders it places are
 /// checked through the order API.
 /// </summary>
@@ -13,6 +13,7 @@ namespace SystemTests.Latest.AcceptanceTests;
 public class CheckOutPositiveIsolatedTest : BaseCheckOutTest
 {
     private const string Summer2025 = "SUMMER2025";
+    private const string PaymentReference = "PAY-ACC-000001";
 
     // Accessibility (FT Step 4): axe finds no serious or critical violation on the checkout.
     [Theory]
@@ -258,5 +259,27 @@ public class CheckOutPositiveIsolatedTest : BaseCheckOutTest
             .LinksEachOrderToItsDetails()
             .OffersViewMyOrdersAndContinueShopping()
             .HasCartLines();
+    }
+
+    [Theory]
+    [ChannelData(ChannelType.UI)]
+    [Trait("tag", "UC-009.14")]
+    public async Task ShouldPlaceTheOrderWithThePaymentReferenceWhenThePaymentIsApproved(Channel channel)
+    {
+        var then = GivenTheCatalogAndSavedAddress(channel, AnaNovakBerlin)
+            .Payment()
+            .Approves(PaymentReference)
+            .When().CheckOut()
+            .WithCartContaining(Hp15, 1)
+            .WithOrderPlaced()
+            .Then();
+
+        await then.ShouldSucceed()
+            .Checkout()
+            .ConfirmsOrdersFor(Hp15);
+
+        await then.ShouldSucceed()
+            .And().OrderFor(Hp15)
+            .HasPaymentReference(PaymentReference);
     }
 }

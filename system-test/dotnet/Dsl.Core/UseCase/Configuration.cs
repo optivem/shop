@@ -46,7 +46,7 @@ public class Configuration
     public ExternalSystemMode ExternalSystemMode => externalSystemMode;
     public ChannelMode ChannelMode => channelMode;
 
-    /// <summary>Only the Payment contract tests need it; fail fast if it is missing.</summary>
+    /// <summary>Only the Payment contract tests and the checkout scenarios that stage a payment need it; fail fast if it is missing.</summary>
     public string PaymentBaseUrl => paymentBaseUrl
         ?? throw new InvalidOperationException("Payment base URL is not configured. Set Payment:ApiBaseUrl in the appsettings file or PAYMENT_API_BASE_URL_<MODE>.");
 

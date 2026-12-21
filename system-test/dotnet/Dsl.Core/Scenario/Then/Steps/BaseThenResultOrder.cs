@@ -115,6 +115,14 @@ public abstract class BaseThenResultOrder<TSuccessResponse, TSuccessVerification
 
     IThenOrder IThenOrder.HasAppliedCoupon() => HasAppliedCoupon();
 
+    public TDerived HasPaymentReference(string expectedPaymentReference)
+    {
+        _verifications.Add(v => v.PaymentReference(expectedPaymentReference));
+        return Self;
+    }
+
+    IThenOrder IThenOrder.HasPaymentReference(string expectedPaymentReference) => HasPaymentReference(expectedPaymentReference);
+
     public TDerived HasNoAppliedCoupon()
     {
         _verifications.Add(v => v.NoAppliedCoupon());

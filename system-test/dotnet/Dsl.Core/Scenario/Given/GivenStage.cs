@@ -25,6 +25,7 @@ namespace Dsl.Core.Scenario.Given
         private readonly DefaultGivens _defaults;
         private GivenClock? _clock;
         private GivenErp? _erp;
+        private GivenPayment? _payment;
         private GivenPromotion _promotion;
         private GivenNewCustomer? _newCustomer;
         private readonly CustomerAliases _customers = new();
@@ -53,6 +54,14 @@ namespace Dsl.Core.Scenario.Given
         }
 
         IGivenErp IGivenStage.Erp() => Erp();
+
+        public GivenPayment Payment()
+        {
+            _payment = new GivenPayment(this);
+            return _payment;
+        }
+
+        IGivenPayment IGivenStage.Payment() => Payment();
 
         public GivenProduct Product()
         {
@@ -247,6 +256,7 @@ namespace Dsl.Core.Scenario.Given
             await SetupErp();
             await SetupTax();
             await SetupMyShop();
+            await SetupPayment();
             _app.ActAs(await _loggedIn());
         }
 
@@ -288,6 +298,15 @@ namespace Dsl.Core.Scenario.Given
             if (_erp != null)
             {
                 await _erp.Execute(_app);
+            }
+        }
+
+        // After the orders given are placed, so a declining or unavailable provider fails only the scenario's own.
+        private async Task SetupPayment()
+        {
+            if (_payment != null)
+            {
+                await _payment.Execute(_app);
             }
         }
 

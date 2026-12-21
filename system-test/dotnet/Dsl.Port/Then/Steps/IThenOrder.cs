@@ -32,6 +32,9 @@ public interface IThenOrder
 
     IThenOrder HasAppliedCoupon();
 
+    /// <summary>The order keeps the Payment provider's reference for its payment.</summary>
+    IThenOrder HasPaymentReference(string expectedPaymentReference);
+
     /// <summary>The order used no coupon: the UI shows "None".</summary>
     IThenOrder HasNoAppliedCoupon();
 

@@ -19,6 +19,10 @@ public class ViewOrderResponse
     public required OrderStatus Status { get; set; }
     public required string Country { get; set; }
     public string? AppliedCouponCode { get; set; }
+
+    /// <summary>The Payment provider's reference for the order's payment; null for a free order. API only: null on the UI.</summary>
+    public string? PaymentReference { get; set; }
+
     public ShippingAddress? ShippingAddress { get; set; }
 
     /// <summary>UI only: whether the order details offer Cancel Order; null on the API.</summary>

@@ -10,13 +10,15 @@ namespace SystemTests.Latest.AcceptanceTests;
 // start from a saved address and choose "Ship to a different address": the same form and the same rules as on a
 // first order.
 
-/// <summary>Isolated: stages the shared ERP stub's product list and saves the shared test customer's profile.</summary>
+/// <summary>Isolated: stages the shared ERP and Payment stubs and saves the shared test customer's profile.</summary>
 [Collection("Isolated")]
 [Trait("Category", "isolated")]
 public class CheckOutNegativeIsolatedTest : BaseCheckOutTest
 {
     private const string PleaseCorrectTheAddress = "Please correct the shipping address.";
     private const string NoOrderWasPlaced = "No order was placed.";
+    private const string PaymentWasDeclined = "Payment was declined";
+    private const string PaymentIsTemporarilyUnavailable = "Payment is temporarily unavailable";
 
     [Theory]
     [ChannelData(ChannelType.UI)]
@@ -272,5 +274,47 @@ public class CheckOutNegativeIsolatedTest : BaseCheckOutTest
             .SaysRejected(Hp15, "Coupon code INVALIDCOUPON does not exist")
             .SaysRejected(DellXps, "Coupon code INVALIDCOUPON does not exist")
             .HasCartLines(Hp15, DellXps);
+    }
+
+    [Theory]
+    [ChannelData(ChannelType.UI)]
+    [Trait("tag", "UC-009.15")]
+    public async Task ShouldPlaceNoOrderAndKeepTheCartWhenThePaymentIsDeclined(Channel channel)
+    {
+        await GivenTheCatalogAndSavedAddress(channel, AnaNovakBerlin)
+            .Payment()
+            .Declines()
+            .When().CheckOut()
+            .WithCartContaining(Hp15, 2)
+            .WithOrderPlaced()
+            .Then().ShouldSucceed()
+            .Checkout()
+            .IsShown()
+            .ConfirmsNoOrder()
+            .ShowsMessage(NoOrderWasPlaced)
+            .SaysRejected(Hp15, PaymentWasDeclined)
+            .HasCartLines(Hp15)
+            .HasCartLineQuantity(Hp15, 2);
+    }
+
+    [Theory]
+    [ChannelData(ChannelType.UI)]
+    [Trait("tag", "UC-009.16")]
+    public async Task ShouldPlaceNoOrderAndKeepTheCartWhenThePaymentProviderIsUnavailable(Channel channel)
+    {
+        await GivenTheCatalogAndSavedAddress(channel, AnaNovakBerlin)
+            .Payment()
+            .Unavailable()
+            .When().CheckOut()
+            .WithCartContaining(Hp15, 1)
+            .WithOrderPlaced()
+            .Then().ShouldSucceed()
+            .Checkout()
+            .IsShown()
+            .ConfirmsNoOrder()
+            .ShowsMessage(NoOrderWasPlaced)
+            .SaysRejected(Hp15, PaymentIsTemporarilyUnavailable)
+            .HasCartLines(Hp15)
+            .HasCartLineQuantity(Hp15, 1);
     }
 }

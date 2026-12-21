@@ -230,6 +230,13 @@ public class ViewOrderVerification : ResponseVerification<ViewOrderResponse>
         return this;
     }
 
+    public ViewOrderVerification PaymentReference(string expectedPaymentReference)
+    {
+        Response.PaymentReference.ShouldBe(expectedPaymentReference,
+            $"Expected payment reference to be '{expectedPaymentReference}', but was '{Response.PaymentReference}'");
+        return this;
+    }
+
     public ViewOrderVerification NoAppliedCoupon()
     {
         Response.AppliedCouponCode.ShouldBeNull("Applied coupon code (none)");
