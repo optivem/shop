@@ -4,8 +4,8 @@ import type { ErpDriver } from '../../../driver/port/external/erp/erp-driver.js'
 import type { ClockDriver } from '../../../driver/port/external/clock/clock-driver.js';
 import type { TaxDriver } from '../../../driver/port/external/tax/tax-driver.js';
 import type { IdentityProviderDriver } from '../../../driver/port/external/identity/identity-provider-driver.js';
-import { UserIdentity } from '../../../driver/port/user-identity.js';
-import type { UserAccount } from '../../../driver/port/user-account.js';
+import { UserIdentity } from '../../../driver/port/shared/user-identity.js';
+import type { UserAccount } from '../../../driver/port/shared/user-account.js';
 import type { UseCaseContext } from '../shared/use-case-context.js';
 import { MyShopDsl } from '../usecase/MyShopDsl.js';
 

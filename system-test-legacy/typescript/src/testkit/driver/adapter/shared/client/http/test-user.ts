@@ -1,4 +1,4 @@
-import type { UserIdentity } from '../../../../port/user-identity.js';
+import type { UserIdentity } from '../../../../port/shared/user-identity.js';
 
 // Customers of the test realm (docker/keycloak/shop-realm.json), or a customer or admin created for the scenario.
 // Test credentials only.

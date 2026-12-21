@@ -16,7 +16,7 @@ import { GivenOrder } from './given-order.js';
 import { GivenProfile } from './given-profile.js';
 import { GivenNewCustomer } from './given-new-customer.js';
 import type { GivenStage as IGivenStage } from '../../../port/given/given-stage.js';
-import { UserIdentity } from '../../../../driver/port/user-identity.js';
+import { UserIdentity } from '../../../../driver/port/shared/user-identity.js';
 import { assertNotAwaited } from '../assert-not-awaited.js';
 
 export class GivenStage implements IGivenStage {

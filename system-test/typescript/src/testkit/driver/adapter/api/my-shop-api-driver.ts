@@ -35,7 +35,7 @@ import type { CheckOutResponse } from '../../port/dtos/CheckOutResponse.js';
 import type { CheckAccessibilityRequest } from '../../port/dtos/CheckAccessibilityRequest.js';
 import type { CheckAccessibilityResponse } from '../../port/dtos/CheckAccessibilityResponse.js';
 import type { MyShopDriver } from '../../port/my-shop-driver.js';
-import type { UserIdentity } from '../../port/user-identity.js';
+import type { UserIdentity } from '../../port/shared/user-identity.js';
 import { TestUsers, testUserOf, type TestUser } from '../shared/client/http/test-user.js';
 import { MyShopApiClient } from './client/MyShopApiClient.js';
 import { ApiIdentity } from './client/api-identity.js';

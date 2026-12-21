@@ -14,7 +14,7 @@ import type { ViewOrderResponse } from '../../port/dtos/ViewOrderResponse.js';
 import type { SystemError } from '../../port/dtos/errors/SystemError.js';
 import { RESET_FILTERS, type BrowseOrderHistoryRequest } from '../../port/dtos/BrowseOrderHistoryRequest.js';
 import type { BrowseOrderHistoryResponse } from '../../port/dtos/BrowseOrderHistoryResponse.js';
-import type { UserIdentity } from '../../port/user-identity.js';
+import type { UserIdentity } from '../../port/shared/user-identity.js';
 import type { PublishCouponRequest } from '../../port/dtos/PublishCouponRequest.js';
 import type { PublishCouponResponse } from '../../port/dtos/PublishCouponResponse.js';
 import type { BrowseCouponsRequest } from '../../port/dtos/BrowseCouponsRequest.js';

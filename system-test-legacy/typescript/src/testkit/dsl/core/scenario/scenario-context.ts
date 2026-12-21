@@ -4,7 +4,7 @@
 // and `app-context.ts` holds the active channel and driver registry.
 
 import type { OrderStatus } from '../../../common/domain/OrderStatus.js';
-import { UserIdentity } from '../../../driver/port/user-identity.js';
+import { UserIdentity } from '../../../driver/port/shared/user-identity.js';
 import { DEFAULTS } from './defaults.js';
 import { CustomerAliases } from './given/customer-aliases.js';
 

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { type Result, failure } from '../../../../common/result.js';
 import { nonEmptyOr } from '../../../../common/fallback.js';
-import type { UserAccount } from '../../../port/user-account.js';
+import type { UserAccount } from '../../../port/shared/user-account.js';
 import type { IdentityProviderDriver } from '../../../port/external/identity/identity-provider-driver.js';
 import type { IdentityProviderErrorResponse } from '../../../port/external/identity/dtos/errors/IdentityProviderErrorResponse.js';
 import { KeycloakAdminClient, REALM } from './client/KeycloakAdminClient.js';

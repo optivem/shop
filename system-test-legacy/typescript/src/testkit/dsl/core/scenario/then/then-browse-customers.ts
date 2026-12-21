@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test';
 import type { SystemError } from '../../../../driver/port/dtos/errors/SystemError.js';
 import type { BrowseCustomersResponse } from '../../../../driver/port/dtos/BrowseCustomersResponse.js';
-import { UserIdentity } from '../../../../driver/port/user-identity.js';
+import { UserIdentity } from '../../../../driver/port/shared/user-identity.js';
 import { BrowseCustomersVerification } from '../../usecase/usecases/BrowseCustomersVerification.js';
 import type { UseCaseContext } from '../../shared/use-case-context.js';
 import type { AppContext } from '../app-context.js';

@@ -8,7 +8,7 @@ import type { UseCaseContext } from '../../shared/use-case-context.js';
 import type { AppContext } from '../app-context.js';
 import { arrangeGiven } from '../given/arrange-given.js';
 import type { ScenarioContext } from '../scenario-context.js';
-import { UserIdentity } from '../../../../driver/port/user-identity.js';
+import { UserIdentity } from '../../../../driver/port/shared/user-identity.js';
 import type { OrderStatus } from '../../../../common/domain/OrderStatus.js';
 
 const ALL_CUSTOMERS = 'All customers';

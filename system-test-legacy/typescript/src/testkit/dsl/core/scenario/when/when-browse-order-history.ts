@@ -4,7 +4,7 @@ import type { AppContext } from '../app-context.js';
 import type { ScenarioContext } from '../scenario-context.js';
 import { ThenBrowseOrderHistoryResultStage } from '../then/then-browse-order-history.js';
 import { assertNotAwaited } from '../assert-not-awaited.js';
-import { UserIdentity } from '../../../../driver/port/user-identity.js';
+import { UserIdentity } from '../../../../driver/port/shared/user-identity.js';
 import { RESET_FILTERS } from '../../../../driver/port/dtos/BrowseOrderHistoryRequest.js';
 
 export class WhenBrowseOrderHistory {

@@ -1,5 +1,5 @@
 import type { Result } from '../../../../common/result.js';
-import type { UserAccount } from '../../user-account.js';
+import type { UserAccount } from '../../shared/user-account.js';
 import type { IdentityProviderErrorResponse } from './dtos/errors/IdentityProviderErrorResponse.js';
 
 /**

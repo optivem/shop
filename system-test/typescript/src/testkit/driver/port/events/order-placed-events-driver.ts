@@ -1,4 +1,4 @@
-import type { AsyncCloseable } from '../async-closeable.js';
+import type { AsyncCloseable } from '../shared/async-closeable.js';
 import type { OrderPlacedEvent } from './order-placed-event.js';
 
 /** Reads the OrderPlaced events shop publishes, to check them asynchronously. */

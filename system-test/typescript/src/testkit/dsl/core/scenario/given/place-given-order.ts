@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test';
-import { UserIdentity } from '../../../../driver/port/user-identity.js';
+import { UserIdentity } from '../../../../driver/port/shared/user-identity.js';
 import type { UseCaseContext } from '../../shared/use-case-context.js';
 import type { AppContext } from '../app-context.js';
 import { DEFAULTS } from '../defaults.js';

@@ -1,4 +1,4 @@
-import { UserIdentity } from '../../../../driver/port/user-identity.js';
+import { UserIdentity } from '../../../../driver/port/shared/user-identity.js';
 
 /**
  * Scenario-local mapping from customer aliases to test customers.

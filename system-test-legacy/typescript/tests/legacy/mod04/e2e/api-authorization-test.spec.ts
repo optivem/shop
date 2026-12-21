@@ -4,7 +4,7 @@ import { ApiIdentity } from '../../../../src/testkit/driver/adapter/api/client/a
 import { assertThatResult } from '../../../../src/testkit/common/result-assert.js';
 import { KeycloakIdentityProviderDriver } from '../../../../src/testkit/driver/adapter/external/identity/keycloak-identity-provider-driver.js';
 import { testUserOf } from '../../../../src/testkit/driver/adapter/shared/client/http/test-user.js';
-import { UserIdentity } from '../../../../src/testkit/driver/port/user-identity.js';
+import { UserIdentity } from '../../../../src/testkit/driver/port/shared/user-identity.js';
 
 // Runs only when a Keycloak URL is configured (KEYCLOAK_URL_REAL / KEYCLOAK_URL).
 test.skip(!config.keycloakUrl, 'Authorization tests require KEYCLOAK_URL to be set');

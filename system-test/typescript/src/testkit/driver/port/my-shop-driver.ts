@@ -1,6 +1,6 @@
 import type { Result } from '../../common/result.js';
-import type { ActingUserSelector } from './acting-user-selector.js';
-import type { AsyncCloseable } from './async-closeable.js';
+import type { ActingUserSelector } from './shared/acting-user-selector.js';
+import type { AsyncCloseable } from './shared/async-closeable.js';
 import type { GoToMyShopRequest } from './dtos/GoToMyShopRequest.js';
 import type { GoToMyShopResponse } from './dtos/GoToMyShopResponse.js';
 import type { PlaceOrderRequest } from './dtos/PlaceOrderRequest.js';
