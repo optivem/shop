@@ -288,6 +288,16 @@ jobs:
       - name: Restore Local Actions From Workflow Commit
         run: git checkout ${{ github.sha }} -- .github/actions   # the actions read cloud.yaml with gh optivem cloud settings
 
+      # The Helm charts of the kind path run no Kafka broker: `none` makes the test harnesses skip the OrderPlaced
+      # event test there, as on the cloud stacks; it runs on the Docker Compose target and locally (optivem/shop#555).
+      - name: Mark No Kafka Broker (kind)
+        if: inputs.deploy-target == 'kind'
+        run: |
+          {
+            echo "KAFKA_BOOTSTRAP_SERVERS_STUB=none"
+            echo "KAFKA_BOOTSTRAP_SERVERS_REAL=none"
+          } >> "$GITHUB_ENV"
+
       # The one sign-in switch (same detection as gh optivem cloud setup): a system without docker/keycloak/Dockerfile
       # leaves KEYCLOAK_URL_* unset, which keeps auth opt-out in the system tests.
       - name: Detect Keycloak
