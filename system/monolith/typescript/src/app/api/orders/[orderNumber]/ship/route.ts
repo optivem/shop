@@ -1,5 +1,5 @@
 import { type NextRequest, NextResponse } from 'next/server';
-import { findByOrderNumber, markOrderShipped } from '@/lib/db';
+import { findByOrderNumber, markOrderShipped, withLockedOrder } from '@/lib/db';
 import {
   carrierUnavailableResponse,
   conflictResponse,
@@ -33,9 +33,10 @@ export async function POST(
 
     const { trackingNumber } = await createShipment(order.order_number);
 
+    // The save checks the version read before the carrier was asked: an order that changed since keeps that change.
     let saved: boolean;
     try {
-      saved = await saveShipment(orderNumber, trackingNumber);
+      saved = await markOrderShipped(order, trackingNumber);
     } catch (error) {
       await cancelUnsavedShipment(orderNumber, trackingNumber);
       throw error;
@@ -54,31 +55,24 @@ export async function POST(
   }
 }
 
-// The order is read again after the carrier answered, and saved only if it is still PLACED. The update checks the
-// version that was just read, so a ship or cancel running at the same time cannot be overwritten.
-async function saveShipment(orderNumber: string, trackingNumber: string): Promise<boolean> {
-  const order = await findByOrderNumber(orderNumber);
-  return order?.status === 'PLACED' && markOrderShipped(order, trackingNumber);
-}
-
 // Cancels a shipment no shipped order refers to. A second request to ship the same order gets the same shipment
-// from the carrier, so one the order already holds is left alone. Never throws: the caller reports what went wrong.
+// from the carrier, so under the order's row lock: one the order already holds is left alone; otherwise the version
+// moves on, so a request still in flight with this shipment cannot save it. When the order cannot be locked or read,
+// nothing is cancelled: the next ship gets the same shipment back. Never throws: the caller reports what went wrong.
 async function cancelUnsavedShipment(orderNumber: string, trackingNumber: string): Promise<void> {
   try {
-    if ((await storedTrackingNumber(orderNumber)) !== trackingNumber) {
-      await cancelShipment(trackingNumber);
-    }
+    await withLockedOrder(orderNumber, async (order) => {
+      if (order.trackingNumber === trackingNumber) {
+        return;
+      }
+      await order.bumpVersion();
+      try {
+        await cancelShipment(trackingNumber);
+      } catch (error) {
+        logger.error(`Failed to cancel shipment ${trackingNumber} of order ${orderNumber} at the carrier`, error);
+      }
+    });
   } catch (error) {
-    logger.error(`Failed to cancel shipment ${trackingNumber} of order ${orderNumber} at the carrier`, error);
-  }
-}
-
-// An order that cannot be read either is treated as not holding the shipment, so the shipment is still cancelled.
-async function storedTrackingNumber(orderNumber: string): Promise<string | null | undefined> {
-  try {
-    return (await findByOrderNumber(orderNumber))?.tracking_number;
-  } catch (error) {
-    logger.warn(`Order ${orderNumber} could not be read before cancelling its shipment`, error);
-    return undefined;
+    logger.error(`Could not update order ${orderNumber} while releasing shipment ${trackingNumber}`, error);
   }
 }

@@ -334,7 +334,9 @@ export class OrderService {
     const { trackingNumber } =
       await this.carrierGateway.createShipment(orderNumber);
     try {
-      await this.saveShipment(orderNumber, trackingNumber);
+      // The save checks the version read before the carrier was asked: an
+      // order that changed since keeps that change.
+      await this.updateStatus(order, OrderStatus.SHIPPED, { trackingNumber });
     } catch (e) {
       await this.cancelUnsavedShipment(orderNumber, trackingNumber);
       throw e;
@@ -342,61 +344,42 @@ export class OrderService {
   }
 
   /**
-   * The order is read again after the carrier answered, and saved only if it is
-   * still PLACED. The update checks the version that was just read, so a ship or
-   * cancel running at the same time cannot be overwritten.
-   */
-  private async saveShipment(
-    orderNumber: string,
-    trackingNumber: string,
-  ): Promise<void> {
-    const order = await this.findOrder(orderNumber);
-    if (order.status !== OrderStatus.PLACED) {
-      throw new ConcurrentModificationException(
-        `Order ${orderNumber} was modified concurrently`,
-      );
-    }
-    await this.updateStatus(order, OrderStatus.SHIPPED, { trackingNumber });
-  }
-
-  /**
    * Cancels a shipment no shipped order refers to. A second request to ship the
-   * same order gets the same shipment from the carrier, so one the order already
-   * holds is left alone. Never throws: the caller reports what went wrong.
+   * same order gets the same shipment from the carrier, so under the order's row
+   * lock: one the order already holds is left alone; otherwise the version moves
+   * on, so a request still in flight with this shipment cannot save it. When the
+   * order cannot be locked or read, nothing is cancelled: the next ship gets the
+   * same shipment back. Never throws: the caller reports what went wrong.
    */
   private async cancelUnsavedShipment(
     orderNumber: string,
     trackingNumber: string,
   ): Promise<void> {
     try {
-      if ((await this.storedTrackingNumber(orderNumber)) !== trackingNumber) {
-        await this.carrierGateway.cancelShipment(trackingNumber);
-      }
+      await this.orderRepository.manager.transaction(async (manager) => {
+        const orders = manager.withRepository(this.orderRepository);
+        const order = await orders.findOne({
+          where: { orderNumber },
+          lock: { mode: 'pessimistic_write' },
+        });
+        if (order?.trackingNumber === trackingNumber) {
+          return;
+        }
+        await orders.update({ orderNumber }, { version: () => 'version + 1' });
+        try {
+          await this.carrierGateway.cancelShipment(trackingNumber);
+        } catch (e) {
+          this.logger.error(
+            `Failed to cancel shipment ${trackingNumber} of order ${orderNumber} at the carrier`,
+            e instanceof Error ? e.stack : String(e),
+          );
+        }
+      });
     } catch (e) {
       this.logger.error(
-        `Failed to cancel shipment ${trackingNumber} of order ${orderNumber} at the carrier`,
+        `Could not update order ${orderNumber} while releasing shipment ${trackingNumber}`,
         e instanceof Error ? e.stack : String(e),
       );
-    }
-  }
-
-  /**
-   * An order that cannot be read either is treated as not holding the shipment,
-   * so the shipment is still cancelled.
-   */
-  private async storedTrackingNumber(
-    orderNumber: string,
-  ): Promise<string | null | undefined> {
-    try {
-      const order = await this.orderRepository.findOne({
-        where: { orderNumber },
-      });
-      return order?.trackingNumber;
-    } catch (e) {
-      this.logger.warn(
-        `Order ${orderNumber} could not be read before cancelling its shipment. ${String(e)}`,
-      );
-      return undefined;
     }
   }
 

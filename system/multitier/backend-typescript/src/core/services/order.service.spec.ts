@@ -451,49 +451,51 @@ describe('OrderService', () => {
       expect(orderRepository.update).not.toHaveBeenCalled();
     });
 
-    /** The order as read before the carrier is asked, then as read afterwards. */
-    const givenOrderThen = (status: OrderStatus, trackingNumber?: string) => {
-      const later = placedOrder('ORD-001');
-      later.status = status;
-      later.trackingNumber = trackingNumber ?? null;
-      orderRepository.findOne
-        .mockResolvedValueOnce(placedOrder('ORD-001'))
-        .mockResolvedValue(later);
+    const givenShipment = () => {
+      orderRepository.findOne.mockResolvedValue(placedOrder('ORD-001'));
       carrierGateway.createShipment.mockResolvedValue({
         trackingNumber: 'TRK-000001',
       });
     };
 
+    /** The row found when it is locked to release the shipment. */
+    const givenShippedMeanwhile = () => {
+      const shipped = placedOrder('ORD-001');
+      shipped.status = OrderStatus.SHIPPED;
+      shipped.trackingNumber = 'TRK-000001';
+      orderRepository.findOne
+        .mockResolvedValueOnce(placedOrder('ORD-001'))
+        .mockResolvedValue(shipped);
+    };
+
     const updatesNothing = () =>
-      orderRepository.update.mockResolvedValue({
+      orderRepository.update.mockResolvedValueOnce({
         affected: 0,
         raw: [],
         generatedMaps: [],
       });
 
-    it('keeps a change made while the order was saved, and cancels the shipment', async () => {
-      givenOrderThen(OrderStatus.PLACED);
+    it('keeps a change made during the carrier call, and cancels the shipment', async () => {
+      givenShipment();
       updatesNothing();
 
       await expect(service.shipOrder('ORD-001')).rejects.toBeInstanceOf(
         ConcurrentModificationException,
       );
-      expect(carrierGateway.cancelShipment).toHaveBeenCalledWith('TRK-000001');
-    });
-
-    it('cancels the shipment of an order cancelled while the carrier was asked', async () => {
-      givenOrderThen(OrderStatus.CANCELLED);
-
-      await expect(service.shipOrder('ORD-001')).rejects.toBeInstanceOf(
-        ConcurrentModificationException,
+      expect(orderRepository.findOne).toHaveBeenCalledWith({
+        where: { orderNumber: 'ORD-001' },
+        lock: { mode: 'pessimistic_write' },
+      });
+      expect(orderRepository.update).toHaveBeenLastCalledWith(
+        { orderNumber: 'ORD-001' },
+        { version: expect.any(Function) as unknown },
       );
-      expect(orderRepository.update).not.toHaveBeenCalled();
       expect(carrierGateway.cancelShipment).toHaveBeenCalledWith('TRK-000001');
     });
 
     it('cancels the shipment when the shipped order cannot be saved', async () => {
-      givenOrderThen(OrderStatus.PLACED);
-      orderRepository.update.mockRejectedValue(new Error('database down'));
+      givenShipment();
+      orderRepository.update.mockRejectedValueOnce(new Error('database down'));
 
       await expect(service.shipOrder('ORD-001')).rejects.toThrow(
         'database down',
@@ -501,22 +503,32 @@ describe('OrderService', () => {
       expect(carrierGateway.cancelShipment).toHaveBeenCalledWith('TRK-000001');
     });
 
-    it('cancels the shipment when the order cannot be read back', async () => {
+    it('does not cancel when the order cannot be locked, and logs it', async () => {
+      givenShipment();
       orderRepository.findOne
+        .mockReset()
         .mockResolvedValueOnce(placedOrder('ORD-001'))
-        .mockRejectedValue(new Error('database down'));
-      carrierGateway.createShipment.mockResolvedValue({
-        trackingNumber: 'TRK-000001',
-      });
+        .mockRejectedValue(new Error('database still down'));
+      orderRepository.update.mockRejectedValueOnce(new Error('database down'));
+      const log = jest
+        .spyOn(Logger.prototype, 'error')
+        .mockImplementation(() => undefined);
 
       await expect(service.shipOrder('ORD-001')).rejects.toThrow(
         'database down',
       );
-      expect(carrierGateway.cancelShipment).toHaveBeenCalledWith('TRK-000001');
+      expect(carrierGateway.cancelShipment).not.toHaveBeenCalled();
+      expect(log).toHaveBeenCalledWith(
+        'Could not update order ORD-001 while releasing shipment TRK-000001',
+        expect.stringContaining('database still down'),
+      );
+      log.mockRestore();
     });
 
     it('keeps the shipment when another request already shipped the order with it', async () => {
-      givenOrderThen(OrderStatus.SHIPPED, 'TRK-000001');
+      givenShipment();
+      givenShippedMeanwhile();
+      updatesNothing();
 
       await expect(service.shipOrder('ORD-001')).rejects.toBeInstanceOf(
         ConcurrentModificationException,
@@ -525,7 +537,8 @@ describe('OrderService', () => {
     });
 
     it('reports the original error when the carrier refuses the cancel', async () => {
-      givenOrderThen(OrderStatus.CANCELLED);
+      givenShipment();
+      updatesNothing();
       carrierGateway.cancelShipment.mockRejectedValue(new Error('refused'));
       const log = jest
         .spyOn(Logger.prototype, 'error')
@@ -539,6 +552,55 @@ describe('OrderService', () => {
         expect.stringContaining('refused'),
       );
       log.mockRestore();
+    });
+
+    it('never leaves the order shipped with a shipment that a failed concurrent ship cancelled', async () => {
+      const row = placedOrder('ORD-001');
+      row.version = '3';
+      const bump = () => (row.version = String(Number(row.version) + 1));
+      orderRepository.findOne.mockImplementation(() =>
+        Promise.resolve(Object.assign(new Order(), row)),
+      );
+      orderRepository.update.mockImplementation((criteria, patch) => {
+        const { version } = criteria as { version?: string };
+        const { status, trackingNumber } = patch as Partial<Order>;
+        const matches = version === undefined || version === row.version;
+        if (matches) {
+          bump();
+          Object.assign(row, status && { status, trackingNumber });
+        }
+        return Promise.resolve({
+          affected: matches ? 1 : 0,
+          raw: [],
+          generatedMaps: [],
+        });
+      });
+      // B's answer to the create is held back until A has failed and compensated.
+      let answerB: () => void = () => undefined;
+      let bAsked: () => void = () => undefined;
+      const bIsAsking = new Promise<void>((resolve) => (bAsked = resolve));
+      carrierGateway.createShipment
+        .mockResolvedValue({ trackingNumber: 'TRK-000001' })
+        .mockImplementationOnce(() => {
+          bAsked();
+          return new Promise((resolve) => {
+            answerB = () => resolve({ trackingNumber: 'TRK-000001' });
+          });
+        });
+
+      const b = service.shipOrder('ORD-001').catch((e: unknown) => e);
+      await bIsAsking;
+      orderRepository.update.mockRejectedValueOnce(
+        new Error('connection lost'),
+      );
+      await expect(service.shipOrder('ORD-001')).rejects.toThrow(
+        'connection lost',
+      );
+      answerB();
+
+      expect(await b).toBeInstanceOf(ConcurrentModificationException);
+      expect(carrierGateway.cancelShipment).toHaveBeenCalledWith('TRK-000001');
+      expect(row.status).toBe(OrderStatus.PLACED);
     });
 
     it('reports an order that does not exist', async () => {

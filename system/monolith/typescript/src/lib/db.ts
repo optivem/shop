@@ -252,6 +252,28 @@ export async function markOrderShipped(
   return result.rowCount === 1;
 }
 
+export interface LockedOrder {
+  trackingNumber: string | null;
+  /** Makes every save that read the order before this transaction fail its version check. */
+  bumpVersion(): Promise<void>;
+}
+
+// Holds the order's row lock while the work runs, so no ship or cancel can save the order in the meantime.
+export async function withLockedOrder(orderNumber: string, work: (order: LockedOrder) => Promise<void>): Promise<void> {
+  await inTransaction(async (db) => {
+    const result = await db.query<Pick<OrderRow, 'tracking_number'>>(
+      'SELECT tracking_number FROM orders WHERE order_number = $1 FOR UPDATE',
+      [orderNumber]
+    );
+    await work({
+      trackingNumber: result.rows[0]?.tracking_number ?? null,
+      bumpVersion: async () => {
+        await db.query('UPDATE orders SET version = version + 1 WHERE order_number = $1', [orderNumber]);
+      },
+    });
+  });
+}
+
 // One conditional UPDATE instead of a version check: two views of the same order can both learn of the delivery,
 // and neither may fail on it. No row updated means the other view recorded it first. It still moves the version
 // on, so a write that read the order before the delivery conflicts as usual.
