@@ -13,7 +13,7 @@ auth:
 # What an environment may change
 defaults:
   gcp-region: us-central1
-  kill-switch-amount: 5      # monthly cost (billing account currency) at which billing is unlinked
+  kill-switch-amount: 10     # monthly cost (billing account currency) at which billing is unlinked
   cloud-run:                 # memory, cpu: the system or backend service; min-instances: the frontend too
     memory: 1Gi
     cpu: 1
