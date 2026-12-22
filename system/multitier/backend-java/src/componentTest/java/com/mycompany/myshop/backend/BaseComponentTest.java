@@ -61,12 +61,14 @@ public abstract class BaseComponentTest {
     protected static final WireMockServer TAX = new WireMockServer(options().dynamicPort());
     protected static final WireMockServer CLOCK = new WireMockServer(options().dynamicPort());
     protected static final WireMockServer PAYMENT = new WireMockServer(options().dynamicPort());
+    protected static final WireMockServer CARRIER = new WireMockServer(options().dynamicPort());
 
     static {
         ERP.start();
         TAX.start();
         CLOCK.start();
         PAYMENT.start();
+        CARRIER.start();
     }
 
     @DynamicPropertySource
@@ -77,6 +79,7 @@ public abstract class BaseComponentTest {
         registry.add("tax.url", TAX::baseUrl);
         registry.add("clock.url", CLOCK::baseUrl);
         registry.add("payment.url", PAYMENT::baseUrl);
+        registry.add("carrier.url", CARRIER::baseUrl);
     }
 
     @LocalServerPort
@@ -151,6 +154,7 @@ public abstract class BaseComponentTest {
         TAX.resetAll();
         CLOCK.resetAll();
         PAYMENT.resetAll();
+        CARRIER.resetAll();
         // Every placed order takes a payment: approved unless a test stubs another answer (priority 5 wins).
         PAYMENT.stubFor(post(urlEqualTo("/api/payments")).atPriority(10)
                 .willReturn(okJson("{\"status\":\"APPROVED\",\"paymentReference\":\"PAY-000001\",\"amount\":null,\"reason\":null}")));
