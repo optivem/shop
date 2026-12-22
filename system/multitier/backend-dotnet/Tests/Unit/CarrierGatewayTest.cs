@@ -69,6 +69,17 @@ public class CarrierGatewayTest
     }
 
     [Fact]
+    public async Task CreateShipmentAsync_ATrackingNumberTooLongToStoreIsCarrierUnavailable()
+    {
+        var body = $$"""{"trackingNumber":"{{new string('9', 256)}}","orderNumber":"ORD-1","status":"IN_TRANSIT"}""";
+
+        var ex = await Assert.ThrowsAsync<CarrierUnavailableException>(
+            () => Gateway(new ScriptedCarrierHandler(HttpStatusCode.Created, body)).CreateShipmentAsync("ORD-1"));
+
+        Assert.Equal(CarrierOperation.Shipping, ex.Operation);
+    }
+
+    [Fact]
     public async Task CreateShipmentAsync_AnUnreachableCarrierIsUnavailableAndNotAskedTwice()
     {
         var carrier = new ScriptedCarrierHandler(HttpStatusCode.Created, InTransit) { ConnectionFailures = 1 };
@@ -110,6 +121,8 @@ public class CarrierGatewayTest
     [InlineData(HttpStatusCode.OK, """{"trackingNumber":"TRK-000001"}""")]
     [InlineData(HttpStatusCode.OK, """{"trackingNumber":"TRK-000001","status":"LOST"}""")]
     [InlineData(HttpStatusCode.OK, """{"trackingNumber":"TRK-000001","status":7}""")]
+    [InlineData(HttpStatusCode.OK, """{"trackingNumber":"TRK-000001","status":1}""")]
+    [InlineData(HttpStatusCode.OK, """{"trackingNumber":"TRK-000001","status":"1"}""")]
     [InlineData(HttpStatusCode.OK, "null")]
     [InlineData(HttpStatusCode.OK, "not json")]
     public async Task GetShipmentAsync_NoUsableAnswerIsCarrierUnavailable(HttpStatusCode status, string body)

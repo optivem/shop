@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Polly;
 using MyCompany.MyShop.Backend.Core.Dtos.External;
 using MyCompany.MyShop.Backend.Core.Exceptions;
@@ -15,7 +16,14 @@ public class CarrierGateway
 {
     private readonly HttpClient _httpClient;
     private readonly string _carrierUrl;
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+    // A status sent as a number is not one the carrier defines, so it is refused rather than read by position.
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
+    {
+        Converters = { new JsonStringEnumConverter(allowIntegerValues: false) }
+    };
+
+    // The column that stores it holds no more.
+    private const int MaxTrackingNumberLength = 255;
 
     public CarrierGateway(HttpClient httpClient, IConfiguration configuration)
     {
@@ -43,10 +51,10 @@ public class CarrierGateway
             }
 
             var shipment = JsonSerializer.Deserialize<CarrierShipmentResponse>(body, JsonOptions);
-            if (string.IsNullOrWhiteSpace(shipment?.TrackingNumber))
+            if (string.IsNullOrWhiteSpace(shipment?.TrackingNumber) || shipment.TrackingNumber.Length > MaxTrackingNumberLength)
             {
                 throw new CarrierUnavailableException(CarrierOperation.Shipping,
-                    $"Carrier API returned no tracking number. URL: {url}. Response: {body}");
+                    $"Carrier API returned no usable tracking number. URL: {url}. Response: {body}");
             }
 
             return shipment;
@@ -78,8 +86,7 @@ public class CarrierGateway
             }
 
             var shipment = JsonSerializer.Deserialize<CarrierShipmentResponse>(body, JsonOptions);
-            // A number is read as an enum value too, so an undefined one is refused here.
-            if (shipment?.Status is not { } status || !Enum.IsDefined(status))
+            if (shipment?.Status is null)
             {
                 throw new CarrierUnavailableException(CarrierOperation.Tracking,
                     $"Carrier API returned no known shipment status. URL: {url}. Response: {body}");
@@ -95,7 +102,8 @@ public class CarrierGateway
     }
 
     private static bool IsNoAnswer(System.Exception e) =>
-        e is HttpRequestException or TaskCanceledException or ExecutionRejectedException or JsonException;
+        e is HttpRequestException or TaskCanceledException or ExecutionRejectedException or JsonException
+            or InvalidOperationException; // a body in a charset that does not exist
 
     private static CarrierUnavailableException UnexpectedStatus(CarrierOperation operation, string url, HttpStatusCode status, string body) =>
         new(operation, $"Carrier API returned status {(int)status}. URL: {url}. Response: {body}");
