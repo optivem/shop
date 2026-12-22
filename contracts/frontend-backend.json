@@ -20,6 +20,7 @@
             {
               "code": "SAVE10",
               "discountRate": "0.2000",
+              "status": "Active",
               "usageLimit": 100,
               "usedCount": 0
             }
@@ -53,6 +54,14 @@
                 {
                   "match": "regex",
                   "regex": "^-?\\d+\\.\\d{4}$"
+                }
+              ]
+            },
+            "$.coupons[*].status": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
                 }
               ]
             },

@@ -132,10 +132,24 @@ jobs:
         with:
           project: system/multitier/frontend-react
 
+      # The Pact suites merge into the contract file, so it is removed first: the check below then
+      # also catches a committed interaction that no test writes any more.
+      - name: Remove Committed Contract
+        run: rm -f contracts/frontend-backend.json
+
       - name: Run Component-Level Suites
         uses: ./.github/actions/component
         with:
           project: system/multitier/frontend-react
+
+      # The backends verify the committed contract, so it must equal what the consumer tests generate.
+      - name: Check Committed Contract
+        run: |
+          if [ -n "$(git status --porcelain -- contracts/frontend-backend.json)" ]; then
+            git diff -- contracts/frontend-backend.json
+            echo "::error file=contracts/frontend-backend.json::contracts/frontend-backend.json differs from what the consumer tests generate. Run 'rm contracts/frontend-backend.json', then 'npm run test:integration && npm run test:component' in system/multitier/frontend-react, and commit contracts/frontend-backend.json."
+            exit 1
+          fi
 
       # === Push Contract to Backend Repo ===
       - name: Push contract to backend repo
