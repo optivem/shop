@@ -30,7 +30,9 @@ public class OrderDetailsPage extends BasePage {
     private static final String TOTAL_PRICE_OUTPUT_SELECTOR = "[aria-label='Display Total Price']";
     private static final String STATUS_OUTPUT_SELECTOR = "[aria-label='Display Status']";
     private static final String APPLIED_COUPON_OUTPUT_SELECTOR = "[aria-label='Display Applied Coupon']";
+    private static final String TRACKING_NUMBER_OUTPUT_SELECTOR = "[aria-label='Display Tracking Number']";
     private static final String CANCEL_ORDER_SELECTOR = "[aria-label='Cancel Order']";
+    private static final String SHIP_ORDER_SELECTOR = "[aria-label='Ship Order']";
     private static final String DELIVER_ORDER_SELECTOR = "[aria-label='Deliver Order']";
     private static final String ORDER_LOADED_SELECTOR = ORDER_NUMBER_OUTPUT_SELECTOR + ":visible";
     private static final String ORDER_NOT_FOUND_SELECTOR = "p:has-text('Order not found'):visible";
@@ -123,12 +125,27 @@ public class OrderDetailsPage extends BasePage {
         return TEXT_NONE.equals(coupon) ? null : coupon;
     }
 
+    /** Null while the page shows no tracking number: the order has not been shipped. */
+    public String getTrackingNumber() {
+        return pageClient.isShownNow(TRACKING_NUMBER_OUTPUT_SELECTOR)
+                ? pageClient.readTextContent(TRACKING_NUMBER_OUTPUT_SELECTOR)
+                : null;
+    }
+
     public void clickCancelOrder() {
         pageClient.click(CANCEL_ORDER_SELECTOR);
     }
 
+    public void clickShipOrder() {
+        pageClient.click(SHIP_ORDER_SELECTOR);
+    }
+
     public void clickDeliverOrder() {
         pageClient.click(DELIVER_ORDER_SELECTOR);
+    }
+
+    public boolean isShipButtonHidden() {
+        return pageClient.isHidden(SHIP_ORDER_SELECTOR);
     }
 
     public boolean isDeliverButtonHidden() {

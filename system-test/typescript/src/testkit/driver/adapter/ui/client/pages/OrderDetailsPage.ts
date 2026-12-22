@@ -41,6 +41,16 @@ export class OrderDetailsPage extends BasePage {
     return (await this.page.locator('[aria-label="Cancel Order"]').count()) === 0;
   }
 
+  async isShipButtonHidden(): Promise<boolean> {
+    return (await this.page.locator('[aria-label="Ship Order"]').count()) === 0;
+  }
+
+  async clickShipOrder(): Promise<void> {
+    const shipButton = this.page.locator('[aria-label="Ship Order"]');
+    await shipButton.waitFor({ state: 'visible', timeout: PAGE_TIMEOUT_MS });
+    await shipButton.click({ timeout: PAGE_TIMEOUT_MS });
+  }
+
   async isDeliverButtonHidden(): Promise<boolean> {
     return (await this.page.locator('[aria-label="Deliver Order"]').count()) === 0;
   }
@@ -151,6 +161,13 @@ export class OrderDetailsPage extends BasePage {
   async getAppliedCouponCode(): Promise<string | null> {
     const text = (await this.page.locator("[aria-label='Display Applied Coupon']").textContent({ timeout: PAGE_TIMEOUT_MS }))?.trim() ?? '';
     return text === 'None' ? null : text;
+  }
+
+  /** Null while the page shows no tracking number: the order has not been shipped. */
+  async getTrackingNumber(): Promise<string | null> {
+    const trackingNumber = this.page.locator("[aria-label='Display Tracking Number']");
+    if (!(await trackingNumber.isVisible())) return null;
+    return (await trackingNumber.textContent({ timeout: PAGE_TIMEOUT_MS }))?.trim() ?? null;
   }
 
   async getStatus(): Promise<string> {

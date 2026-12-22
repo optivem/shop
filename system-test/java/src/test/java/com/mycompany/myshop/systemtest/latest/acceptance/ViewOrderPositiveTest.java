@@ -106,7 +106,7 @@ class ViewOrderPositiveTest extends BaseAcceptanceTest {
     @Tag("UC-002.4")
     @Tag("UC-002.5")
     @TestTemplate
-    @Channel({ChannelType.API})
+    @Channel({ChannelType.UI, ChannelType.API})
     void shouldShowTheTrackingNumberAndStatusOfAShippedOrder() {
         scenario
                 .given().order()

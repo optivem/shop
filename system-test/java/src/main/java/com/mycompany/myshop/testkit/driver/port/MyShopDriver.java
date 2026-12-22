@@ -46,7 +46,7 @@ public interface MyShopDriver extends AutoCloseable, ActingUserSelector {
 
     Result<CancelOrderResponse, SystemError> cancelOrder(CancelOrderRequest request);
 
-    /** An admin hands a placed order to the carrier (UC-012); the UI has no Ship Order yet. */
+    /** An admin hands a placed order to the carrier (UC-012). */
     Result<ShipOrderResponse, SystemError> shipOrder(ShipOrderRequest request);
 
     Result<DeliverOrderResponse, SystemError> deliverOrder(DeliverOrderRequest request);

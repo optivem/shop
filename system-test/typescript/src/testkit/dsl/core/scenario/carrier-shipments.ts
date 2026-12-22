@@ -17,7 +17,7 @@ export async function stageShipment(app: AppContext, useCaseContext: UseCaseCont
 
 /** The carrier delivers the order's shipment and says so when it is next asked. */
 export async function reportDelivery(app: AppContext, orderNumber: string): Promise<Result<void, SystemError>> {
-  // The admin's view, on the API: it can read any customer's order, and only the API shows the tracking number.
+  // The admin's view: it can read any customer's order, with its tracking number.
   const viewed = await app.actingAs(await app.scenarioAdmin(), () => app.myShop('static').viewOrder({ orderNumber }));
   if (!viewed.success) {
     throw new Error(`Order ${orderNumber} could not be viewed for its tracking number: ${JSON.stringify(viewed.error)}`);
@@ -32,7 +32,7 @@ export async function reportDelivery(app: AppContext, orderNumber: string): Prom
 
 /** The order shows the tracking number of a shipment the carrier made for this very order. */
 export async function expectTrackingNumberFromCarrier(app: AppContext, order: ViewOrderResponse): Promise<void> {
-  expect(order.trackingNumber, 'Tracking number (API only)').toBeTruthy();
+  expect(order.trackingNumber, 'Tracking number').toBeTruthy();
   const shipment = await app.carrier().getShipment(order.trackingNumber ?? '');
   expect(shipment, `The carrier's shipment ${order.trackingNumber} of order ${order.orderNumber}`).toMatchObject({
     success: true,

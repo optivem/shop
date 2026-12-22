@@ -349,7 +349,7 @@ public abstract class BaseThenResultOrder<TSuccessResponse, TSuccessVerification
         if (_checksTrackingNumber)
         {
             var trackingNumber = order?.TrackingNumber;
-            trackingNumber.ShouldNotBeNullOrWhiteSpace("Tracking number (API only)");
+            trackingNumber.ShouldNotBeNullOrWhiteSpace("Tracking number");
             var shipment = await _thenClause.App.Carrier().GetShipment().TrackingNumber(trackingNumber).Execute();
             verification.CarrierShipment(shipment.SuccessResponse());
         }

@@ -111,7 +111,7 @@ test.eachAlsoFirstRow([{ status: OrderStatus.DELIVERED }, { status: OrderStatus.
     },
 );
 
-forChannels(ChannelType.API)(() => {
+forChannels(ChannelType.UI, ChannelType.API)(() => {
     test('shouldShowTheTrackingNumberAndStatusOfAShippedOrder', criteria('UC-002.4', 'UC-002.5'), async ({ scenario }) => {
         await scenario
             .given()

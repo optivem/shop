@@ -8,7 +8,7 @@ namespace SystemTests.Latest.AcceptanceTests;
 public class TrackOrderPositiveTest : BaseAcceptanceTest
 {
     [Theory]
-    [ChannelData(ChannelType.API)]
+    [ChannelData(ChannelType.UI, ChannelType.API)]
     [Trait("tag", "UC-015.3")]
     public async Task ShouldBeDeliveredWhenTheCarrierReportsDelivery(Channel channel)
     {

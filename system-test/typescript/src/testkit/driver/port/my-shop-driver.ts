@@ -42,7 +42,7 @@ export interface MyShopDriver extends AsyncCloseable, ActingUserSelector {
   goToMyShop(request: GoToMyShopRequest): Promise<Result<GoToMyShopResponse, SystemError>>;
   placeOrder(request: PlaceOrderRequest): Promise<Result<PlaceOrderResponse, SystemError>>;
   cancelOrder(request: CancelOrderRequest): Promise<Result<CancelOrderResponse, SystemError>>;
-  /** An admin hands a placed order to the carrier (UC-012); the UI has no Ship Order yet. */
+  /** An admin hands a placed order to the carrier (UC-012). */
   shipOrder(request: ShipOrderRequest): Promise<Result<ShipOrderResponse, SystemError>>;
   deliverOrder(request: DeliverOrderRequest): Promise<Result<DeliverOrderResponse, SystemError>>;
   viewOrder(request: ViewOrderRequest): Promise<Result<ViewOrderResponse, SystemError>>;

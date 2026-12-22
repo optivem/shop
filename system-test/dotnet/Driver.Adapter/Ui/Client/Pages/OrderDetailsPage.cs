@@ -26,7 +26,9 @@ public class OrderDetailsPage : BasePage
     private const string StatusOutputSelector = "[aria-label='Display Status']";
     private const string AppliedCouponOutputSelector = "[aria-label='Display Applied Coupon']";
     private const string CancelOrderOutputSelector = "[aria-label='Cancel Order']";
+    private const string ShipOrderOutputSelector = "[aria-label='Ship Order']";
     private const string DeliverOrderOutputSelector = "[aria-label='Deliver Order']";
+    private const string TrackingNumberOutputSelector = "[aria-label='Display Tracking Number']";
 
     /// <summary>Shown once the order has loaded.</summary>
     public const string ReadySelector = OrderNumberOutputSelector;
@@ -145,14 +147,32 @@ public class OrderDetailsPage : BasePage
         return TextNone.Equals(coupon) ? null : coupon;
     }
 
+    /// <summary>Null while the page shows no tracking number: the order has not been shipped.</summary>
+    public async Task<string?> GetTrackingNumberAsync()
+    {
+        return await PageClient.IsShownNowAsync(TrackingNumberOutputSelector)
+            ? await PageClient.ReadTextContentAsync(TrackingNumberOutputSelector)
+            : null;
+    }
+
     public async Task ClickCancelOrderAsync()
     {
         await PageClient.ClickAsync(CancelOrderOutputSelector);
     }
 
+    public async Task ClickShipOrderAsync()
+    {
+        await PageClient.ClickAsync(ShipOrderOutputSelector);
+    }
+
     public async Task ClickDeliverOrderAsync()
     {
         await PageClient.ClickAsync(DeliverOrderOutputSelector);
+    }
+
+    public async Task<bool> IsShipButtonHiddenAsync()
+    {
+        return await PageClient.IsHiddenAsync(ShipOrderOutputSelector);
     }
 
     public async Task<bool> IsDeliverButtonHiddenAsync()

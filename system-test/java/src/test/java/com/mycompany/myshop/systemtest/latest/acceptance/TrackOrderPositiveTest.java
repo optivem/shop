@@ -10,7 +10,7 @@ import org.junit.jupiter.api.TestTemplate;
 class TrackOrderPositiveTest extends BaseAcceptanceTest {
     @Tag("UC-015.3")
     @TestTemplate
-    @Channel({ChannelType.API})
+    @Channel({ChannelType.UI, ChannelType.API})
     void shouldBeDeliveredWhenTheCarrierReportsDelivery() {
         scenario
                 .given().order()

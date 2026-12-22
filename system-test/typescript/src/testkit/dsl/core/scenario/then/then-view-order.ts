@@ -237,7 +237,7 @@ export class ThenViewOrderOrder implements PromiseLike<void> {
     return this;
   }
 
-  /** The order shows the tracking number the carrier gave its shipment (API only). */
+  /** The order shows the tracking number the carrier gave its shipment. */
   hasTrackingNumberFromCarrier(): this {
     this.stage._addTrackingNumberAssertion();
     return this;

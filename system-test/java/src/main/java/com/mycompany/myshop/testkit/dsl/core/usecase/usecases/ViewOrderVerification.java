@@ -243,7 +243,7 @@ public class ViewOrderVerification extends ResponseVerification<ViewOrderRespons
     /** The order keeps a tracking number, and the carrier knows it as the shipment of this very order. */
     public ViewOrderVerification trackingNumberOfCarrierShipment(Function<String, ShipmentResponse> carrierShipment) {
         var actualTrackingNumber = getResponse().getTrackingNumber();
-        assertThat(actualTrackingNumber).as("Tracking number (API only)").isNotBlank();
+        assertThat(actualTrackingNumber).as("Tracking number").isNotBlank();
         var shipment = carrierShipment.apply(actualTrackingNumber);
         assertThat(shipment.getOrderNumber())
                 .as("Order the carrier ships under tracking number '%s'", actualTrackingNumber)

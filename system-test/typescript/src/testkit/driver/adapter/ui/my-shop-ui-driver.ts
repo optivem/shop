@@ -179,6 +179,7 @@ export class MyShopUiDriver implements MyShopDriver {
       totalPrice: await detailsPage.getTotalPrice(),
       country: await detailsPage.getCountry(),
       appliedCouponCode: await detailsPage.getAppliedCouponCode(),
+      trackingNumber: await detailsPage.getTrackingNumber(),
       status: await detailsPage.getStatus(),
       cancelOffered: !(await detailsPage.isCancelButtonHidden()),
       deliverOffered: !(await detailsPage.isDeliverButtonHidden()),
@@ -202,8 +203,24 @@ export class MyShopUiDriver implements MyShopDriver {
     return failure(notificationResult.error);
   }
 
-  shipOrder(_request: ShipOrderRequest): Promise<Result<ShipOrderResponse, SystemError>> {
-    return Promise.reject(new Error('The UI has no Ship Order; run this scenario on the API channel only'));
+  async shipOrder(request: ShipOrderRequest): Promise<Result<ShipOrderResponse, SystemError>> {
+    if (this.anonymous) {
+      return this.loginRequiredForOrder(request.orderNumber);
+    }
+
+    await this.runAsAdmin();
+    const detailsResult = await this.openOrderDetails(request.orderNumber);
+    if (!detailsResult.success) return failure(detailsResult.error);
+    const detailsPage = detailsResult.value;
+    if ((await detailsPage.isShipButtonHidden()) && (await detailsPage.getStatus()) === 'PLACED') {
+      return failure({ message: PERMISSION_DENIED, fieldErrors: [] });
+    }
+
+    await detailsPage.clickShipOrder();
+
+    const notificationResult = await detailsPage.getResult();
+    if (notificationResult.success) return success({});
+    return failure(notificationResult.error);
   }
 
   async deliverOrder(request: DeliverOrderRequest): Promise<Result<DeliverOrderResponse, SystemError>> {

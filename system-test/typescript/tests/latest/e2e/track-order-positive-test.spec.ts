@@ -3,7 +3,7 @@ import { OrderStatus } from '../../../src/testkit/common/domain/OrderStatus.js';
 import { criteria } from '../../commons/criteria.js';
 
 // The carrier side runs for real here: the carrier numbers the shipment itself and is told that it was delivered.
-forChannels(ChannelType.API)(() => {
+forChannels(ChannelType.UI, ChannelType.API)(() => {
     test('shouldBeShippedWithTheCarriersTrackingNumber', criteria('UC-012.1'), async ({ scenario }) => {
         await scenario
             .given()
@@ -56,7 +56,10 @@ forChannels(ChannelType.API)(() => {
             .hasStatus(OrderStatus.SHIPPED)
             .hasTrackingNumberFromCarrier();
     });
+});
 
+// The UI offers no Cancel Order on a shipped order, so only the API can try.
+forChannels(ChannelType.API)(() => {
     // No message check: this suite runs on the real clock, and in the December 31 blackout the refusal reads differently.
     test('shouldNotCancelShippedOrder', criteria('UC-003.8'), async ({ scenario }) => {
         await scenario

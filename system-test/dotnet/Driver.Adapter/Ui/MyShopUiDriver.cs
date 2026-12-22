@@ -158,8 +158,41 @@ public class MyShopUiDriver : IMyShopDriver
         return Success(new CancelOrderResponse());
     }
 
-    public Task<Result<ShipOrderResponse, SystemError>> ShipOrderAsync(ShipOrderRequest request)
-        => throw new NotSupportedException("The UI has no Ship Order; run this scenario on the API channel only");
+    public async Task<Result<ShipOrderResponse, SystemError>> ShipOrderAsync(ShipOrderRequest request)
+    {
+        if (_anonymous)
+        {
+            return await LoginRequiredForOrderAsync<ShipOrderResponse>(request.OrderNumber);
+        }
+
+        await RunAsAdminAsync();
+        var viewResult = await ReadOrderDetailsAsync(request.OrderNumber);
+        if (viewResult.IsFailure)
+        {
+            return Failure<ShipOrderResponse>(viewResult.Error);
+        }
+
+        if (await _orderDetailsPage!.IsShipButtonHiddenAsync() && viewResult.Value.Status == OrderStatus.Placed)
+        {
+            return Failure<ShipOrderResponse>(MyShopUiClient.PermissionDenied);
+        }
+
+        await _orderDetailsPage.ClickShipOrderAsync();
+
+        var shipResult = await _orderDetailsPage.GetResultAsync();
+        if (shipResult.IsFailure)
+        {
+            return Failure<ShipOrderResponse>(shipResult.Error);
+        }
+
+        var successMessage = shipResult.Value;
+        if (!successMessage.Contains("shipped successfully"))
+        {
+            return Failure<ShipOrderResponse>("Did not receive expected shipping success message");
+        }
+
+        return Success(new ShipOrderResponse());
+    }
 
     public async Task<Result<DeliverOrderResponse, SystemError>> DeliverOrderAsync(DeliverOrderRequest request)
     {
@@ -252,6 +285,7 @@ public class MyShopUiDriver : IMyShopDriver
         var totalPrice = await _orderDetailsPage.GetTotalPriceAsync();
         var status = await _orderDetailsPage.GetStatusAsync();
         var appliedCouponCode = await _orderDetailsPage.GetAppliedCouponAsync();
+        var trackingNumber = await _orderDetailsPage.GetTrackingNumberAsync();
         var cancelOffered = !await _orderDetailsPage.IsCancelButtonHiddenAsync();
         var deliverOffered = !await _orderDetailsPage.IsDeliverButtonHiddenAsync();
 
@@ -272,6 +306,7 @@ public class MyShopUiDriver : IMyShopDriver
             TotalPrice = totalPrice,
             Status = status,
             AppliedCouponCode = appliedCouponCode,
+            TrackingNumber = trackingNumber,
             CancelOffered = cancelOffered,
             DeliverOffered = deliverOffered,
         };

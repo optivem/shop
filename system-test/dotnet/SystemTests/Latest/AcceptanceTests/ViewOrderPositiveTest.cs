@@ -93,7 +93,7 @@ public class ViewOrderPositiveTest : BaseAcceptanceTest
     }
 
     [Theory]
-    [ChannelData(ChannelType.API)]
+    [ChannelData(ChannelType.UI, ChannelType.API)]
     [Trait("tag", "UC-002.4")]
     [Trait("tag", "UC-002.5")]
     public async Task ShouldShowTheTrackingNumberAndStatusOfAShippedOrder(Channel channel)

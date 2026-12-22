@@ -2,7 +2,7 @@ import { test, forChannels, ChannelType } from './base/fixtures.js';
 import { OrderStatus } from '../../../src/testkit/common/domain/OrderStatus.js';
 import { criteria } from '../../commons/criteria.js';
 
-forChannels(ChannelType.API)(() => {
+forChannels(ChannelType.UI, ChannelType.API)(() => {
     test('shouldBeShippedWithTheCarriersTrackingNumber', criteria('UC-012.1'), async ({ scenario }) => {
         await scenario
             .given()

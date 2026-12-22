@@ -17,7 +17,7 @@ export interface ViewOrderResponse {
   appliedCouponCode?: string | null;
   /** The Payment provider's reference for the order's payment; null for a free order. API only: unset on the UI. */
   paymentReference?: string | null;
-  /** The carrier's tracking number; null until the order is shipped. API only: unset on the UI. */
+  /** The carrier's tracking number; null until the order is shipped. */
   trackingNumber?: string | null;
   status: string;
   /** Null for an order placed without an address (Quick order); not read by the UI channel. */

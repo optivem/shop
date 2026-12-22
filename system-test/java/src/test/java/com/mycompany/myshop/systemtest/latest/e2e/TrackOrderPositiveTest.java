@@ -11,7 +11,7 @@ import org.junit.jupiter.api.TestTemplate;
 class TrackOrderPositiveTest extends BaseE2eTest {
     @Tag("UC-012.1")
     @TestTemplate
-    @Channel({ChannelType.API})
+    @Channel({ChannelType.UI, ChannelType.API})
     void shouldBeShippedWithTheCarriersTrackingNumber() {
         scenario
                 .given().order()
@@ -26,7 +26,7 @@ class TrackOrderPositiveTest extends BaseE2eTest {
 
     @Tag("UC-015.3")
     @TestTemplate
-    @Channel({ChannelType.API})
+    @Channel({ChannelType.UI, ChannelType.API})
     void shouldBeDeliveredWhenTheCarrierReportsDelivery() {
         scenario
                 .given().order()
@@ -43,7 +43,7 @@ class TrackOrderPositiveTest extends BaseE2eTest {
     @Tag("UC-002.4")
     @Tag("UC-002.5")
     @TestTemplate
-    @Channel({ChannelType.API})
+    @Channel({ChannelType.UI, ChannelType.API})
     void shouldShowTheTrackingNumberAndStatusOfAShippedOrder() {
         scenario
                 .given().order()

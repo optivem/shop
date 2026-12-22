@@ -8,7 +8,7 @@ namespace SystemTests.Latest.AcceptanceTests;
 public class ShipOrderPositiveTest : BaseAcceptanceTest
 {
     [Theory]
-    [ChannelData(ChannelType.API)]
+    [ChannelData(ChannelType.UI, ChannelType.API)]
     [Trait("tag", "UC-012.1")]
     public async Task ShouldBeShippedWithTheCarriersTrackingNumber(Channel channel)
     {

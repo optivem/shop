@@ -25,7 +25,7 @@ public class WhenCarrierReportsDeliveryImpl extends BaseWhenStep<Void, VoidVerif
 
     @Override
     protected ExecutionResult<Void, VoidVerification> execute(UseCaseDsl app) {
-        // The admin's view, on the API: it can read any customer's order, and only the API shows the tracking number.
+        // The admin's view: it can read any customer's order, with its tracking number.
         var order = app.actingAs(app.admin(), () -> app.myShop(ChannelMode.STATIC).viewOrder()
                 .orderNumber(orderNumber)
                 .execute()

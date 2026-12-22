@@ -9,7 +9,7 @@ namespace SystemTests.Latest.E2eTests;
 public class TrackOrderPositiveTest : BaseE2eTest
 {
     [Theory]
-    [ChannelData(ChannelType.API)]
+    [ChannelData(ChannelType.UI, ChannelType.API)]
     [Trait("tag", "UC-012.1")]
     public async Task ShouldBeShippedWithTheCarriersTrackingNumber(Channel channel)
     {
@@ -24,7 +24,7 @@ public class TrackOrderPositiveTest : BaseE2eTest
     }
 
     [Theory]
-    [ChannelData(ChannelType.API)]
+    [ChannelData(ChannelType.UI, ChannelType.API)]
     [Trait("tag", "UC-015.3")]
     public async Task ShouldBeDeliveredWhenTheCarrierReportsDelivery(Channel channel)
     {
@@ -39,7 +39,7 @@ public class TrackOrderPositiveTest : BaseE2eTest
     }
 
     [Theory]
-    [ChannelData(ChannelType.API)]
+    [ChannelData(ChannelType.UI, ChannelType.API)]
     [Trait("tag", "UC-002.4")]
     [Trait("tag", "UC-002.5")]
     public async Task ShouldShowTheTrackingNumberAndStatusOfAShippedOrder(Channel channel)

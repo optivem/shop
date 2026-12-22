@@ -192,7 +192,30 @@ public class MyShopUiDriver implements MyShopDriver {
 
     @Override
     public Result<ShipOrderResponse, SystemError> shipOrder(ShipOrderRequest request) {
-        throw new UnsupportedOperationException("The UI has no Ship Order; run this scenario on the API channel only");
+        if (anonymous) {
+            return loginRequiredForOrder(request.getOrderNumber());
+        }
+
+        runAsAdmin();
+        var viewResult = readOrderDetails(request.getOrderNumber());
+
+        if (viewResult.isFailure()) {
+            return failure(viewResult.getError());
+        }
+
+        if (orderDetailsPage.isShipButtonHidden() && viewResult.getValue().getStatus() == OrderStatus.PLACED) {
+            return failure(MyShopUiClient.PERMISSION_DENIED);
+        }
+
+        orderDetailsPage.clickShipOrder();
+
+        var result = orderDetailsPage.getResult();
+
+        if (result.isFailure()) {
+            return failure(result.getError());
+        }
+
+        return success(ShipOrderResponse.builder().build());
     }
 
     @Override
@@ -273,6 +296,7 @@ public class MyShopUiDriver implements MyShopDriver {
         var totalPrice = orderDetailsPage.getTotalPrice();
         var status = orderDetailsPage.getStatus();
         var appliedCoupon = orderDetailsPage.getAppliedCoupon();
+        var trackingNumber = orderDetailsPage.getTrackingNumber();
 
         var response = ViewOrderResponse.builder()
                 .orderNumber(displayOrderNumber)
@@ -290,6 +314,7 @@ public class MyShopUiDriver implements MyShopDriver {
                 .totalPrice(totalPrice)
                 .status(status)
                 .appliedCouponCode(appliedCoupon)
+                .trackingNumber(trackingNumber)
                 .cancelOffered(!orderDetailsPage.isCancelButtonHidden())
                 .deliverOffered(!orderDetailsPage.isDeliverButtonHidden())
                 .build();
