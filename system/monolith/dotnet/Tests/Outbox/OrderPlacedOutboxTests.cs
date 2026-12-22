@@ -37,7 +37,7 @@ public class OrderPlacedOutboxTests : IDisposable
         var clock = new ClockGateway(http, configuration);
 
         _orderService = new OrderService(_dbContext, new ErpGateway(http, configuration), new TaxGateway(http, configuration),
-            clock, new CouponService(_dbContext, clock), new PaymentGateway(http, configuration));
+            clock, new CouponService(_dbContext, clock), new PaymentGateway(http, configuration), new CarrierGateway(http, configuration));
     }
 
     public void Dispose()

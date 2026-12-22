@@ -144,6 +144,20 @@ public class SecurityTests : IClassFixture<ShopWebApplicationFactory>
     }
 
     [Fact]
+    public async Task Ship_WithCustomerToken_Returns403()
+    {
+        var response = await Client(_factory.CreateToken("CUSTOMER")).PostAsync("/api/orders/ORD-1/ship", null);
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Ship_WithAdminToken_ReachesTheOrder()
+    {
+        var response = await Client(_factory.CreateToken("ADMIN")).PostAsync("/api/orders/ORD-MISSING/ship", null);
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
     public async Task Deliver_WithCustomerToken_Returns403()
     {
         var response = await Client(_factory.CreateToken("CUSTOMER")).PostAsync("/api/orders/ORD-1/deliver", null);

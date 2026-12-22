@@ -26,7 +26,7 @@ public class OrderConsistencyIntegrationTest : AbstractIntegrationTest
             .Build();
         var clock = new ClockGateway(http, config);
         return new OrderService(db, new ErpGateway(http, config), new TaxGateway(http, config), clock,
-            new CouponService(db, clock), new PaymentGateway(http, config));
+            new CouponService(db, clock), new PaymentGateway(http, config), new CarrierGateway(http, config));
     }
 
     private static PlaceOrderRequest Request(string? couponCode) =>

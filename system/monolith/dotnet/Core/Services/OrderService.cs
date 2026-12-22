@@ -52,9 +52,10 @@ public class OrderService
     private readonly ClockGateway _clockGateway;
     private readonly CouponService _couponService;
     private readonly PaymentGateway _paymentGateway;
+    private readonly CarrierGateway _carrierGateway;
 
     public OrderService(AppDbContext dbContext, ErpGateway erpGateway, TaxGateway taxGateway, ClockGateway clockGateway,
-        CouponService couponService, PaymentGateway paymentGateway)
+        CouponService couponService, PaymentGateway paymentGateway, CarrierGateway carrierGateway)
     {
         _dbContext = dbContext;
         _erpGateway = erpGateway;
@@ -62,6 +63,7 @@ public class OrderService
         _clockGateway = clockGateway;
         _couponService = couponService;
         _paymentGateway = paymentGateway;
+        _carrierGateway = carrierGateway;
     }
 
     /// <summary>
@@ -340,15 +342,30 @@ public class OrderService
         return taxDetails.TaxRate;
     }
 
+    /// <summary>
+    /// Hands a placed order to the carrier and keeps the shipment's tracking number (UC-012). The carrier is asked
+    /// before the order changes, so when it cannot answer the order stays PLACED and the admin can try again. An
+    /// order that changed during the call (cancelled) keeps that change: the save fails as a concurrent update.
+    /// </summary>
+    public async Task ShipOrderAsync(string orderNumber)
+    {
+        var order = await FindOrderAsync(orderNumber);
+
+        if (order.Status != OrderStatus.PLACED)
+        {
+            throw new ValidationException("Order cannot be shipped in its current status");
+        }
+
+        var shipment = await _carrierGateway.CreateShipmentAsync(orderNumber);
+
+        order.TrackingNumber = shipment.TrackingNumber;
+        order.Status = OrderStatus.SHIPPED;
+        await _dbContext.SaveChangesAsync();
+    }
+
     public async Task DeliverOrderAsync(string orderNumber)
     {
-        var order = await _dbContext.Orders
-            .FirstOrDefaultAsync(o => o.OrderNumber == orderNumber);
-
-        if (order == null)
-        {
-            throw new NotExistValidationException($"Order {orderNumber} does not exist.");
-        }
+        var order = await FindOrderAsync(orderNumber);
 
         if (order.Status != OrderStatus.PLACED)
         {
@@ -507,9 +524,15 @@ public class OrderService
             ShippingAddress = order.ShippingAddress == null
                 ? null
                 : JsonSerializer.Deserialize<ShippingAddress>(order.ShippingAddress, StoredResponseJson),
-            PaymentReference = order.PaymentReference
+            PaymentReference = order.PaymentReference,
+            TrackingNumber = order.TrackingNumber
         };
     }
+
+    /// <summary>Any order, for the admin-only actions.</summary>
+    private async Task<Order> FindOrderAsync(string orderNumber) =>
+        await _dbContext.Orders.FirstOrDefaultAsync(o => o.OrderNumber == orderNumber)
+            ?? throw new NotExistValidationException($"Order {orderNumber} does not exist.");
 
     /// <summary>Another customer's order is reported as non-existent, so its existence is not revealed.</summary>
     private async Task<Order> FindAccessibleOrderAsync(string orderNumber, CurrentUser user)

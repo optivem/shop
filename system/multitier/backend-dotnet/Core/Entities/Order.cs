@@ -93,6 +93,11 @@ public class Order
     [Column("payment_reference")]
     public string? PaymentReference { get; set; }
 
+    /// <summary>The carrier's tracking number for the order's shipment; null until the order is shipped.</summary>
+    [MaxLength(255)]
+    [Column("tracking_number")]
+    public string? TrackingNumber { get; set; }
+
     /// <summary>
     /// The shipping address as a JSON object {firstName, lastName, street, postalCode, city, country};
     /// null for Quick orders (country only) and for orders that predate addresses.

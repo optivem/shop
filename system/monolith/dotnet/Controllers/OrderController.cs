@@ -52,6 +52,14 @@ public class OrderController : ControllerBase
     }
 
     [Authorize(Roles = Roles.Admin)]
+    [HttpPost("{orderNumber}/ship")]
+    public async Task<IActionResult> ShipOrder(string orderNumber)
+    {
+        await _orderService.ShipOrderAsync(orderNumber);
+        return NoContent();
+    }
+
+    [Authorize(Roles = Roles.Admin)]
     [HttpPost("{orderNumber}/deliver")]
     public async Task<IActionResult> DeliverOrder(string orderNumber)
     {

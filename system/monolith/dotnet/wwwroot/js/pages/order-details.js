@@ -56,8 +56,7 @@ async function loadOrderDetails() {
         document.getElementById('detailTotalPrice').textContent = '$' + order.totalPrice;
         document.getElementById('detailAppliedCouponCode').textContent = order.appliedCouponCode || 'None';
 
-        var isTerminal = order.status === 'CANCELLED' || order.status === 'DELIVERED';
-        if (isTerminal) {
+        if (order.status !== 'PLACED') {
             document.getElementById('cancelOrderBtn').remove();
             document.getElementById('deliverOrderBtn')?.remove();
         }

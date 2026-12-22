@@ -146,6 +146,22 @@ public class AuthorizationComponentTests : IClassFixture<WebApplicationFactory<P
     }
 
     [Fact]
+    public async Task CustomerCannotShipOrder()
+    {
+        var response = await Call(HttpMethod.Post, "/api/orders/ORD-1/ship", TestAuth.CustomerToken);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task AdminReachesTheOrderToShip()
+    {
+        var response = await Call(HttpMethod.Post, "/api/orders/ORD-MISSING/ship", TestAuth.AdminToken);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
     public async Task CustomerCannotDeliverOrder()
     {
         var response = await Call(HttpMethod.Post, "/api/orders/ORD-1/deliver", TestAuth.CustomerToken);

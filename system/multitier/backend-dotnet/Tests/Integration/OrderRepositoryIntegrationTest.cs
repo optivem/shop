@@ -58,7 +58,7 @@ public class OrderRepositoryIntegrationTest : AbstractIntegrationTest
         var config = new ConfigurationBuilder().Build();
         var clock = new ClockGateway(http, config);
         var service = new OrderService(DbContext, new ErpGateway(http, config), new TaxGateway(http, config), clock,
-            new CouponService(DbContext, clock), new PaymentGateway(http, config));
+            new CouponService(DbContext, clock), new PaymentGateway(http, config), new CarrierGateway(http, config));
 
         Assert.Equal(["alice", "carol"], await service.BrowseCustomersAsync());
     }

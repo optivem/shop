@@ -46,7 +46,8 @@ public class OrderPlacedOutboxTest : IDisposable
         payment.Setup(g => g.PayAsync(It.IsAny<decimal>(), It.IsAny<string>()))
             .ReturnsAsync(new PaymentPayResponse { Status = PaymentPayResponse.Approved, PaymentReference = "PAY-000001" });
 
-        _service = new OrderService(_dbContext, erp.Object, tax.Object, clock.Object, coupons.Object, payment.Object);
+        _service = new OrderService(_dbContext, erp.Object, tax.Object, clock.Object, coupons.Object, payment.Object,
+            new CarrierGateway(httpClient, config.Object));
     }
 
     public void Dispose()

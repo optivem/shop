@@ -42,7 +42,8 @@ public class OrderPaymentTests : IDisposable
         var clock = new ClockGateway(http, configuration);
 
         _orderService = new OrderService(_dbContext, new ErpGateway(http, configuration), new TaxGateway(http, configuration),
-            clock, new CouponService(_dbContext, clock), new PaymentGateway(new HttpClient(_payment), configuration));
+            clock, new CouponService(_dbContext, clock), new PaymentGateway(new HttpClient(_payment), configuration),
+            new CarrierGateway(http, configuration));
     }
 
     public void Dispose()

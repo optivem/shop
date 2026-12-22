@@ -33,4 +33,6 @@ public class ViewOrderDetailsResponse
     public ShippingAddress? ShippingAddress { get; set; }
     /// <summary>The payment provider's reference for the payment taken at checkout; null for older and free orders.</summary>
     public string? PaymentReference { get; set; }
+    /// <summary>The carrier's tracking number for the order's shipment; null until the order is shipped.</summary>
+    public string? TrackingNumber { get; set; }
 }

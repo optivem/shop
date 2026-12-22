@@ -50,7 +50,7 @@ public class OrderServiceTest : IDisposable
             .ReturnsAsync(new PaymentPayResponse { Status = PaymentPayResponse.Approved, PaymentReference = "PAY-000001" });
 
         _service = new OrderService(_dbContext, _erpMock.Object, _taxMock.Object, _clockMock.Object, _couponMock.Object,
-            _paymentMock.Object);
+            _paymentMock.Object, new CarrierGateway(httpClient, config.Object));
     }
 
     public void Dispose()

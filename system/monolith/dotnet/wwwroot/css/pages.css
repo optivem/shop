@@ -815,7 +815,8 @@ a.cart-line-title:hover {
     color: var(--market-ink);
 }
 
-.order-status.status-PLACED {
+.order-status.status-PLACED,
+.order-status.status-SHIPPED {
     background: var(--market-info-bg);
     color: var(--market-info);
 }

@@ -48,7 +48,8 @@ body {
 }
 
 /* Order status colours */
-.status-PLACED {
+.status-PLACED,
+.status-SHIPPED {
     color: var(--market-success);
 }
 
