@@ -1,0 +1,21 @@
+{
+  "priority": 9,
+  "scenarioName": "carrier-default-shipment",
+  "newScenarioState": "Cancelled",
+  "request": {
+    "method": "POST",
+    "url": "/carrier/api/shipments/TRK-STUB-000001/cancel"
+  },
+  "response": {
+    "status": 200,
+    "jsonBody": {
+      "trackingNumber": "TRK-STUB-000001",
+      "orderNumber": null,
+      "status": "CANCELLED"
+    },
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "transformers": ["response-template"]
+  }
+}

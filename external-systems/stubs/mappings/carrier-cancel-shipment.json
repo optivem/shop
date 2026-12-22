@@ -1,0 +1,19 @@
+{
+  "priority": 10,
+  "request": {
+    "method": "POST",
+    "urlPathPattern": "/carrier/api/shipments/[^/]+/cancel"
+  },
+  "response": {
+    "status": 200,
+    "jsonBody": {
+      "trackingNumber": "{{request.pathSegments.[3]}}",
+      "orderNumber": null,
+      "status": "CANCELLED"
+    },
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "transformers": ["response-template"]
+  }
+}

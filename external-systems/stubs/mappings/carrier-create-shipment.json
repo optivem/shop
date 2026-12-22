@@ -1,5 +1,7 @@
 {
   "priority": 10,
+  "scenarioName": "carrier-default-shipment",
+  "newScenarioState": "Started",
   "request": {
     "method": "POST",
     "url": "/carrier/api/shipments"

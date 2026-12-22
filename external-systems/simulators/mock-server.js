@@ -300,18 +300,30 @@ server.post('/payment/api/payments', (req, res) => {
 
 // Carrier API - creates a shipment and reports its tracking. A new shipment is IN_TRANSIT until the
 // simulator is told it was delivered (POST /carrier/api/shipments/:trackingNumber/deliver, a simulator-only control).
+// A create request may carry an Idempotency-Key header: while that key's shipment is not cancelled, repeating the
+// request returns it instead of booking another. POST /carrier/api/shipments/:trackingNumber/cancel cancels one.
 const shipments = new Map();
+const shipmentsByIdempotencyKey = new Map();
 let shipmentSequence = 0;
 server.get('/carrier/api', (req, res) => {
   res.status(200).json({
     message: 'Carrier API',
-    endpoints: ['/carrier/api/shipments', '/carrier/api/shipments/:trackingNumber']
+    endpoints: ['/carrier/api/shipments', '/carrier/api/shipments/:trackingNumber', '/carrier/api/shipments/:trackingNumber/cancel']
   });
 });
 server.post('/carrier/api/shipments', (req, res) => {
   const { orderNumber } = req.body || {};
   if (typeof orderNumber !== 'string' || orderNumber.trim() === '') {
     return res.status(400).json({ message: 'orderNumber is required' });
+  }
+  const idempotencyKey = req.get('Idempotency-Key');
+  const booked = idempotencyKey && shipmentsByIdempotencyKey.get(idempotencyKey);
+  // A cancelled shipment frees its key, so the order can be shipped again.
+  if (booked && booked.status !== 'CANCELLED') {
+    if (booked.orderNumber !== orderNumber) {
+      return res.status(422).json({ message: 'Idempotency-Key was already used for another order' });
+    }
+    return res.status(201).json(booked);
   }
   shipmentSequence += 1;
   const shipment = {
@@ -320,6 +332,9 @@ server.post('/carrier/api/shipments', (req, res) => {
     status: 'IN_TRANSIT'
   };
   shipments.set(shipment.trackingNumber, shipment);
+  if (idempotencyKey) {
+    shipmentsByIdempotencyKey.set(idempotencyKey, shipment);
+  }
   res.status(201).json(shipment);
 });
 server.get('/carrier/api/shipments/:trackingNumber', (req, res) => {
@@ -334,7 +349,21 @@ server.post('/carrier/api/shipments/:trackingNumber/deliver', (req, res) => {
   if (!shipment) {
     return res.status(404).json({ message: 'Shipment not found' });
   }
+  if (shipment.status === 'CANCELLED') {
+    return res.status(409).json({ message: 'Shipment is cancelled' });
+  }
   shipment.status = 'DELIVERED';
+  res.status(200).json(shipment);
+});
+server.post('/carrier/api/shipments/:trackingNumber/cancel', (req, res) => {
+  const shipment = shipments.get(req.params.trackingNumber);
+  if (!shipment) {
+    return res.status(404).json({ message: 'Shipment not found' });
+  }
+  if (shipment.status === 'DELIVERED') {
+    return res.status(409).json({ message: 'Shipment is already delivered' });
+  }
+  shipment.status = 'CANCELLED';
   res.status(200).json(shipment);
 });
 
