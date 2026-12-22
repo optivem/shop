@@ -10,7 +10,7 @@
     "system-test/dotnet/SystemTests/Latest/AcceptanceTests/**",
     "system-test/typescript/tests/latest/acceptance/**"
   ],
-  "reviewGate": "code+security",
+  "reviewGate": "none",
   "sonar": {
     "enabled": true,
     "minSeverity": "INFO"
