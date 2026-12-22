@@ -28,6 +28,14 @@ export class JsonWireMockClient {
     await this.createStub('POST', urlPath, responseBody, statusCode);
   }
 
+  /**
+   * Like stubPost, but only for requests whose JSON body has `value` at `jsonPath`, so scenarios running in
+   * parallel can each stage their own answer on one endpoint.
+   */
+  async stubPostWithJsonField<T>(urlPath: string, jsonPath: string, value: string, responseBody: T, statusCode = 200): Promise<void> {
+    await this.createStub('POST', urlPath, responseBody, statusCode, [{ matchesJsonPath: { expression: jsonPath, equalTo: value } }]);
+  }
+
   async stubPut<T>(urlPath: string, responseBody: T, statusCode = 200): Promise<void> {
     await this.createStub('PUT', urlPath, responseBody, statusCode);
   }
@@ -93,11 +101,12 @@ export class JsonWireMockClient {
     this.matchingStubIds.clear();
   }
 
-  private async createStub<T>(method: string, urlPath: string, responseBody: T, statusCode: number): Promise<void> {
+  private async createStub<T>(method: string, urlPath: string, responseBody: T, statusCode: number, bodyPatterns?: object[]): Promise<void> {
     await this.registerMapping(`${method} ${urlPath}`, {
       request: {
         method,
         urlPath,
+        bodyPatterns,
       },
       response: {
         status: statusCode,

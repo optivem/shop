@@ -19,6 +19,12 @@ export class CarrierStubClient extends BaseCarrierClient {
     return success(undefined);
   }
 
+  /** Answers only the create request for this order, so shipments created in parallel keep their own answers. */
+  async configureCreateShipmentFor(orderNumber: string, response: ExtShipmentResponse): Promise<Result<void, CarrierErrorResponse>> {
+    await this.wireMock.stubPostWithJsonField(SHIPMENTS_ENDPOINT, '$.orderNumber', orderNumber, response, 201);
+    return success(undefined);
+  }
+
   async configureGetShipment(response: ExtShipmentResponse): Promise<Result<void, CarrierErrorResponse>> {
     await this.wireMock.stubGet(`${SHIPMENTS_ENDPOINT}/${response.trackingNumber}`, response);
     return success(undefined);

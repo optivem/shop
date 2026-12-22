@@ -16,6 +16,10 @@ export class CarrierRealDriver extends BaseCarrierDriver<CarrierRealClient> {
     return Promise.resolve(success(undefined));
   }
 
+  returnsShipmentCreatedFor(_orderNumber: string, _trackingNumber: string): Promise<Result<void, CarrierErrorResponse>> {
+    return Promise.resolve(success(undefined));
+  }
+
   // A new shipment is IN_TRANSIT; only a delivery has to be reported to the simulator.
   returnsShipmentStatus(trackingNumber: string, status: string): Promise<Result<void, CarrierErrorResponse>> {
     if (status !== DELIVERED) return Promise.resolve(success(undefined));

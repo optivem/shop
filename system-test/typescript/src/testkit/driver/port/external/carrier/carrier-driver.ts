@@ -9,6 +9,11 @@ export interface CarrierDriver {
   getShipment(trackingNumber: string): Promise<Result<ShipmentResponse, CarrierErrorResponse>>;
   /** The next shipment created gets this tracking number. The real carrier numbers its own shipments, so it does nothing there. */
   returnsShipmentCreated(trackingNumber: string): Promise<Result<void, CarrierErrorResponse>>;
+  /**
+   * The shipment created for this order gets this tracking number and is IN_TRANSIT; other orders' shipments are not
+   * affected. The real carrier numbers its own shipments, so it does nothing there.
+   */
+  returnsShipmentCreatedFor(orderNumber: string, trackingNumber: string): Promise<Result<void, CarrierErrorResponse>>;
   /** The shipment is reported with this status (IN_TRANSIT or DELIVERED). The real carrier starts IN_TRANSIT and is told when it is delivered. */
   returnsShipmentStatus(trackingNumber: string, status: string): Promise<Result<void, CarrierErrorResponse>>;
   close(): Promise<void>;

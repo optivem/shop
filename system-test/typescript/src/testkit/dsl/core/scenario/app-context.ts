@@ -4,6 +4,7 @@ import type { ErpDriver } from '../../../driver/port/external/erp/erp-driver.js'
 import type { ClockDriver } from '../../../driver/port/external/clock/clock-driver.js';
 import type { TaxDriver } from '../../../driver/port/external/tax/tax-driver.js';
 import type { PaymentDriver } from '../../../driver/port/external/payment/payment-driver.js';
+import type { CarrierDriver } from '../../../driver/port/external/carrier/carrier-driver.js';
 import type { IdentityProviderDriver } from '../../../driver/port/external/identity/identity-provider-driver.js';
 import type { OrderPlacedEventsDriver } from '../../../driver/port/events/order-placed-events-driver.js';
 import { UserIdentity } from '../../../driver/port/shared/user-identity.js';
@@ -32,6 +33,8 @@ export class AppContext {
   private orderPlacedEventsDriver?: OrderPlacedEventsDriver;
   private readonly paymentDriverFactory?: () => PaymentDriver;
   private paymentDriver?: PaymentDriver;
+  private readonly carrierDriverFactory?: () => CarrierDriver;
+  private carrierDriver?: CarrierDriver;
   private admin?: Promise<UserIdentity>;
 
   constructor(opts: {
@@ -47,6 +50,8 @@ export class AppContext {
     orderPlacedEventsDriverFactory?: () => OrderPlacedEventsDriver;
     /** Stages the Payment provider's answer; without it a scenario cannot have a given payment outcome. */
     paymentDriverFactory?: () => PaymentDriver;
+    /** Ships and delivers orders; without it a scenario cannot have a shipped order. */
+    carrierDriverFactory?: () => CarrierDriver;
   }) {
     this.channelMode = opts.channelMode;
     this.channel = opts.channel;
@@ -57,6 +62,7 @@ export class AppContext {
     this.identityProviderDriverFactory = opts.identityProviderDriverFactory;
     this.orderPlacedEventsDriverFactory = opts.orderPlacedEventsDriverFactory;
     this.paymentDriverFactory = opts.paymentDriverFactory;
+    this.carrierDriverFactory = opts.carrierDriverFactory;
   }
 
   /**
@@ -151,6 +157,16 @@ export class AppContext {
     return this.paymentDriver;
   }
 
+  carrier(): CarrierDriver {
+    if (!this.carrierDriver) {
+      if (!this.carrierDriverFactory) {
+        throw new Error('This app context was built without a Carrier driver, so it cannot ship or deliver an order');
+      }
+      this.carrierDriver = this.carrierDriverFactory();
+    }
+    return this.carrierDriver;
+  }
+
   /** Selects who MyShop operations are performed as, until changed again. */
   actAs(identity: UserIdentity): void {
     this.identity = identity;
@@ -189,6 +205,7 @@ export class AppContext {
     await this.taxDriver.close();
     await this.orderPlacedEventsDriver?.close();
     await this.paymentDriver?.close();
+    await this.carrierDriver?.close();
     // Last: the shops' browser sessions may still be signed in as a created customer.
     await this.identityProviderDriver?.close();
   }

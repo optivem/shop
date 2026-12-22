@@ -50,6 +50,10 @@ export class OrderController {
     return this.httpClient.postVoid(`${OrderController.ENDPOINT}/${orderNumber}/cancel`, {});
   }
 
+  shipOrder(orderNumber: string): Promise<Result<void, SystemError>> {
+    return this.httpClient.postVoid(`${OrderController.ENDPOINT}/${orderNumber}/ship`, {});
+  }
+
   deliverOrder(orderNumber: string): Promise<Result<void, SystemError>> {
     return this.httpClient.postVoid(`${OrderController.ENDPOINT}/${orderNumber}/deliver`, {});
   }

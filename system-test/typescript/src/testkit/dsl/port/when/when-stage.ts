@@ -1,5 +1,7 @@
 import type { WhenPlaceOrder } from './steps/when-place-order.js';
 import type { WhenCancelOrder } from './steps/when-cancel-order.js';
+import type { WhenShipOrder } from './steps/when-ship-order.js';
+import type { WhenCarrierReportsDelivery } from './steps/when-carrier-reports-delivery.js';
 import type { WhenDeliverOrder } from './steps/when-deliver-order.js';
 import type { WhenBrowseOrderHistory } from './steps/when-browse-order-history.js';
 import type { WhenBrowseCustomers } from './steps/when-browse-customers.js';
@@ -16,6 +18,10 @@ import type { WhenCheckOut } from './steps/when-check-out.js';
 export interface WhenStage {
   placeOrder(): WhenPlaceOrder;
   cancelOrder(): WhenCancelOrder;
+  /** The admin hands the order to the carrier (API only). */
+  shipOrder(): WhenShipOrder;
+  /** The carrier delivers the order's shipment and says so when it is next asked. */
+  carrierReportsDelivery(): WhenCarrierReportsDelivery;
   deliverOrder(): WhenDeliverOrder;
   viewOrder(): WhenViewOrder;
   browseOrderHistory(): WhenBrowseOrderHistory;

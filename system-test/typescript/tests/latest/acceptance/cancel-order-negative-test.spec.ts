@@ -48,6 +48,21 @@ forChannels(ChannelType.API)(() => {
             .errorMessage('Order cannot be cancelled in its current status');
     });
 
+    test('shouldNotCancelShippedOrder', criteria('UC-003.8'), async ({ scenario }) => {
+        await scenario
+            .given()
+            .order()
+            .withStatus(OrderStatus.SHIPPED)
+            .when()
+            .cancelOrder()
+            .then()
+            .shouldFail()
+            .errorMessage('Order cannot be cancelled in its current status')
+            .and()
+            .order()
+            .hasStatus(OrderStatus.SHIPPED);
+    });
+
     test('cannotCancelNonExistentOrder', criteria('UC-003.6'), async ({ scenario }) => {
         await scenario
             .when()

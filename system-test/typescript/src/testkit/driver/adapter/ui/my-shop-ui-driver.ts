@@ -7,6 +7,8 @@ import type { PlaceOrderRequest } from '../../port/dtos/PlaceOrderRequest.js';
 import type { PlaceOrderResponse } from '../../port/dtos/PlaceOrderResponse.js';
 import type { CancelOrderRequest } from '../../port/dtos/CancelOrderRequest.js';
 import type { CancelOrderResponse } from '../../port/dtos/CancelOrderResponse.js';
+import type { ShipOrderRequest } from '../../port/dtos/ShipOrderRequest.js';
+import type { ShipOrderResponse } from '../../port/dtos/ShipOrderResponse.js';
 import type { DeliverOrderRequest } from '../../port/dtos/DeliverOrderRequest.js';
 import type { DeliverOrderResponse } from '../../port/dtos/DeliverOrderResponse.js';
 import { SIGN_IN as ORDER_SIGN_IN, type ViewOrderRequest } from '../../port/dtos/ViewOrderRequest.js';
@@ -198,6 +200,10 @@ export class MyShopUiDriver implements MyShopDriver {
     const notificationResult = await detailsPage.getResult();
     if (notificationResult.success) return success({});
     return failure(notificationResult.error);
+  }
+
+  shipOrder(_request: ShipOrderRequest): Promise<Result<ShipOrderResponse, SystemError>> {
+    return Promise.reject(new Error('The UI has no Ship Order; run this scenario on the API channel only'));
   }
 
   async deliverOrder(request: DeliverOrderRequest): Promise<Result<DeliverOrderResponse, SystemError>> {

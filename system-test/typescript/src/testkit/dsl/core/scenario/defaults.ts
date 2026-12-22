@@ -6,6 +6,7 @@ export const DEFAULTS = {
   COUNTRY: 'US',
   UNIT_PRICE: '20.00',
   ORDER_NUMBER: 'DEFAULT-ORDER',
+  TRACKING_NUMBER: 'DEFAULT-TRACKING',
   ORDER_STATUS: OrderStatus.PLACED,
   /** The time the clock gives a scenario that doesn't set it (a given clock without a time is CLOCK_TIME). */
   NOW: '2024-01-15T10:30:00Z',

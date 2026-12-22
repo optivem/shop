@@ -3,6 +3,7 @@ import type { UseCaseContext } from '../shared/use-case-context.js';
 import { PlaceOrder } from './usecases/PlaceOrder.js';
 import { ViewOrder } from './usecases/ViewOrder.js';
 import { CancelOrder } from './usecases/CancelOrder.js';
+import { ShipOrder } from './usecases/ShipOrder.js';
 import { DeliverOrder } from './usecases/DeliverOrder.js';
 import { BrowseCoupons } from './usecases/BrowseCoupons.js';
 import { BrowseOrderHistory } from './usecases/BrowseOrderHistory.js';
@@ -37,6 +38,10 @@ export class MyShopDsl {
 
   cancelOrder(): CancelOrder {
     return new CancelOrder(this.driver, this.context);
+  }
+
+  shipOrder(): ShipOrder {
+    return new ShipOrder(this.driver, this.context);
   }
 
   deliverOrder(): DeliverOrder {

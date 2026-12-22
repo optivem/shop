@@ -111,6 +111,26 @@ test.eachAlsoFirstRow([{ status: OrderStatus.DELIVERED }, { status: OrderStatus.
     },
 );
 
+forChannels(ChannelType.API)(() => {
+    test('shouldShowTheTrackingNumberAndStatusOfAShippedOrder', criteria('UC-002.4', 'UC-002.5'), async ({ scenario }) => {
+        await scenario
+            .given()
+            .order()
+            .placedByCustomer()
+            .withStatus(OrderStatus.SHIPPED)
+            .and()
+            .loggedInAsCustomer()
+            .when()
+            .viewOrder()
+            .then()
+            .shouldSucceed()
+            .and()
+            .order()
+            .hasStatus(OrderStatus.SHIPPED)
+            .hasTrackingNumberFromCarrier();
+    });
+});
+
 forChannels(ChannelType.UI, ChannelType.API)(() => {
     test('shouldShowNoAppliedCouponWhenTheOrderUsedNone', criteria('UC-002.4'), async ({ scenario }) => {
         await scenario.given().order().when().viewOrder().then().shouldSucceed().and().order().hasNoAppliedCoupon();

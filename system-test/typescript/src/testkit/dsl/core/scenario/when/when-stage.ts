@@ -3,6 +3,8 @@ import type { AppContext } from '../app-context.js';
 import type { ScenarioContext } from '../scenario-context.js';
 import { WhenPlaceOrder } from './when-place-order.js';
 import { WhenCancelOrder } from './when-cancel-order.js';
+import { WhenShipOrder } from './when-ship-order.js';
+import { WhenCarrierReportsDelivery } from './when-carrier-reports-delivery.js';
 import { WhenDeliverOrder } from './when-deliver-order.js';
 import { WhenBrowseOrderHistory } from './when-browse-order-history.js';
 import { WhenBrowseCustomers } from './when-browse-customers.js';
@@ -29,6 +31,16 @@ export class WhenStage {
 
   cancelOrder(): WhenCancelOrder {
     return new WhenCancelOrder(this.app, this.ctx, this.useCaseContext);
+  }
+
+  /** The admin hands the order to the carrier (API only). */
+  shipOrder(): WhenShipOrder {
+    return new WhenShipOrder(this.app, this.ctx, this.useCaseContext);
+  }
+
+  /** The carrier delivers the order's shipment and says so when it is next asked. */
+  carrierReportsDelivery(): WhenCarrierReportsDelivery {
+    return new WhenCarrierReportsDelivery(this.app, this.ctx, this.useCaseContext);
   }
 
   deliverOrder(): WhenDeliverOrder {

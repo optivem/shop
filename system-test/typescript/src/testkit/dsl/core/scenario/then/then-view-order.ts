@@ -4,13 +4,14 @@ import type { SystemError } from '../../../../driver/port/dtos/errors/SystemErro
 import type { ViewOrderResponse } from '../../../../driver/port/dtos/ViewOrderResponse.js';
 import type { UseCaseContext } from '../../shared/use-case-context.js';
 import type { AppContext } from '../app-context.js';
+import { expectTrackingNumberFromCarrier } from '../carrier-shipments.js';
 import type { ScenarioContext } from '../scenario-context.js';
 import { arrangeGiven } from '../given/arrange-given.js';
 import { Converter } from '../../../../common/converter.js';
 
 export class ThenViewOrderResultStage implements PromiseLike<void> {
   private _expectSuccess = true;
-  private readonly _orderAssertions: ((order: ViewOrderResponse) => void)[] = [];
+  private readonly _orderAssertions: ((order: ViewOrderResponse) => void | Promise<void>)[] = [];
   private readonly _errorAssertions: ((error: SystemError, useCaseContext: UseCaseContext) => void)[] = [];
   private _executionPromise: Promise<void> | null = null;
 
@@ -32,8 +33,12 @@ export class ThenViewOrderResultStage implements PromiseLike<void> {
     return new ThenViewOrderFailure(this);
   }
 
-  _addOrderAssertion(fn: (order: ViewOrderResponse) => void): void {
+  _addOrderAssertion(fn: (order: ViewOrderResponse) => void | Promise<void>): void {
     this._orderAssertions.push(fn);
+  }
+
+  _addTrackingNumberAssertion(): void {
+    this._addOrderAssertion((order) => expectTrackingNumberFromCarrier(this.app, order));
   }
 
   _addErrorAssertion(fn: (error: SystemError, useCaseContext: UseCaseContext) => void): void {
@@ -59,7 +64,7 @@ export class ThenViewOrderResultStage implements PromiseLike<void> {
     if (this._expectSuccess) {
       expect(result.success, JSON.stringify(result)).toBe(true);
       if (result.success) {
-        for (const fn of this._orderAssertions) fn(result.value);
+        for (const fn of this._orderAssertions) await fn(result.value);
       }
     } else {
       expect(result.success, JSON.stringify(result)).toBe(false);
@@ -229,6 +234,12 @@ export class ThenViewOrderOrder implements PromiseLike<void> {
     this.stage._addOrderAssertion((order) => {
       expect(order.status).toBe(status);
     });
+    return this;
+  }
+
+  /** The order shows the tracking number the carrier gave its shipment (API only). */
+  hasTrackingNumberFromCarrier(): this {
+    this.stage._addTrackingNumberAssertion();
     return this;
   }
 

@@ -14,6 +14,8 @@ export interface ThenOrder extends PromiseLike<void> {
   hasOrderNumber(orderNumber: string): this;
   /** The order is not the one known in this scenario by the given order-number alias. */
   doesNotHaveOrderNumber(orderNumber: string): this;
+  /** The order shows the tracking number the carrier gave its shipment (API only). */
+  hasTrackingNumberFromCarrier(): this;
   hasDiscountRate(expectedDiscountRate: string): this;
   hasDiscountAmount(expectedDiscountAmount: string): this;
   hasAppliedCoupon(expectedCouponCode?: string | null): this;

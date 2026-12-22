@@ -6,6 +6,8 @@ import type { PlaceOrderRequest } from '../../port/dtos/PlaceOrderRequest.js';
 import type { PlaceOrderResponse } from '../../port/dtos/PlaceOrderResponse.js';
 import type { CancelOrderRequest } from '../../port/dtos/CancelOrderRequest.js';
 import type { CancelOrderResponse } from '../../port/dtos/CancelOrderResponse.js';
+import type { ShipOrderRequest } from '../../port/dtos/ShipOrderRequest.js';
+import type { ShipOrderResponse } from '../../port/dtos/ShipOrderResponse.js';
 import type { DeliverOrderRequest } from '../../port/dtos/DeliverOrderRequest.js';
 import type { DeliverOrderResponse } from '../../port/dtos/DeliverOrderResponse.js';
 import type { ViewOrderRequest } from '../../port/dtos/ViewOrderRequest.js';
@@ -109,6 +111,12 @@ export class MyShopApiDriver implements MyShopDriver {
 
   async cancelOrder(request: CancelOrderRequest): Promise<Result<CancelOrderResponse, SystemError>> {
     const result = await this.runAs(TestUsers.CUSTOMER).orders().cancelOrder(request.orderNumber);
+    if (result.success) return success({});
+    return failure(result.error);
+  }
+
+  async shipOrder(request: ShipOrderRequest): Promise<Result<ShipOrderResponse, SystemError>> {
+    const result = await (await this.runAsAdmin()).orders().shipOrder(request.orderNumber);
     if (result.success) return success({});
     return failure(result.error);
   }

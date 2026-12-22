@@ -7,6 +7,8 @@ import type { PlaceOrderRequest } from './dtos/PlaceOrderRequest.js';
 import type { PlaceOrderResponse } from './dtos/PlaceOrderResponse.js';
 import type { CancelOrderRequest } from './dtos/CancelOrderRequest.js';
 import type { CancelOrderResponse } from './dtos/CancelOrderResponse.js';
+import type { ShipOrderRequest } from './dtos/ShipOrderRequest.js';
+import type { ShipOrderResponse } from './dtos/ShipOrderResponse.js';
 import type { DeliverOrderRequest } from './dtos/DeliverOrderRequest.js';
 import type { DeliverOrderResponse } from './dtos/DeliverOrderResponse.js';
 import type { ViewOrderRequest } from './dtos/ViewOrderRequest.js';
@@ -40,6 +42,8 @@ export interface MyShopDriver extends AsyncCloseable, ActingUserSelector {
   goToMyShop(request: GoToMyShopRequest): Promise<Result<GoToMyShopResponse, SystemError>>;
   placeOrder(request: PlaceOrderRequest): Promise<Result<PlaceOrderResponse, SystemError>>;
   cancelOrder(request: CancelOrderRequest): Promise<Result<CancelOrderResponse, SystemError>>;
+  /** An admin hands a placed order to the carrier (UC-012); the UI has no Ship Order yet. */
+  shipOrder(request: ShipOrderRequest): Promise<Result<ShipOrderResponse, SystemError>>;
   deliverOrder(request: DeliverOrderRequest): Promise<Result<DeliverOrderResponse, SystemError>>;
   viewOrder(request: ViewOrderRequest): Promise<Result<ViewOrderResponse, SystemError>>;
   browseOrderHistory(request: BrowseOrderHistoryRequest): Promise<Result<BrowseOrderHistoryResponse, SystemError>>;
