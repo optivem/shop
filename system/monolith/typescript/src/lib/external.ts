@@ -7,6 +7,7 @@ const ERP_API_URL = () => envOrDefault('ERP_API_URL', 'http://localhost:9001/erp
 const CLOCK_API_URL = () => envOrDefault('CLOCK_API_URL', 'http://localhost:9001/clock');
 const TAX_API_URL = () => envOrDefault('TAX_API_URL', 'http://localhost:9001/tax');
 const PAYMENT_API_URL = () => envOrDefault('PAYMENT_API_URL', 'http://localhost:9001/payment');
+const CARRIER_API_URL = () => envOrDefault('CARRIER_API_URL', 'http://localhost:9001/carrier');
 const EXTERNAL_SYSTEM_MODE = () => envOrDefault('EXTERNAL_SYSTEM_MODE', 'real');
 
 // Only the fields the monolith uses are required; anything else in the response is ignored.
@@ -43,6 +44,23 @@ const paymentResultSchema = z.object({
   reason: z.string().nullish(),
 });
 
+// Where a shipment is, as the carrier reports it. Any other status is a malformed response.
+export const CARRIER_SHIPMENT_STATUSES = ['IN_TRANSIT', 'DELIVERED'] as const;
+const carrierShipmentStatusSchema = z.enum(CARRIER_SHIPMENT_STATUSES);
+
+// The column that stores the tracking number holds no more.
+const MAX_TRACKING_NUMBER_LENGTH = 255;
+
+// A new shipment always has a tracking number; a shipment that is read back always has a status.
+const createdShipmentSchema = z.object({
+  trackingNumber: z.string().regex(/\S/, 'must not be blank').max(MAX_TRACKING_NUMBER_LENGTH),
+  status: carrierShipmentStatusSchema.nullish(),
+});
+const shipmentSchema = z.object({
+  trackingNumber: z.string().nullish(),
+  status: carrierShipmentStatusSchema,
+});
+
 export interface ErpProductImage {
   content: Buffer;
   contentType: string;
@@ -52,6 +70,9 @@ export type ErpProductDetails = z.infer<typeof productDetailsSchema>;
 export type ErpPromotionDetails = z.infer<typeof promotionDetailsSchema>;
 export type TaxDetails = z.infer<typeof taxDetailsSchema>;
 export type PaymentResult = z.infer<typeof paymentResultSchema>;
+export type CarrierShipmentStatus = z.infer<typeof carrierShipmentStatusSchema>;
+export type CreatedShipment = z.infer<typeof createdShipmentSchema>;
+export type Shipment = z.infer<typeof shipmentSchema>;
 
 export const PAYMENT_APPROVED = 'APPROVED';
 
@@ -74,6 +95,24 @@ export class PaymentUnavailableError extends Error {
   constructor(message: string, options?: ErrorOptions) {
     super(message, options);
     this.name = 'PaymentUnavailableError';
+  }
+}
+
+/** What the carrier was asked for. */
+export type CarrierOperation = 'shipping' | 'tracking';
+
+/**
+ * The carrier could not answer: it is unreachable, timed out, or returned an error status or an answer
+ * that cannot be used. The operation says what it was asked for, which decides what the client is told.
+ */
+export class CarrierUnavailableError extends Error {
+  constructor(
+    readonly operation: CarrierOperation,
+    message: string,
+    options?: ErrorOptions
+  ) {
+    super(message, options);
+    this.name = 'CarrierUnavailableError';
   }
 }
 
@@ -204,6 +243,59 @@ export async function pay(amount: Decimal, paymentToken: string): Promise<Paymen
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     throw new PaymentUnavailableError(`Failed to take a payment at URL: ${url}. ${reason}`, { cause: error });
+  }
+}
+
+/**
+ * Asks the carrier to ship the order and returns the new shipment, which always has a tracking number. No
+ * usable answer (unreachable, any status but 201, a body that cannot be read or names no usable tracking
+ * number, an open breaker) is a CarrierUnavailableError. Creating a shipment is a POST, so it is never
+ * retried: a retry could ship the order twice.
+ */
+export async function createShipment(orderNumber: string): Promise<CreatedShipment> {
+  const url = `${CARRIER_API_URL()}/api/shipments`;
+  try {
+    return await callNonIdempotent('carrier', async (signal) => {
+      const response = await fetch(url, {
+        method: 'POST',
+        cache: 'no-store',
+        signal,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderNumber }),
+      });
+      if (response.status !== 201) {
+        throw new HttpStatusError(`Carrier API returned status ${response.status}`, response.status);
+      }
+      return parseResponse(response, createdShipmentSchema, 'created shipment');
+    });
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new CarrierUnavailableError('shipping', `Failed to create a shipment at URL: ${url}. ${reason}`, {
+      cause: error,
+    });
+  }
+}
+
+/**
+ * The shipment as the carrier reports it now, always with a status. No usable answer (unreachable, an error
+ * status, a tracking number it does not know, a body that cannot be read, an open breaker) is a
+ * CarrierUnavailableError.
+ */
+export async function getShipment(trackingNumber: string): Promise<Shipment> {
+  const url = `${CARRIER_API_URL()}/api/shipments/${encodeURIComponent(trackingNumber)}`;
+  try {
+    return await callIdempotent('carrier', async (signal) => {
+      const response = await fetchExternal(url, signal);
+      if (response.status !== 200) {
+        throw new HttpStatusError(`Carrier API returned status ${response.status}`, response.status);
+      }
+      return parseResponse(response, shipmentSchema, 'shipment');
+    });
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new CarrierUnavailableError('tracking', `Failed to fetch a shipment from URL: ${url}. ${reason}`, {
+      cause: error,
+    });
   }
 }
 

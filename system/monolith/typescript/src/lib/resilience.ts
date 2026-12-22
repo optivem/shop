@@ -42,14 +42,14 @@ export class HttpStatusError extends Error {
   }
 }
 
-export type ExternalSystem = 'erp' | 'clock' | 'tax' | 'payment';
+export type ExternalSystem = 'erp' | 'clock' | 'tax' | 'payment' | 'carrier';
 
 /** An outbound call; it must pass the signal to fetch so a timed-out attempt really aborts. */
 export type ExternalCall<T> = (signal: AbortSignal) => Promise<T>;
 
 type IdempotentCallPolicy = <T>(call: ExternalCall<T>) => Promise<T>;
 
-// One breaker per external system, shared by every call to it in this process.
+// One breaker per external system and kind of call (idempotent or not), shared by every such call in this process.
 const policies = new Map<ExternalSystem, IdempotentCallPolicy>();
 const nonIdempotentPolicies = new Map<ExternalSystem, IdempotentCallPolicy>();
 
