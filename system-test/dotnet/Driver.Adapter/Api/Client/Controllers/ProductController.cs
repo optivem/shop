@@ -39,12 +39,12 @@ public class ProductController
     /// <summary>The API's product shape: the price is a JSON number.</summary>
     private sealed class ProductJson
     {
-        public string? Sku { get; set; }
-        public string? Title { get; set; }
-        public string? Brand { get; set; }
-        public string? Category { get; set; }
-        public string? Description { get; set; }
-        public decimal? Price { get; set; }
-        public int? AvailableQuantity { get; set; }
+        public string? Sku { get; }
+        public string? Title { get; }
+        public string? Brand { get; }
+        public string? Category { get; }
+        public string? Description { get; }
+        public decimal? Price { get; }
+        public int? AvailableQuantity { get; }
     }
 }

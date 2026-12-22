@@ -42,10 +42,10 @@ public class CarrierStubDriver : BaseCarrierDriver<CarrierStubClient>
 
     public override Task<Result<VoidValue, CarrierErrorResponse>> ReturnsShipmentStatusAsync(string trackingNumber, string status)
         => _client.ConfigureGetShipmentAsync(new ExtShipmentResponse
-            {
-                TrackingNumber = trackingNumber,
-                OrderNumber = _orderNumbers.GetValueOrDefault(trackingNumber),
-                Status = status
-            })
+        {
+            TrackingNumber = trackingNumber,
+            OrderNumber = _orderNumbers.GetValueOrDefault(trackingNumber),
+            Status = status
+        })
             .MapErrorAsync(MapError);
 }

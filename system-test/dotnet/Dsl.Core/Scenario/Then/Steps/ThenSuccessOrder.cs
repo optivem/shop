@@ -6,8 +6,7 @@ using Dsl.Core.UseCase.UseCases;
 namespace Dsl.Core.Scenario.Then;
 
 public class ThenSuccessOrder<TSuccessResponse, TSuccessVerification>
-    : BaseThenResultOrder<TSuccessResponse, TSuccessVerification, ThenSuccessOrder<TSuccessResponse, TSuccessVerification>>, IThenOrder
-    where TSuccessVerification : ResponseVerification<TSuccessResponse>
+    : BaseThenResultOrder<TSuccessResponse, TSuccessVerification, ThenSuccessOrder<TSuccessResponse, TSuccessVerification>> where TSuccessVerification : ResponseVerification<TSuccessResponse>
 {
     internal ThenSuccessOrder(
         ThenStage<TSuccessResponse, TSuccessVerification> thenClause,

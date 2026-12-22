@@ -24,10 +24,10 @@ public class OrderPlacedStubContractTest
     public void ShouldReceiveOrderPlacedEventWithTheOrderNumber()
     {
         var pact = Pact.V3("notification", "shop", new PactConfig
-            {
-                PactDir = ContractsDirectory(),
-                DefaultJsonSettings = Json,
-            })
+        {
+            PactDir = ContractsDirectory(),
+            DefaultJsonSettings = Json,
+        })
             .WithMessageInteractions();
 
         pact.ExpectsToReceive(Description)

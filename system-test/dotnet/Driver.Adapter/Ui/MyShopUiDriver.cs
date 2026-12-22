@@ -672,80 +672,80 @@ public class MyShopUiDriver : IMyShopDriver
                 break;
             case ManageCartRequest.BrowseCatalog:
             case ManageCartRequest.AddFromCatalog:
-            {
-                var catalogPage = await _client.OpenCatalogInSessionAsync();
-                if (catalogPage == null)
                 {
-                    return Failure<ManageCartResponse>(MyShopUiClient.AuthenticationRequired);
+                    var catalogPage = await _client.OpenCatalogInSessionAsync();
+                    if (catalogPage == null)
+                    {
+                        return Failure<ManageCartResponse>(MyShopUiClient.AuthenticationRequired);
+                    }
+                    await catalogPage.WaitForLoadedAsync();
+                    if (action == ManageCartRequest.AddFromCatalog)
+                    {
+                        message = await catalogPage.ClickAddToCartAsync(request.Sku!);
+                    }
+                    cartItemCount = await catalogPage.ReadCartItemCountAsync();
+                    break;
                 }
-                await catalogPage.WaitForLoadedAsync();
-                if (action == ManageCartRequest.AddFromCatalog)
-                {
-                    message = await catalogPage.ClickAddToCartAsync(request.Sku!);
-                }
-                cartItemCount = await catalogPage.ReadCartItemCountAsync();
-                break;
-            }
             case ManageCartRequest.AddFromProductPage:
-            {
-                var productPage = await _client.OpenProductPageAsync(request.Sku!);
-                if (productPage == null)
                 {
-                    return Failure<ManageCartResponse>(MyShopUiClient.AuthenticationRequired);
+                    var productPage = await _client.OpenProductPageAsync(request.Sku!);
+                    if (productPage == null)
+                    {
+                        return Failure<ManageCartResponse>(MyShopUiClient.AuthenticationRequired);
+                    }
+                    await productPage.WaitForLoadedAsync();
+                    await productPage.InputQuantityAsync(request.Quantity);
+                    await productPage.ClickAddToCartAsync();
+                    var shown = await productPage.ReadAsync();
+                    message = shown.Message;
+                    cartItemCount = shown.CartItemCount;
+                    break;
                 }
-                await productPage.WaitForLoadedAsync();
-                await productPage.InputQuantityAsync(request.Quantity);
-                await productPage.ClickAddToCartAsync();
-                var shown = await productPage.ReadAsync();
-                message = shown.Message;
-                cartItemCount = shown.CartItemCount;
-                break;
-            }
             case ManageCartRequest.ChangeQuantity:
             case ManageCartRequest.IncreaseQuantity:
             case ManageCartRequest.DecreaseQuantity:
             case ManageCartRequest.RemoveLine:
-            {
-                cartPage = await _client.OpenCartPageAsync();
-                await cartPage.WaitForLoadedAsync();
-                switch (action)
                 {
-                    case ManageCartRequest.ChangeQuantity:
-                        await cartPage.InputQuantityAsync(request.Sku!, request.Quantity);
-                        break;
-                    case ManageCartRequest.IncreaseQuantity:
-                        await cartPage.ClickIncreaseQuantityAsync(request.Sku!);
-                        break;
-                    case ManageCartRequest.DecreaseQuantity:
-                        await cartPage.ClickDecreaseQuantityAsync(request.Sku!);
-                        break;
-                    default:
-                        await cartPage.ClickRemoveAsync(request.Sku!);
-                        break;
+                    cartPage = await _client.OpenCartPageAsync();
+                    await cartPage.WaitForLoadedAsync();
+                    switch (action)
+                    {
+                        case ManageCartRequest.ChangeQuantity:
+                            await cartPage.InputQuantityAsync(request.Sku!, request.Quantity);
+                            break;
+                        case ManageCartRequest.IncreaseQuantity:
+                            await cartPage.ClickIncreaseQuantityAsync(request.Sku!);
+                            break;
+                        case ManageCartRequest.DecreaseQuantity:
+                            await cartPage.ClickDecreaseQuantityAsync(request.Sku!);
+                            break;
+                        default:
+                            await cartPage.ClickRemoveAsync(request.Sku!);
+                            break;
+                    }
+                    message = await cartPage.ReadNotificationAsync();
+                    break;
                 }
-                message = await cartPage.ReadNotificationAsync();
-                break;
-            }
             case ManageCartRequest.Revisit:
             case ManageCartRequest.SignIn:
-            {
-                if (action == ManageCartRequest.Revisit)
                 {
-                    await _client.RevisitAsync();
+                    if (action == ManageCartRequest.Revisit)
+                    {
+                        await _client.RevisitAsync();
+                    }
+                    var catalogPage = await _client.OpenCatalogInSessionAsync();
+                    if (catalogPage == null)
+                    {
+                        return Failure<ManageCartResponse>(MyShopUiClient.AuthenticationRequired);
+                    }
+                    await catalogPage.WaitForLoadedAsync();
+                    if (action == ManageCartRequest.SignIn)
+                    {
+                        await _client.SignInAsync(TestUser.Customer);
+                    }
+                    cartItemCount = await _client.CurrentPageInSession().ReadCartItemCountAsync();
+                    break;
                 }
-                var catalogPage = await _client.OpenCatalogInSessionAsync();
-                if (catalogPage == null)
-                {
-                    return Failure<ManageCartResponse>(MyShopUiClient.AuthenticationRequired);
-                }
-                await catalogPage.WaitForLoadedAsync();
-                if (action == ManageCartRequest.SignIn)
-                {
-                    await _client.SignInAsync(TestUser.Customer);
-                }
-                cartItemCount = await _client.CurrentPageInSession().ReadCartItemCountAsync();
-                break;
-            }
             default:
                 throw new ArgumentException($"Unknown cart action: {action}", nameof(request));
         }

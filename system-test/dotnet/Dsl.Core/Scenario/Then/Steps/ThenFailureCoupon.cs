@@ -6,8 +6,7 @@ using Dsl.Core.UseCase.UseCases.Base;
 namespace Dsl.Core.Scenario.Then;
 
 public class ThenFailureCoupon<TSuccessResponse, TSuccessVerification>
-    : BaseThenResultCoupon<TSuccessResponse, TSuccessVerification, ThenFailureCoupon<TSuccessResponse, TSuccessVerification>>, IThenCoupon
-    where TSuccessVerification : ResponseVerification<TSuccessResponse>
+    : BaseThenResultCoupon<TSuccessResponse, TSuccessVerification, ThenFailureCoupon<TSuccessResponse, TSuccessVerification>> where TSuccessVerification : ResponseVerification<TSuccessResponse>
 {
     private readonly List<Action<SystemErrorFailureVerification>> _failureAssertions;
 

@@ -37,7 +37,7 @@ public abstract class BasePage
 
     protected readonly PageClient PageClient;
 
-    
+
 
     private string? _lastNotificationId;
 
@@ -127,9 +127,9 @@ public abstract class BasePage
 
         var notificationId = await PageClient.ReadAttributeAsync(selector, NotificationIdAttribute);
 
-        
 
-        if(notificationId == null) 
+
+        if (notificationId == null)
 
         {
 
@@ -227,7 +227,7 @@ public abstract class BasePage
 
         }
 
-        
+
 
         return await PageClient.ReadAllTextContentsAsync(selector);
 

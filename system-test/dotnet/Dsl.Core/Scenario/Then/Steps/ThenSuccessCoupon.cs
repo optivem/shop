@@ -5,8 +5,7 @@ using Dsl.Core.Scenario;
 namespace Dsl.Core.Scenario.Then;
 
 public class ThenSuccessCoupon<TSuccessResponse, TSuccessVerification>
-    : BaseThenResultCoupon<TSuccessResponse, TSuccessVerification, ThenSuccessCoupon<TSuccessResponse, TSuccessVerification>>, IThenCoupon
-    where TSuccessVerification : ResponseVerification<TSuccessResponse>
+    : BaseThenResultCoupon<TSuccessResponse, TSuccessVerification, ThenSuccessCoupon<TSuccessResponse, TSuccessVerification>> where TSuccessVerification : ResponseVerification<TSuccessResponse>
 {
     internal ThenSuccessCoupon(
         ThenStage<TSuccessResponse, TSuccessVerification> thenClause,

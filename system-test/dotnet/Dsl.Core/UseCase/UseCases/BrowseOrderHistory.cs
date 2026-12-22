@@ -71,7 +71,11 @@ public class BrowseOrderHistory : BaseMyShopUseCase<BrowseOrderHistoryResponse, 
         }
         var request = new BrowseOrderHistoryRequest
         {
-            OrderNumber = orderNumber, Page = _page, Size = _size, Customer = _customer, FollowUp = _followUp,
+            OrderNumber = orderNumber,
+            Page = _page,
+            Size = _size,
+            Customer = _customer,
+            FollowUp = _followUp,
         };
 
         var result = await _driver.BrowseOrderHistoryAsync(request);

@@ -309,7 +309,7 @@ public class JsonWireMockClient : IDisposable
     {
         try
         {
-            object response = responseBody != null
+            object response = !object.Equals(responseBody, default(T))
                 ? new
                 {
                     status = statusCode,
