@@ -11,7 +11,7 @@ Narrative: [use-case-narrative.md](use-case-narrative.md). Business rules: [busi
 Tags: each `@UC-012.N` stands for one criterion.
 
 - `@UC-012.1` checks Ship Order ([BR-1](business-rules.md)).
-- `@UC-012.2` to `@UC-012.6` and `@UC-012.8` check delivery by hand: an admin can still mark a placed order delivered (Deliver Order, `POST /api/orders/{orderNumber}/deliver`), without the Carrier. The tags stay while that endpoint exists.
+- `@UC-012.2` to `@UC-012.6` and `@UC-012.8` check delivery by hand: an admin can still mark a placed order delivered (Deliver Order, `POST /api/orders/{orderNumber}/deliver`), without the Carrier. The tags stay while that endpoint exists. `@UC-012.2`: Deliver Order is offered only while the order is placed. `@UC-012.3`: Deliver Order is for admins only, on any customer's order.
 - `@UC-012.7` checks the "order delivered" email ([BR-6](business-rules.md)).
 
 A tag that checks what happens when delivery by hand is refused is also tagged `@narrative-<step><letter>`, for the matching extension of the narrative.
