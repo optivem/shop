@@ -3,6 +3,9 @@ package com.mycompany.myshop.core.services;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -23,6 +26,7 @@ import com.mycompany.myshop.core.services.external.ClockGateway;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -30,10 +34,12 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 
 /** Shipping an order through the carrier (UC-012). */
-@ExtendWith(MockitoExtension.class)
+@ExtendWith({MockitoExtension.class, OutputCaptureExtension.class})
 class OrderServiceShippingTest {
 
     private static final CurrentUser CUSTOMER = new CurrentUser("customer-sub", "customer1", false);
@@ -94,6 +100,7 @@ class OrderServiceShippingTest {
     @Test
     void shipOrderCancelsTheShipmentWhenTheOrderCannotBeSaved() {
         givenShipmentBooked();
+        givenTheStoredOrderHasNoShipment();
         var failure = givenSaveFails();
 
         var thrown = catchThrowable(() -> orderService.shipOrder("ORD-001"));
@@ -105,6 +112,7 @@ class OrderServiceShippingTest {
     @Test
     void shipOrderCancelsTheShipmentOfAnOrderCancelledWhileTheCarrierWasAsked() {
         var order = givenShipmentBooked();
+        givenTheStoredOrderHasNoShipment();
         // The version check refuses the save of an order another request has changed.
         when(orderRepository.save(order))
                 .thenThrow(new ObjectOptimisticLockingFailureException(Order.class, "ORD-001"));
@@ -119,7 +127,7 @@ class OrderServiceShippingTest {
     void shipOrderKeepsTheShipmentAnotherRequestAlreadyStoredOnTheOrder() {
         givenShipmentBooked();
         givenSaveFails();
-        when(orderRepository.existsByOrderNumberAndTrackingNumber("ORD-001", "TRK-000001")).thenReturn(true);
+        // The repository finds the order stored with this shipment, so it does not run the cancel.
 
         catchThrowable(() -> orderService.shipOrder("ORD-001"));
 
@@ -129,6 +137,7 @@ class OrderServiceShippingTest {
     @Test
     void shipOrderReportsTheSaveFailureWhenTheShipmentCannotBeCancelled() {
         givenShipmentBooked();
+        givenTheStoredOrderHasNoShipment();
         var failure = givenSaveFails();
         doThrow(new CarrierUnavailableException(Operation.SHIPPING, "down"))
                 .when(carrierGateway).cancelShipment("TRK-000001");
@@ -136,6 +145,70 @@ class OrderServiceShippingTest {
         var thrown = catchThrowable(() -> orderService.shipOrder("ORD-001"));
 
         assertThat(thrown).isSameAs(failure);
+    }
+
+    @Test
+    void shipOrderNeverStoresACancelledShipmentWhenARacingShipFailsToSave() {
+        var stored = newOrder(OrderStatus.PLACED, null);
+        stored.setVersion(0L);
+        when(orderRepository.findByOrderNumber("ORD-001")).thenAnswer(invocation -> {
+            var loaded = newOrder(stored.getStatus(), stored.getTrackingNumber());
+            loaded.setVersion(stored.getVersion());
+            return Optional.of(loaded);
+        });
+        // The first save fails for a reason of its own; a later one passes only the version check.
+        var saves = new AtomicInteger();
+        when(orderRepository.save(any())).thenAnswer(invocation -> {
+            Order order = invocation.getArgument(0);
+            if (saves.getAndIncrement() == 0) {
+                throw new IllegalStateException("connection reset");
+            }
+            if (!order.getVersion().equals(stored.getVersion())) {
+                throw new ObjectOptimisticLockingFailureException(Order.class, "ORD-001");
+            }
+            stored.setStatus(order.getStatus());
+            stored.setTrackingNumber(order.getTrackingNumber());
+            return order;
+        });
+        //RELEASE
+        doAnswer(invocation -> {
+            if (!invocation.getArgument(1).equals(stored.getTrackingNumber())) {
+                stored.setVersion(stored.getVersion() + 1);
+                invocation.<Runnable>getArgument(2).run();
+            }
+            return null;
+        }).when(orderRepository).releaseUnlessShippedWith(eq("ORD-001"), eq("TRK-000001"), any());
+        //END
+        var asked = new AtomicInteger();
+        when(carrierGateway.createShipment("ORD-001")).thenAnswer(invocation -> {
+            // A second ship runs from start to end while the first one holds the same shipment.
+            if (asked.getAndIncrement() == 0) {
+                catchThrowable(() -> orderService.shipOrder("ORD-001"));
+            }
+            var shipment = new CarrierShipmentResponse();
+            shipment.setTrackingNumber("TRK-000001");
+            return shipment;
+        });
+
+        var thrown = catchThrowable(() -> orderService.shipOrder("ORD-001"));
+
+        verify(carrierGateway, atLeastOnce()).cancelShipment("TRK-000001");
+        assertThat(stored.getStatus()).isEqualTo(OrderStatus.PLACED);
+        assertThat(thrown).isInstanceOf(ObjectOptimisticLockingFailureException.class);
+    }
+
+    @Test
+    void shipOrderDoesNotCancelAndLogsWhenTheStoredOrderCannotBeRead(CapturedOutput output) {
+        givenShipmentBooked();
+        var failure = givenSaveFails();
+        doThrow(new IllegalStateException("no connection"))
+                .when(orderRepository).releaseUnlessShippedWith(eq("ORD-001"), eq("TRK-000001"), any());
+
+        var thrown = catchThrowable(() -> orderService.shipOrder("ORD-001"));
+
+        assertThat(thrown).isSameAs(failure);
+        verify(carrierGateway, never()).cancelShipment(any());
+        assertThat(output).contains("Could not release the carrier shipment TRK-000001 of order ORD-001");
     }
 
     @Test
@@ -168,6 +241,13 @@ class OrderServiceShippingTest {
         assertThat(orderService.getOrder("ORD-001", CUSTOMER).getTrackingNumber()).isEqualTo("TRK-000001");
     }
 
+    private void givenTheStoredOrderHasNoShipment() {
+        doAnswer(invocation -> {
+            invocation.<Runnable>getArgument(2).run();
+            return null;
+        }).when(orderRepository).releaseUnlessShippedWith(eq("ORD-001"), eq("TRK-000001"), any());
+    }
+
     private Order givenShipmentBooked() {
         var order = givenOrder(OrderStatus.PLACED, null);
         var shipment = new CarrierShipmentResponse();
@@ -183,12 +263,17 @@ class OrderServiceShippingTest {
     }
 
     private Order givenOrder(OrderStatus status, String trackingNumber) {
+        var order = newOrder(status, trackingNumber);
+        when(orderRepository.findByOrderNumber("ORD-001")).thenReturn(Optional.of(order));
+        return order;
+    }
+
+    private static Order newOrder(OrderStatus status, String trackingNumber) {
         var order = new Order("ORD-001", NORMAL_TIME, "US", "BOOK-123", 1,
                 new BigDecimal("10.00"), new BigDecimal("10.00"), BigDecimal.ZERO, BigDecimal.ZERO,
                 new BigDecimal("10.00"), new BigDecimal("0.10"), new BigDecimal("1.00"), new BigDecimal("11.00"),
                 status, null, "customer-sub", "customer1");
         order.setTrackingNumber(trackingNumber);
-        when(orderRepository.findByOrderNumber("ORD-001")).thenReturn(Optional.of(order));
         return order;
     }
 }

@@ -41,12 +41,13 @@ public class ShipOrder implements UseCase<ShipOrderRequest, Void> {
         var order = found.get();
 
         order.requireShippable();
+        var shippingVersion = orderRepository.shippingVersion(orderNumber);
         var trackingNumber = carrierGateway.createShipment(orderNumber);
         order.ship(trackingNumber);
 
         boolean stored;
         try {
-            stored = orderRepository.update(order);
+            stored = orderRepository.storeShipment(order, shippingVersion);
         } catch (RuntimeException e) {
             releaseShipment(orderNumber, trackingNumber);
             throw e;
@@ -63,9 +64,18 @@ public class ShipOrder implements UseCase<ShipOrderRequest, Void> {
     // Never throws: the caller reports why the order was not stored.
     private void releaseShipment(OrderNumber orderNumber, String trackingNumber) {
         try {
-            if (!orderRepository.isShippedWith(orderNumber, trackingNumber)) {
-                carrierGateway.cancelShipment(trackingNumber);
-            }
+            orderRepository.releaseUnlessShippedWith(orderNumber, trackingNumber,
+                    () -> cancelShipment(orderNumber, trackingNumber));
+        } catch (RuntimeException e) {
+            log.error("Could not release the carrier shipment {} of order {}; it may still be active",
+                    trackingNumber, orderNumber.value(), e);
+        }
+    }
+
+    // A failure is only logged, so the version still moves on: a cancel that timed out may have happened.
+    private void cancelShipment(OrderNumber orderNumber, String trackingNumber) {
+        try {
+            carrierGateway.cancelShipment(trackingNumber);
         } catch (RuntimeException e) {
             log.error("Could not cancel the carrier shipment {} of order {}; it may still be active",
                     trackingNumber, orderNumber.value(), e);

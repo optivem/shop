@@ -13,11 +13,8 @@ import java.util.List;
 import java.util.Optional;
 
 @Repository
-public interface OrderRepository extends JpaRepository<Order, Long> {
+public interface OrderRepository extends JpaRepository<Order, Long>, ShipmentReleaseRepository {
     Optional<Order> findByOrderNumber(String orderNumber);
-
-    // Asks the database, not the entities already loaded: whether the order was stored with this shipment.
-    boolean existsByOrderNumberAndTrackingNumber(String orderNumber, String trackingNumber);
 
     // One conditional UPDATE instead of read-then-save: two views of the same order can both learn of the
     // delivery, and neither may fail on the version check. It still moves the version on, so a write

@@ -8,6 +8,7 @@ import com.mycompany.myshop.backend.domain.repositories.OrderRepository;
 import com.mycompany.myshop.backend.infrastructure.persistence.mappers.OrderMapper;
 import com.mycompany.myshop.backend.infrastructure.persistence.repositories.OrderJpaRepository;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
@@ -48,10 +49,24 @@ public class OrderRepositoryAdapter implements OrderRepository {
         return jpaRepository.findByOrderNumber(orderNumber.value()).map(OrderMapper::toDomain);
     }
 
-    // A tracking number is only ever stored by shipping, so a delivered order still counts.
     @Override
-    public boolean isShippedWith(OrderNumber orderNumber, String trackingNumber) {
-        return jpaRepository.existsByOrderNumberAndTrackingNumber(orderNumber.value(), trackingNumber);
+    public long shippingVersion(OrderNumber orderNumber) {
+        return jpaRepository.findVersion(orderNumber.value());
+    }
+
+    @Transactional
+    @Override
+    public boolean storeShipment(Order order, long shippingVersion) {
+        return jpaRepository.storeShipment(order.getOrderNumber().value(), order.getStatus().name(),
+                order.getTrackingNumber(), OrderStatus.PLACED.name(), shippingVersion) == 1;
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @Override
+    public void releaseUnlessShippedWith(OrderNumber orderNumber, String trackingNumber, Runnable cancel) {
+        if (jpaRepository.moveVersionOnUnlessShippedWith(orderNumber.value(), trackingNumber) == 1) {
+            cancel.run();
+        }
     }
 
     @Override

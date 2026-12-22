@@ -26,8 +26,17 @@ public interface OrderRepository {
 
     Optional<Order> findByOrderNumber(OrderNumber orderNumber);
 
-    // Whether the order is stored with this shipment, as the store has it now.
-    boolean isShippedWith(OrderNumber orderNumber, String trackingNumber);
+    // How often a shipment of the order has been given up. Read before the carrier is asked.
+    long shippingVersion(OrderNumber orderNumber);
+
+    // As `update`, and also nothing is written when a shipment of the order has been given up since
+    // `shippingVersion` was read: the one being stored may be the cancelled one.
+    boolean storeShipment(Order order, long shippingVersion);
+
+    // Unless the order is stored with this shipment, moves its shipping version on and runs `cancel`
+    // while the order is locked, in one transaction. Throws, without running `cancel`, when the order
+    // cannot be locked or read.
+    void releaseUnlessShippedWith(OrderNumber orderNumber, String trackingNumber, Runnable cancel);
 
     Optional<Order> findShippedByOrderNumber(OrderNumber orderNumber);
 

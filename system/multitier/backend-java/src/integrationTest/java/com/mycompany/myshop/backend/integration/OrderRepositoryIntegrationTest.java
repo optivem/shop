@@ -1,6 +1,7 @@
 package com.mycompany.myshop.backend.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.mycompany.myshop.backend.backendtest.configuration.TestcontainersConfiguration;
 import com.mycompany.myshop.backend.core.entities.Order;
@@ -9,6 +10,10 @@ import com.mycompany.myshop.backend.core.repositories.OrderRepository;
 import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.time.Instant;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+import java.util.ArrayList;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
@@ -35,6 +40,29 @@ class OrderRepositoryIntegrationTest {
 
     @Autowired
     private EntityManager entityManager;
+
+    @Test
+    // Outside the test's transaction: the release runs in one of its own and must see the order.
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void releasingAShipmentKeepsTheStoredOneAndMakesAStaleSaveFailOtherwise() {
+        var order = new Order("ORD-RELEASE", Instant.parse("2026-01-01T00:00:00Z"), "US", "BOOK-123", 1,
+                new BigDecimal("10.00"), new BigDecimal("10.00"), BigDecimal.ZERO, BigDecimal.ZERO,
+                new BigDecimal("10.00"), new BigDecimal("0.10"), new BigDecimal("1.00"), new BigDecimal("11.00"),
+                OrderStatus.PLACED, null, "customer-sub", "customer1");
+        order.setTrackingNumber("TRK-STORED");
+        orderRepository.save(order);
+        var loadedEarlier = orderRepository.findByOrderNumber("ORD-RELEASE").orElseThrow();
+        var cancelled = new ArrayList<String>();
+
+        orderRepository.releaseUnlessShippedWith("ORD-RELEASE", "TRK-STORED", () -> cancelled.add("TRK-STORED"));
+        orderRepository.releaseUnlessShippedWith("ORD-RELEASE", "TRK-OTHER", () -> cancelled.add("TRK-OTHER"));
+
+        assertThat(cancelled).containsExactly("TRK-OTHER");
+        loadedEarlier.setStatus(OrderStatus.SHIPPED);
+        assertThatThrownBy(() -> orderRepository.save(loadedEarlier))
+                .isInstanceOf(ObjectOptimisticLockingFailureException.class);
+        orderRepository.deleteAll();
+    }
 
     @Test
     void savesAndReadsBackOrder() {

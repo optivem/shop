@@ -16,6 +16,10 @@ import com.mycompany.myshop.backend.domain.values.Sku;
 import com.mycompany.myshop.backend.infrastructure.persistence.adapters.OrderRepositoryAdapter;
 import jakarta.persistence.EntityManager;
 import java.time.Instant;
+import com.mycompany.myshop.backend.infrastructure.persistence.repositories.OrderJpaRepository;
+import java.util.ArrayList;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
@@ -50,6 +54,31 @@ class OrderRepositoryIntegrationTest {
 
     @Autowired
     private EntityManager entityManager;
+
+    @Autowired
+    private OrderJpaRepository jpaRepository;
+
+    // Outside the test's transaction: the release runs in one of its own and must see the order.
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void releasingAShipmentKeepsTheStoredOneAndMakesAStaleStoreFailOtherwise() {
+        var number = OrderNumber.of("ORD-RELEASE");
+        var pricing = OrderPricing.price(Money.of("10.00"), 1, Rate.ONE, Rate.ZERO, Rate.of("0.10"));
+        var order = Order.place(number, Instant.parse("2026-01-01T00:00:00Z"), Country.of("US"),
+                Sku.of("BOOK-123"), pricing, null);
+        orderRepository.add(order);
+        var version = orderRepository.shippingVersion(number);
+        var cancelled = new ArrayList<String>();
+
+        orderRepository.releaseUnlessShippedWith(number, "TRK-OTHER", () -> cancelled.add("TRK-OTHER"));
+        order.ship("TRK-OTHER");
+
+        assertThat(orderRepository.storeShipment(order, version)).isFalse();
+        assertThat(orderRepository.storeShipment(order, orderRepository.shippingVersion(number))).isTrue();
+        orderRepository.releaseUnlessShippedWith(number, "TRK-OTHER", () -> cancelled.add("again"));
+        assertThat(cancelled).containsExactly("TRK-OTHER");
+        jpaRepository.deleteAll();
+    }
 
     @Test
     void savesAndReadsBackOrder() {

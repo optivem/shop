@@ -1,6 +1,7 @@
 package com.mycompany.myshop.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.mycompany.myshop.AbstractIntegrationTest;
 import com.mycompany.myshop.core.entities.Address;
@@ -17,6 +18,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -43,6 +45,26 @@ class OrderRepositoryIntegrationTest extends AbstractIntegrationTest {
         orderRepository.deleteAll();
         couponRepository.deleteAll();
         customerProfileRepository.deleteAll();
+    }
+
+    @Test
+    void releasingAShipmentKeepsTheStoredOneAndMakesAStaleSaveFailOtherwise() {
+        var order = new Order("ORD-RELEASE", Instant.parse("2026-01-01T00:00:00Z"), "US", "BOOK-123", 1,
+                new BigDecimal("10.00"), new BigDecimal("10.00"), BigDecimal.ZERO, BigDecimal.ZERO,
+                new BigDecimal("10.00"), new BigDecimal("0.10"), new BigDecimal("1.00"), new BigDecimal("11.00"),
+                OrderStatus.PLACED, null, "customer-sub", "customer1");
+        order.setTrackingNumber("TRK-STORED");
+        orderRepository.save(order);
+        var loadedEarlier = orderRepository.findByOrderNumber("ORD-RELEASE").orElseThrow();
+        var cancelled = new ArrayList<String>();
+
+        orderRepository.releaseUnlessShippedWith("ORD-RELEASE", "TRK-STORED", () -> cancelled.add("TRK-STORED"));
+        orderRepository.releaseUnlessShippedWith("ORD-RELEASE", "TRK-OTHER", () -> cancelled.add("TRK-OTHER"));
+
+        assertThat(cancelled).containsExactly("TRK-OTHER");
+        loadedEarlier.setStatus(OrderStatus.SHIPPED);
+        assertThatThrownBy(() -> orderRepository.save(loadedEarlier))
+                .isInstanceOf(ObjectOptimisticLockingFailureException.class);
     }
 
     @Test
