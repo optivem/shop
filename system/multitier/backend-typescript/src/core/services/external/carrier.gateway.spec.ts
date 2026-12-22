@@ -12,15 +12,18 @@ describe('CarrierGateway', () => {
   let server: http.Server;
   let handler: Handler;
   let requests: { method?: string; path?: string; body: string }[];
+  let keys: (string | string[] | undefined)[];
   let carrierGateway: CarrierGateway;
 
   beforeEach(async () => {
     requests = [];
+    keys = [];
     server = http.createServer((req, res) => {
       let body = '';
       req.on('data', (chunk: Buffer) => (body += chunk.toString()));
       req.on('end', () => {
         requests.push({ method: req.method, path: req.url, body });
+        keys.push(req.headers['idempotency-key']);
         handler(res);
       });
     });
@@ -66,6 +69,7 @@ describe('CarrierGateway', () => {
           body: JSON.stringify({ orderNumber: 'ORD-1' }),
         },
       ]);
+      expect(keys).toEqual(['ORD-1']);
     });
 
     it.each([200, 400, 404, 503])(
@@ -92,7 +96,20 @@ describe('CarrierGateway', () => {
       await expect(carrierGateway.createShipment('ORD-1')).rejects.toThrow(
         CarrierUnavailableException,
       );
-      expect(requests).toHaveLength(1);
+      expect(requests).toHaveLength(2);
+    });
+
+    it('repeats a create that timed out once, with the same key, to learn the tracking number', async () => {
+      handler = (res) => {
+        if (requests.length > 1) {
+          respond(201, { trackingNumber: 'TRK-000001' })(res);
+        }
+      };
+
+      await expect(
+        carrierGateway.createShipment('ORD-1'),
+      ).resolves.toMatchObject({ trackingNumber: 'TRK-000001' });
+      expect(keys).toEqual(['ORD-1', 'ORD-1']);
     });
 
     it('accepts a tracking number as long as the column that stores it', async () => {
@@ -119,6 +136,31 @@ describe('CarrierGateway', () => {
         );
       },
     );
+  });
+
+  describe('cancelShipment', () => {
+    it('posts to the cancel route of the shipment', async () => {
+      handler = respond(200, { status: 'CANCELLED' });
+
+      await expect(
+        carrierGateway.cancelShipment('TRK/1'),
+      ).resolves.toBeUndefined();
+      expect(requests).toEqual([
+        {
+          method: 'POST',
+          path: '/carrier/api/shipments/TRK%2F1/cancel',
+          body: '',
+        },
+      ]);
+    });
+
+    it.each([404, 409, 503])('fails on status %i', async (status) => {
+      handler = respond(status);
+
+      await expect(
+        carrierGateway.cancelShipment('TRK-1'),
+      ).rejects.toMatchObject({ status });
+    });
   });
 
   describe('getShipment', () => {

@@ -1,6 +1,8 @@
+import { TaskCancelledError } from 'cockatiel';
 import type Decimal from 'decimal.js';
 import { z } from 'zod';
 import { envOrDefault } from './env';
+import { logger } from './logger';
 import { CARRIER_SHIPMENT_STATUSES } from './order-status';
 import { HttpStatusError, callIdempotent, callNonIdempotent } from './resilience';
 
@@ -247,20 +249,21 @@ export async function pay(amount: Decimal, paymentToken: string): Promise<Paymen
 }
 
 /**
- * Asks the carrier to ship the order and returns the new shipment, which always has a tracking number. No
- * usable answer (unreachable, any status but 201, a body that cannot be read or names no usable tracking
- * number, an open breaker) is a CarrierUnavailableError. Creating a shipment is a POST, so it is never
- * retried: a retry could ship the order twice.
+ * Asks the carrier to ship the order and returns the shipment, which always has a tracking number. The order
+ * number is the Idempotency-Key, so asking again for the same order answers with the same shipment. A request
+ * that times out is therefore repeated once, to learn the tracking number. No usable answer (unreachable, timed
+ * out twice, any status but 201, a body that cannot be read or names no usable tracking number, an open
+ * breaker) is a CarrierUnavailableError.
  */
 export async function createShipment(orderNumber: string): Promise<CreatedShipment> {
   const url = `${CARRIER_API_URL()}/api/shipments`;
-  try {
-    return await callNonIdempotent('carrier', async (signal) => {
+  const create = () =>
+    callNonIdempotent('carrier', async (signal) => {
       const response = await fetch(url, {
         method: 'POST',
         cache: 'no-store',
         signal,
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': orderNumber },
         body: JSON.stringify({ orderNumber }),
       });
       if (response.status !== 201) {
@@ -268,12 +271,40 @@ export async function createShipment(orderNumber: string): Promise<CreatedShipme
       }
       return parseResponse(response, createdShipmentSchema, 'created shipment');
     });
+  try {
+    try {
+      return await create();
+    } catch (error) {
+      if (!isTimeout(error)) {
+        throw error;
+      }
+      logger.warn(`Creating the shipment for order ${orderNumber} timed out, asking the carrier once more`, error);
+      return await create();
+    }
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     throw new CarrierUnavailableError('shipping', `Failed to create a shipment at URL: ${url}. ${reason}`, {
       cause: error,
     });
   }
+}
+
+/** Cancels a shipment at the carrier. Only the status of the answer is read: anything but 200 throws. */
+export async function cancelShipment(trackingNumber: string): Promise<void> {
+  const url = `${CARRIER_API_URL()}/api/shipments/${encodeURIComponent(trackingNumber)}/cancel`;
+  await callNonIdempotent('carrier', async (signal) => {
+    const response = await fetch(url, { method: 'POST', cache: 'no-store', signal });
+    if (response.status !== 200) {
+      throw new HttpStatusError(`Carrier API returned status ${response.status} at URL: ${url}`, response.status);
+    }
+  });
+}
+
+function isTimeout(error: unknown): boolean {
+  return (
+    error instanceof TaskCancelledError ||
+    (error instanceof Error && (error.name === 'AbortError' || error.name === 'TimeoutError'))
+  );
 }
 
 /**

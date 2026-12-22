@@ -38,11 +38,12 @@ export async function postJson<T extends object>(
   responseType: ClassConstructor<T>,
   signal: AbortSignal,
   expectedStatus = 200,
+  headers: Record<string, string> = {},
 ): Promise<T> {
   const response = await fetch(url, {
     method: 'POST',
     signal,
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...headers },
     body: JSON.stringify(requestBody),
   });
   if (response.status !== expectedStatus) {

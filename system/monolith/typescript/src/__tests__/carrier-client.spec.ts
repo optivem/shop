@@ -1,4 +1,4 @@
-import { CarrierUnavailableError, createShipment, getShipment } from '../lib/external';
+import { CarrierUnavailableError, cancelShipment, createShipment, getShipment } from '../lib/external';
 import { resetExternalCallPolicies } from '../lib/resilience';
 
 function mockCarrier(status: number, body: unknown) {
@@ -11,6 +11,7 @@ afterEach(() => {
   jest.restoreAllMocks();
   resetExternalCallPolicies();
   delete process.env.CARRIER_API_URL;
+  delete process.env.EXTERNAL_TIMEOUT_MS;
 });
 
 describe('createShipment', () => {
@@ -24,6 +25,27 @@ describe('createShipment', () => {
     expect(url).toBe('http://carrier.test/carrier/api/shipments');
     expect(init?.method).toBe('POST');
     expect(JSON.parse(init?.body as string)).toEqual({ orderNumber: 'ORD-1' });
+    expect(new Headers(init?.headers).get('Idempotency-Key')).toBe('ORD-1');
+  });
+
+  const neverAnswers = () => new Promise<Response>(() => undefined);
+
+  it('repeats a create that timed out once, with the same key, to learn the tracking number', async () => {
+    process.env.EXTERNAL_TIMEOUT_MS = '20';
+    const fetchSpy = mockCarrier(201, { trackingNumber: 'TRK-000001' }).mockImplementationOnce(neverAnswers);
+
+    await expect(createShipment('ORD-1')).resolves.toMatchObject({ trackingNumber: 'TRK-000001' });
+
+    const keys = fetchSpy.mock.calls.map(([, init]) => new Headers(init?.headers).get('Idempotency-Key'));
+    expect(keys).toEqual(['ORD-1', 'ORD-1']);
+  });
+
+  it('reports the carrier as unavailable when the repeat times out too', async () => {
+    process.env.EXTERNAL_TIMEOUT_MS = '20';
+    const fetchSpy = jest.spyOn(global, 'fetch').mockImplementation(neverAnswers);
+
+    await expect(createShipment('ORD-1')).rejects.toThrow(CarrierUnavailableError);
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
   });
 
   it.each([200, 400, 404, 503])('reports the carrier as unavailable on status %i, without retrying', async (status) => {
@@ -54,6 +76,23 @@ describe('createShipment', () => {
   ])('refuses a tracking number that is %s', async (_case, trackingNumber) => {
     mockCarrier(201, { trackingNumber, status: 'IN_TRANSIT' });
     await expect(createShipment('ORD-1')).rejects.toThrow(CarrierUnavailableError);
+  });
+});
+
+describe('cancelShipment', () => {
+  it('posts to the cancel route of the shipment', async () => {
+    const fetchSpy = mockCarrier(200, { status: 'CANCELLED' });
+
+    await expect(cancelShipment('TRK/1')).resolves.toBeUndefined();
+
+    const [url, init] = fetchSpy.mock.calls[0] ?? [];
+    expect(url).toBe('http://localhost:9001/carrier/api/shipments/TRK%2F1/cancel');
+    expect(init?.method).toBe('POST');
+  });
+
+  it.each([404, 409, 503])('fails on status %i', async (status) => {
+    mockCarrier(status, {});
+    await expect(cancelShipment('TRK-1')).rejects.toMatchObject({ status });
   });
 });
 
