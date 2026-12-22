@@ -22,18 +22,18 @@ Daily cleanup (23:00 UTC) of superseded deployments, prerelease git tags, GitHub
 
 ## Claude Code on the web (cloud sessions)
 
-A Claude Code cloud session (claude.ai/code) runs in a container whose network is limited to package registries plus the hosts its environment allows. The three languages need different setup:
+A Claude Code cloud session (claude.ai/code) runs in a container whose network is limited to package registries plus the hosts its environment allows. The three languages need different setup. The Java, .NET and Node versions the repo builds with are declared in [toolchains.yaml](toolchains.yaml), which `.claude/cloud-setup.sh` reads:
 
 | Language | Works out of the box? | What to set up |
 |---|---|---|
-| Java | No | The image ships JDK 21, Gradle and Maven, and Maven Central is an allowed package registry, but every Java project (`system/monolith/java`, `system/multitier/backend-java`, `system/multitier/backend-clean-java`, `system-test/java`, `system-test-legacy/java`) needs a JDK 25 toolchain, which the image lacks and Gradle can't download here (`api.adoptium.net` is not allowed): `.claude/cloud-setup.sh` installs `openjdk-25-jdk-headless` from apt, otherwise CI is their compile check. |
-| TypeScript | Yes | Nothing. The image ships Node 22, and npm is an allowed package registry, so `npm ci && npm run typecheck` works. |
+| Java | No | The image ships JDK 21, Gradle and Maven, and Maven Central is an allowed package registry, but every Java project (`system/monolith/java`, `system/multitier/backend-java`, `system/multitier/backend-clean-java`, `system-test/java`, `system-test-legacy/java`) needs a JDK toolchain of the `java` version in [toolchains.yaml](toolchains.yaml), which the image lacks and Gradle can't download here (`api.adoptium.net` is not allowed): `.claude/cloud-setup.sh` installs that `openjdk-<version>-jdk-headless` from apt, otherwise CI is their compile check. |
+| TypeScript | Yes | Nothing. The image ships Node 22, and npm is an allowed package registry, so `npm ci && npm run typecheck` works. `.claude/cloud-setup.sh` installs the `node` version in [toolchains.yaml](toolchains.yaml). |
 | .NET | No | The image has no .NET SDK, and the SDK download host is not a package registry. Allow it, then install the SDK (below). NuGet restores need no extra host. |
 
-**.NET setup**: in the environment's settings (claude.ai/code, the environment's network access), add the allowed hosts `dot.net` and `builds.dotnet.microsoft.com`. Then add this line to the environment's setup script, so every new session gets the SDK:
+**.NET setup**: in the environment's settings (claude.ai/code, the environment's network access), add the allowed hosts `dot.net` and `builds.dotnet.microsoft.com`. Then add this line to the environment's setup script, so every new session gets the SDK, with `N` replaced by the `dotnet` version in [toolchains.yaml](toolchains.yaml):
 
 ```bash
-curl -fsSL https://dot.net/v1/dotnet-install.sh | bash -s -- --channel 11.0 --install-dir /usr/local/dotnet && ln -sf /usr/local/dotnet/dotnet /usr/local/bin/dotnet || true
+curl -fsSL https://dot.net/v1/dotnet-install.sh | bash -s -- --channel N.0 --install-dir /usr/local/dotnet && ln -sf /usr/local/dotnet/dotnet /usr/local/bin/dotnet || true
 ```
 
 **System tests (all languages)**: the image ships Docker, but its daemon isn't running at start; run `dockerd > /tmp/dockerd.log 2>&1 &` once per session. Docker Hub images pull out of the box. Keycloak's image comes from quay.io, so also allow `quay.io`, `cdn01.quay.io`, `cdn02.quay.io` and `cdn03.quay.io`; without them the stack can't start and the system tests (`gh optivem test --all-configs`, `system-test run --sample`) run only locally or in CI. The `gh optivem` extension isn't preinstalled either.

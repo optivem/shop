@@ -1,0 +1,3 @@
+# The major versions of the toolchains the system and system-test builds use. .claude/cloud-setup.sh reads them,
+# and README.md points here. CI workflows and Dockerfiles still name their own.
+toolchains: {java: 25, dotnet: 11, node: 26}
