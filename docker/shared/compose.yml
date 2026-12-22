@@ -4,7 +4,8 @@
 # docker/shared/. Dependabot's docker-compose ecosystem bumps the image tags in this file.
 #
 # Keycloak, Flyway and WireMock tags must equal the FROM tags of docker/keycloak/Dockerfile,
-# system/db/Dockerfile and external-systems/stubs/Dockerfile (checked by compose-drift.yml).
+# system/db/Dockerfile and external-systems/stubs/Dockerfile (checked by compose-drift.yml), so
+# Dependabot bumps the FROM and dependabot-compose-sync.yml commits the tag here in the same PR.
 
 services:
 

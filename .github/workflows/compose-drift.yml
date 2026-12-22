@@ -16,6 +16,8 @@ on:
       - 'system/db/Dockerfile'
       - 'docker/keycloak/Dockerfile'
       - 'external-systems/stubs/Dockerfile'
+      - 'scripts/sync-shared-compose-tags.sh'
+      - 'scripts/sync-shared-compose-tags.test.sh'
   push:
     branches: [main]
     paths:
@@ -25,6 +27,8 @@ on:
       - 'system/db/Dockerfile'
       - 'docker/keycloak/Dockerfile'
       - 'external-systems/stubs/Dockerfile'
+      - 'scripts/sync-shared-compose-tags.sh'
+      - 'scripts/sync-shared-compose-tags.test.sh'
 
 permissions:
   contents: read
@@ -99,9 +103,9 @@ jobs:
           HAS_KEYCLOAK: ${{ steps.keycloak.outputs.has-keycloak }}
         run: |
           set -euo pipefail
-          # Dependabot bumps the Dockerfile FROM lines and the shared compose file in separate
-          # PRs, so a compose image that lags its Dockerfile means the stack under test is not
-          # the image that ships. Compare `repo:tag` (the Dockerfile's @sha256 digest is dropped).
+          # A compose image that lags its Dockerfile means the stack under test is not the image
+          # that ships. On a Dependabot PR, dependabot-compose-sync.yml commits the compose tag.
+          # Compare `repo:tag` (the Dockerfile's @sha256 digest is dropped).
           check() {
             local image_repo="$1" dockerfile="$2"
             local want
@@ -137,3 +141,12 @@ jobs:
           fi
           check wiremock/wiremock external-systems/stubs/Dockerfile || rc=1
           exit $rc
+
+  sync-script:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Test the script that dependabot-compose-sync.yml runs
+        run: bash scripts/sync-shared-compose-tags.test.sh

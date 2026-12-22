@@ -12,7 +12,7 @@ You can expect a first reply within a week. Fixes land on `main`; there are no m
 
 - **Secret scanning and push protection** are on for this repository (since 2026-11-17): a push that contains a recognised secret is blocked.
 - **Dependabot** version updates (`.github/dependabot.yml`), **CodeQL** (`.github/workflows/codeql.yml`), and **Trivy** image scanning plus SBOMs (`.github/workflows/supply-chain.yml`, `release-sbom.yml`).
-- **Pinned inputs:** every Dockerfile base image is pinned by digest and every npm dependency to an exact version with a lockfile; Dependabot renovates both.
+- **Pinned inputs:** every Dockerfile base image is pinned by digest and every npm dependency to an exact version with a lockfile; Dependabot renovates both. A bump of a base image that `docker/shared/compose.yml` also uses gets the matching compose tag in the same PR ([dependabot-compose-sync.yml](.github/workflows/dependabot-compose-sync.yml)).
 - **Signed releases:** the production stage signs every released image with cosign, keyless (GitHub OIDC, Sigstore). Verify one with:
 
   ```bash

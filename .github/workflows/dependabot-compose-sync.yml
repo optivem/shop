@@ -1,0 +1,89 @@
+name: dependabot-compose-sync
+
+# Dependabot can't group its docker and docker-compose ecosystems, so a bump of the flyway, keycloak or wiremock
+# Dockerfile FROM arrives without the matching tag in docker/shared/compose.yml. This workflow commits that tag to the
+# Dependabot PR, so one PR bumps both and compose-drift.yml passes on it. (.github/dependabot.yml ignores the three
+# images in the docker-compose ecosystem, so the compose tag never moves alone.)
+#
+# The commit is made with a GitHub App token, because a push with GITHUB_TOKEN starts no checks. It needs the secrets
+# DEPENDABOT_APP_ID and DEPENDABOT_APP_PRIVATE_KEY (an App with contents: write on this repo), each set twice: as a
+# Dependabot secret (runs Dependabot starts) and as an Actions secret (runs the App's own commit or a person starts).
+#
+# Security: `pull_request`, never `pull_request_target`; only Dependabot's own PRs from this repo; the script comes
+# from the base branch and the PR's files are only read as data; the App token is minted only when the tag differs.
+on:
+  pull_request:
+    paths:
+      - 'system/db/Dockerfile'
+      - 'docker/keycloak/Dockerfile'
+      - 'external-systems/stubs/Dockerfile'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependabot-compose-sync-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  sync:
+    if: >-
+      github.event.pull_request.user.login == 'dependabot[bot]'
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && startsWith(github.event.pull_request.head.ref, 'dependabot/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out the base branch (the script)
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.ref }}
+          path: base
+          persist-credentials: false
+
+      - name: Check out the PR head (data only)
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: pr
+          persist-credentials: false
+
+      - name: Set the compose tags to the Dockerfile FROM tags
+        id: sync
+        run: |
+          set -euo pipefail
+          bash base/scripts/sync-shared-compose-tags.sh pr
+          rc=0
+          git -C pr diff --exit-code -- docker/shared/compose.yml || rc=$?
+          case "$rc" in
+            0) echo "changed=false" >> "$GITHUB_OUTPUT" ;;
+            1) echo "changed=true" >> "$GITHUB_OUTPUT" ;;
+            *) echo "::error::git diff failed (exit $rc)."; exit "$rc" ;;
+          esac
+
+      - name: Mint the App token
+        id: app-token
+        if: steps.sync.outputs.changed == 'true'
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ secrets.DEPENDABOT_APP_ID }}
+          private-key: ${{ secrets.DEPENDABOT_APP_PRIVATE_KEY }}
+          permission-contents: write
+
+      # The Contents API replaces exactly the blob that was checked out: if the branch's compose file has changed since,
+      # the call fails instead of overwriting it. "[dependabot skip]" lets Dependabot still rebase the PR over this
+      # commit; the rebase starts this workflow again.
+      - name: Commit the compose tags to the PR branch
+        if: steps.sync.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          REPO: ${{ github.repository }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          set -euo pipefail
+          file=docker/shared/compose.yml
+          blob=$(git -C pr rev-parse "HEAD:$file")
+          content=$(base64 -w0 "pr/$file")
+          gh api --method PUT "repos/$REPO/contents/$file" \
+            -f message="Match the shared compose tags to the Dockerfile FROM tags [dependabot skip]" \
+            -f branch="$HEAD_REF" -f sha="$blob" -f content="$content" --jq '.commit.html_url'

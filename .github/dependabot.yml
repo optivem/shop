@@ -15,7 +15,8 @@
 # Compose: the shared services (postgres, flyway, keycloak, wiremock, otel-lgtm) are declared once in
 # docker/shared/compose.yml, which every docker/**/docker-compose*.yml file includes, so one PR bumps
 # them for all 24 stacks. The flyway, keycloak and wiremock tags there must equal their Dockerfile FROM
-# tags (compose-drift.yml), so merge a compose bump together with the matching docker bump.
+# tags (compose-drift.yml), so they move only with the docker entry: it bumps the FROM, and
+# dependabot-compose-sync.yml commits the matching compose tag to the same PR.
 version: 2
 
 updates:
@@ -129,10 +130,12 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 5
-    # Same rule as the docker entry: a Keycloak minor or major upgrade is its own unit of work.
+    # These three follow their Dockerfile FROM tags (dependabot-compose-sync.yml), never on their own.
+    # Dependabot names an image without its registry: keycloak/keycloak is quay.io/keycloak/keycloak.
     ignore:
-      - dependency-name: "quay.io/keycloak/keycloak"
-        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      - dependency-name: "flyway/flyway"
+      - dependency-name: "keycloak/keycloak"
+      - dependency-name: "wiremock/wiremock"
     groups:
       docker-compose-minor-patch:
         patterns: ["*"]
