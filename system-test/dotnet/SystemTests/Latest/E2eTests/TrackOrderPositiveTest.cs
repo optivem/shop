@@ -37,4 +37,34 @@ public class TrackOrderPositiveTest : BaseE2eTest
             .HasStatus(OrderStatus.Delivered)
             .HasTrackingNumberFromCarrier();
     }
+
+    [Theory]
+    [ChannelData(ChannelType.API)]
+    [Trait("tag", "UC-002.4")]
+    [Trait("tag", "UC-002.5")]
+    public async Task ShouldShowTheTrackingNumberAndStatusOfAShippedOrder(Channel channel)
+    {
+        await Scenario(channel)
+            .Given().Order().PlacedByCustomer().WithStatus(OrderStatus.Shipped)
+            .And().LoggedInAsCustomer()
+            .When().ViewOrder()
+            .Then().ShouldSucceed()
+            .And().Order()
+            .HasStatus(OrderStatus.Shipped)
+            .HasTrackingNumberFromCarrier();
+    }
+
+    // No message check: this suite runs on the real clock, and in the December 31 blackout the refusal reads differently.
+    [Theory]
+    [ChannelData(ChannelType.API)]
+    [Trait("tag", "UC-003.8")]
+    public async Task ShouldNotCancelShippedOrder(Channel channel)
+    {
+        await Scenario(channel)
+            .Given().Order().WithStatus(OrderStatus.Shipped)
+            .When().CancelOrder()
+            .Then().ShouldFail()
+            .And().Order()
+            .HasStatus(OrderStatus.Shipped);
+    }
 }
