@@ -1,10 +1,12 @@
+using System.Collections.Concurrent;
 using System.Net;
 using System.Text;
 
 namespace MyCompany.MyShop.Backend.Tests.Support;
 
 /// <summary>
-/// The carrier, at the HTTP boundary: answers every call with the scripted status and body, and counts the calls.
+/// The carrier, at the HTTP boundary: answers every call with the scripted status and body (a cancel with its own
+/// status), and records the calls.
 /// </summary>
 public sealed class StubCarrierHandler : HttpMessageHandler
 {
@@ -12,8 +14,20 @@ public sealed class StubCarrierHandler : HttpMessageHandler
     private string _body = "{}";
     private Func<Task> _duringTheCall = () => Task.CompletedTask;
     private int _calls;
+    private int _timeouts;
 
     public int Calls => _calls;
+
+    /// <summary>Every call as "METHOD path", and the idempotency key it carried.</summary>
+    public ConcurrentQueue<(string Request, string? IdempotencyKey)> Requests { get; } = new();
+
+    public IEnumerable<string> Cancellations =>
+        Requests.Select(r => r.Request).Where(r => r.EndsWith("/cancel", StringComparison.Ordinal));
+
+    public HttpStatusCode CancelStatus { get; set; } = HttpStatusCode.OK;
+
+    /// <summary>The next N calls get no answer in time.</summary>
+    public void TimesOut(int calls) => _timeouts = calls;
 
     public void Answers(HttpStatusCode status, string body = "{}")
     {
@@ -35,6 +49,19 @@ public sealed class StubCarrierHandler : HttpMessageHandler
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         Interlocked.Increment(ref _calls);
+        var key = request.Headers.TryGetValues("Idempotency-Key", out var values) ? values.Single() : null;
+        Requests.Enqueue(($"{request.Method} {request.RequestUri!.AbsolutePath}", key));
+
+        if (request.RequestUri.AbsolutePath.EndsWith("/cancel", StringComparison.Ordinal))
+        {
+            return new HttpResponseMessage(CancelStatus) { Content = new StringContent("{}", Encoding.UTF8, "application/json") };
+        }
+
+        if (Interlocked.Decrement(ref _timeouts) >= 0)
+        {
+            throw new TaskCanceledException("The request timed out", new TimeoutException());
+        }
+
         await _duringTheCall();
         return new HttpResponseMessage(_status) { Content = new StringContent(_body, Encoding.UTF8, "application/json") };
     }

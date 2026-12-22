@@ -1,5 +1,6 @@
 using System.Net;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using MyCompany.MyShop.Monolith.Core.Dtos;
@@ -33,12 +34,17 @@ public class OrderShippingTests : IDisposable
     public OrderShippingTests()
     {
         _dbContext = new AppDbContext(_dbOptions);
+        _orderService = NewOrderService(_dbContext);
+    }
+
+    private OrderService NewOrderService(AppDbContext dbContext)
+    {
         var http = new HttpClient(_carrier);
         var configuration = new ConfigurationBuilder().Build();
         var clock = new ClockGateway(http, configuration);
-        _orderService = new OrderService(_dbContext, new ErpGateway(http, configuration), new TaxGateway(http, configuration),
-            clock, new CouponService(_dbContext, clock), new PaymentGateway(http, configuration), new CarrierGateway(http, configuration),
-            new ShipmentTracker(_dbContext, new CarrierGateway(http, configuration), NullLogger<ShipmentTracker>.Instance));
+        return new OrderService(dbContext, new ErpGateway(http, configuration), new TaxGateway(http, configuration),
+            clock, new CouponService(dbContext, clock), new PaymentGateway(http, configuration), new CarrierGateway(http, configuration),
+            new ShipmentTracker(dbContext, new CarrierGateway(http, configuration), NullLogger<ShipmentTracker>.Instance));
     }
 
     public void Dispose()
@@ -117,6 +123,79 @@ public class OrderShippingTests : IDisposable
         var saved = await SavedOrder();
         Assert.Equal(OrderStatus.CANCELLED, saved.Status);
         Assert.Null(saved.TrackingNumber);
+        Assert.Equal(["POST /carrier/api/shipments/TRK-000001/cancel"], _carrier.Cancellations);
+    }
+
+    [Fact]
+    public async Task ShipOrder_ADoubleShipKeepsTheSharedShipment()
+    {
+        await SeedOrder(OrderStatus.PLACED);
+        _carrier.Ships("TRK-000001");
+        _carrier.Meanwhile(async () =>
+        {
+            await using var other = new AppDbContext(_dbOptions);
+            var order = await other.Orders.SingleAsync(o => o.OrderNumber == OrderNumber);
+            order.Status = OrderStatus.SHIPPED;
+            order.TrackingNumber = "TRK-000001";
+            await other.SaveChangesAsync();
+        });
+
+        await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => _orderService.ShipOrderAsync(OrderNumber));
+
+        Assert.Equal("TRK-000001", (await SavedOrder()).TrackingNumber);
+        Assert.Empty(_carrier.Cancellations);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.OK)]
+    [InlineData(HttpStatusCode.ServiceUnavailable)]
+    public async Task ShipOrder_AFailedSaveCancelsTheShipmentAndReportsTheSaveError(HttpStatusCode cancelStatus)
+    {
+        await SeedOrder(OrderStatus.PLACED);
+        _carrier.Ships("TRK-000001");
+        _carrier.CancelStatus = cancelStatus;
+        var saveError = new DbUpdateException("The database is gone");
+        await using var failing = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>(_dbOptions)
+            .AddInterceptors(new FailingSave(saveError)).Options);
+
+        var ex = await Assert.ThrowsAsync<DbUpdateException>(() => NewOrderService(failing).ShipOrderAsync(OrderNumber));
+
+        Assert.Same(saveError, ex);
+        Assert.Equal(OrderStatus.PLACED, (await SavedOrder()).Status);
+        Assert.Equal(["POST /carrier/api/shipments/TRK-000001/cancel"], _carrier.Cancellations);
+    }
+
+    [Fact]
+    public async Task ShipOrder_ATimeoutIsAskedAgainWithTheSameKeyAndShipsOnce()
+    {
+        await SeedOrder(OrderStatus.PLACED);
+        _carrier.Ships("TRK-000001");
+        _carrier.TimesOut(1);
+
+        await _orderService.ShipOrderAsync(OrderNumber);
+
+        Assert.Equal("TRK-000001", (await SavedOrder()).TrackingNumber);
+        var create = ("POST /carrier/api/shipments", (string?)OrderNumber);
+        Assert.Equal([create, create], _carrier.Requests);
+    }
+
+    [Fact]
+    public async Task ShipOrder_ASecondTimeoutIsReportedAndTheOrderStaysPlaced()
+    {
+        await SeedOrder(OrderStatus.PLACED);
+        _carrier.TimesOut(2);
+
+        var ex = await Assert.ThrowsAsync<CarrierUnavailableException>(() => _orderService.ShipOrderAsync(OrderNumber));
+
+        Assert.Equal(CarrierOperation.Shipping, ex.Operation);
+        Assert.Equal(OrderStatus.PLACED, (await SavedOrder()).Status);
+        Assert.Equal(2, _carrier.Calls);
+    }
+
+    private sealed class FailingSave(System.Exception error) : SaveChangesInterceptor
+    {
+        public override ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData,
+            InterceptionResult<int> result, CancellationToken cancellationToken = default) => throw error;
     }
 
     [Fact]

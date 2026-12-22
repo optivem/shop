@@ -90,6 +90,40 @@ public class CarrierGatewayTests
         Assert.Equal(1, carrier.Calls);
     }
 
+    [Fact]
+    public async Task CreateShipmentAsync_SendsTheOrderNumberAsTheIdempotencyKey()
+    {
+        var carrier = new ScriptedCarrierHandler(HttpStatusCode.Created, InTransit);
+
+        await Gateway(carrier).CreateShipmentAsync("ORD-1");
+
+        Assert.Equal("ORD-1", carrier.IdempotencyKey);
+    }
+
+    [Fact]
+    public async Task CancelShipmentAsync_PostsToTheShipmentsCancelRoute()
+    {
+        var carrier = new ScriptedCarrierHandler(HttpStatusCode.OK, "{}");
+
+        await Gateway(carrier).CancelShipmentAsync("TRK-000001");
+
+        Assert.Equal(HttpMethod.Post, carrier.Method);
+        Assert.Equal("http://carrier.test/carrier/api/shipments/TRK-000001/cancel", carrier.Uri);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.NotFound)]
+    [InlineData(HttpStatusCode.Conflict)]
+    [InlineData(HttpStatusCode.ServiceUnavailable)]
+    public async Task CancelShipmentAsync_ARefusedCancelIsCarrierUnavailableAndNotAskedTwice(HttpStatusCode status)
+    {
+        var carrier = new ScriptedCarrierHandler(status, "{}");
+
+        await Assert.ThrowsAsync<CarrierUnavailableException>(() => Gateway(carrier).CancelShipmentAsync("TRK-000001"));
+
+        Assert.Equal(1, carrier.Calls);
+    }
+
     [Theory]
     [InlineData(InTransit, CarrierShipmentStatus.IN_TRANSIT)]
     [InlineData(Delivered, CarrierShipmentStatus.DELIVERED)]
@@ -143,6 +177,7 @@ public class CarrierGatewayTests
         public HttpMethod? Method { get; private set; }
         public string? Uri { get; private set; }
         public string Body { get; private set; } = string.Empty;
+        public string? IdempotencyKey { get; private set; }
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
@@ -154,6 +189,7 @@ public class CarrierGatewayTests
 
             Method = request.Method;
             Uri = request.RequestUri!.ToString();
+            IdempotencyKey = request.Headers.TryGetValues("Idempotency-Key", out var keys) ? keys.Single() : null;
             Body = request.Content == null ? string.Empty : await request.Content.ReadAsStringAsync(cancellationToken);
             return new HttpResponseMessage(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
         }

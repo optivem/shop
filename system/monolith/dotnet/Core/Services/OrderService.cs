@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 using Npgsql;
 using MyCompany.MyShop.Monolith.Core.Dtos;
 using MyCompany.MyShop.Monolith.Core.Dtos.External;
@@ -54,10 +55,11 @@ public class OrderService
     private readonly PaymentGateway _paymentGateway;
     private readonly CarrierGateway _carrierGateway;
     private readonly ShipmentTracker _shipmentTracker;
+    private readonly ILogger<OrderService> _logger;
 
     public OrderService(AppDbContext dbContext, ErpGateway erpGateway, TaxGateway taxGateway, ClockGateway clockGateway,
         CouponService couponService, PaymentGateway paymentGateway, CarrierGateway carrierGateway,
-        ShipmentTracker shipmentTracker)
+        ShipmentTracker shipmentTracker, ILogger<OrderService>? logger = null)
     {
         _dbContext = dbContext;
         _erpGateway = erpGateway;
@@ -67,6 +69,7 @@ public class OrderService
         _paymentGateway = paymentGateway;
         _carrierGateway = carrierGateway;
         _shipmentTracker = shipmentTracker;
+        _logger = logger ?? NullLogger<OrderService>.Instance;
     }
 
     /// <summary>
@@ -348,7 +351,8 @@ public class OrderService
     /// <summary>
     /// Hands a placed order to the carrier and keeps the shipment's tracking number (UC-012). The carrier is asked
     /// before the order changes, so when it cannot answer the order stays PLACED and the admin can try again. An
-    /// order that changed during the call (cancelled) keeps that change: the save fails as a concurrent update.
+    /// order that changed during the call (cancelled) keeps that change: the save fails as a concurrent update. A
+    /// shipment whose order could not be saved is cancelled at the carrier.
     /// </summary>
     public async Task ShipOrderAsync(string orderNumber)
     {
@@ -360,10 +364,52 @@ public class OrderService
         }
 
         var shipment = await _carrierGateway.CreateShipmentAsync(orderNumber);
+        var trackingNumber = shipment.TrackingNumber!;
 
-        order.TrackingNumber = shipment.TrackingNumber;
-        order.Status = OrderStatus.SHIPPED;
-        await _dbContext.SaveChangesAsync();
+        try
+        {
+            order.TrackingNumber = trackingNumber;
+            order.Status = OrderStatus.SHIPPED;
+            await _dbContext.SaveChangesAsync();
+        }
+        catch (System.Exception)
+        {
+            await CancelShipmentUnlessStoredAsync(orderNumber, trackingNumber);
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Cancels a shipment whose order could not be saved as shipped, unless the order was shipped with it after all:
+    /// shipping one order twice at once gets the same shipment from the carrier. Never throws, so the caller reports
+    /// why the save failed.
+    /// </summary>
+    private async Task CancelShipmentUnlessStoredAsync(string orderNumber, string trackingNumber)
+    {
+        try
+        {
+            var stored = await _dbContext.Orders.AsNoTracking().FirstOrDefaultAsync(o => o.OrderNumber == orderNumber);
+            if (stored?.TrackingNumber == trackingNumber)
+            {
+                return;
+            }
+        }
+        catch (System.Exception e)
+        {
+            // Not knowing is treated as not stored: the save has just failed.
+            _logger.LogError(e, "Could not re-read order {OrderNumber} before cancelling shipment {TrackingNumber}",
+                orderNumber, trackingNumber);
+        }
+
+        try
+        {
+            await _carrierGateway.CancelShipmentAsync(trackingNumber);
+        }
+        catch (System.Exception e)
+        {
+            _logger.LogError(e, "Could not cancel shipment {TrackingNumber} of order {OrderNumber} at the carrier",
+                trackingNumber, orderNumber);
+        }
     }
 
     public async Task DeliverOrderAsync(string orderNumber)
