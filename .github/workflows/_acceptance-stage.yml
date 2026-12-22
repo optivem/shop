@@ -423,7 +423,7 @@ jobs:
       # every backend, frontend and harness uses (the token issuer).
       KEYCLOAK_DOMAIN: ${{ vars.KEYCLOAK_DOMAIN != 'none' && vars.KEYCLOAK_DOMAIN || '' }}
       # Stub stack only (mirrors docker/*/*/docker-compose.*.stub.yml): a short breaker open time, and a breaker that
-      # opens only when every recent call failed, for every external system (ERP, Clock, Tax), so an outage test or one
+      # opens only when every recent call failed, for every external system (ERP, Clock, Tax, Carrier, Payment), so an outage test or one
       # slow burst at the single stubs instance doesn't leak errors into the tests after it. Names per language: Java (Resilience4j), .NET (Polly), TypeScript.
       # .NET also gets a 2 s connect timeout (the whole attempt budget; default 1 s): the parallel API suite's first
       # Clock calls open a dozen new TLS connections to the stubs service at once, and at 1 s every one of them timed
@@ -433,6 +433,8 @@ jobs:
         "Resilience__Erp__BreakDurationMilliseconds":"500","Resilience__Erp__FailureRatio":"1.0","Resilience__Erp__ConnectTimeoutMilliseconds":"2000",
         "Resilience__Clock__BreakDurationMilliseconds":"500","Resilience__Clock__FailureRatio":"1.0","Resilience__Clock__ConnectTimeoutMilliseconds":"2000",
         "Resilience__Tax__BreakDurationMilliseconds":"500","Resilience__Tax__FailureRatio":"1.0","Resilience__Tax__ConnectTimeoutMilliseconds":"2000",
+        "Resilience__Carrier__BreakDurationMilliseconds":"500","Resilience__Carrier__FailureRatio":"1.0","Resilience__Carrier__ConnectTimeoutMilliseconds":"2000",
+        "Resilience__Payment__BreakDurationMilliseconds":"500","Resilience__Payment__FailureRatio":"1.0","Resilience__Payment__ConnectTimeoutMilliseconds":"2000",
         "EXTERNAL_BREAKER_HALF_OPEN_AFTER_MS":"100"}
       EXT_SERVICE: ${{ matrix.ext-service }}
       EXT_IMAGE: ${{ matrix.stack == 'real' && needs.shared-images.outputs.simulators-image || needs.shared-images.outputs.stubs-image }}

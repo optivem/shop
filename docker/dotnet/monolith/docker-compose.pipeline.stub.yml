@@ -30,6 +30,8 @@ services:
       - Resilience__Tax__FailureRatio=1.0
       - Resilience__Carrier__BreakDurationMilliseconds=500
       - Resilience__Carrier__FailureRatio=1.0
+      - Resilience__Payment__BreakDurationMilliseconds=500
+      - Resilience__Payment__FailureRatio=1.0
       # The same stub-only breaker settings for the other two backends. gh-optivem scaffolds a backend of any
       # language with this test language's compose file, and each backend ignores the other backends' variables.
       - RESILIENCE_CIRCUITBREAKER_WAITINOPENSTATE=100ms

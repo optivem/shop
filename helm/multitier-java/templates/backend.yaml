@@ -89,6 +89,10 @@ spec:
             - { name: Resilience__Clock__FailureRatio, value: "1.0" }
             - { name: Resilience__Tax__BreakDurationMilliseconds, value: "500" }
             - { name: Resilience__Tax__FailureRatio, value: "1.0" }
+            - { name: Resilience__Carrier__BreakDurationMilliseconds, value: "500" }
+            - { name: Resilience__Carrier__FailureRatio, value: "1.0" }
+            - { name: Resilience__Payment__BreakDurationMilliseconds, value: "500" }
+            - { name: Resilience__Payment__FailureRatio, value: "1.0" }
             - { name: RESILIENCE_CIRCUITBREAKER_WAITINOPENSTATE, value: 100ms }
             - { name: RESILIENCE_CIRCUITBREAKER_FAILURERATETHRESHOLD, value: "100" }
             - { name: RESILIENCE_CIRCUITBREAKER_PERMITTEDCALLSINHALFOPENSTATE, value: "20" }

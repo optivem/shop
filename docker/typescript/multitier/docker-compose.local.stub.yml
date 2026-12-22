@@ -54,6 +54,10 @@ services:
       - Resilience__Clock__FailureRatio=1.0
       - Resilience__Tax__BreakDurationMilliseconds=500
       - Resilience__Tax__FailureRatio=1.0
+      - Resilience__Carrier__BreakDurationMilliseconds=500
+      - Resilience__Carrier__FailureRatio=1.0
+      - Resilience__Payment__BreakDurationMilliseconds=500
+      - Resilience__Payment__FailureRatio=1.0
       - CLOCK_API_URL=http://external-system-stubs:8080/clock
       - TAX_API_URL=http://external-system-stubs:8080/tax
       - PAYMENT_API_URL=http://external-system-stubs:8080/payment
