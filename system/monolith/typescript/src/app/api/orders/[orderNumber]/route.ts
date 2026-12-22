@@ -39,6 +39,7 @@ export async function GET(
       status: order.status,
       shippingAddress: order.shipping_address ?? null,
       paymentReference: order.payment_reference ?? null,
+      trackingNumber: order.tracking_number ?? null,
     });
   } catch (error) {
     return internalErrorResponse(error);

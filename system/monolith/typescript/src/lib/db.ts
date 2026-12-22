@@ -86,6 +86,8 @@ export interface OrderRow {
   shipping_address: ShippingAddress | null;
   /** The payment provider's reference for the payment taken at placement; null for older and free orders. */
   payment_reference: string | null;
+  /** The carrier's tracking number for the order's shipment; null until the order is shipped. */
+  tracking_number: string | null;
   /** Optimistic-locking counter; BIGINT, so node-postgres returns it as a string. */
   version: string;
 }
@@ -232,6 +234,20 @@ export async function updateOrderStatus(order: Pick<OrderRow, 'order_number' | '
   const result = await pool.query(
     'UPDATE orders SET status = $1, version = version + 1 WHERE order_number = $2 AND version = $3',
     [status, order.order_number, order.version]
+  );
+  return result.rowCount === 1;
+}
+
+// The same optimistic locking: an order that changed since it was read (cancelled during the carrier call) keeps
+// that change, and false is returned.
+export async function markOrderShipped(
+  order: Pick<OrderRow, 'order_number' | 'version'>,
+  trackingNumber: string
+): Promise<boolean> {
+  const result = await pool.query(
+    `UPDATE orders SET status = 'SHIPPED', tracking_number = $1, version = version + 1
+     WHERE order_number = $2 AND version = $3`,
+    [trackingNumber, order.order_number, order.version]
   );
   return result.rowCount === 1;
 }

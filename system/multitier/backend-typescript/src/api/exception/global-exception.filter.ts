@@ -15,6 +15,10 @@ import { NotExistValidationException } from '../../core/exceptions/not-exist-val
 import { ConcurrentModificationException } from '../../core/exceptions/concurrent-modification.exception';
 import { ErpUnavailableException } from '../../core/exceptions/erp-unavailable.exception';
 import { PaymentUnavailableException } from '../../core/exceptions/payment-unavailable.exception';
+import {
+  CarrierUnavailableException,
+  type CarrierOperation,
+} from '../../core/exceptions/carrier-unavailable.exception';
 import { RequestValidationException } from './request-validation.exception';
 
 // Types are built from one short base so line widths (and thus Prettier's
@@ -34,6 +38,12 @@ const GENERAL_ERROR_DETAIL =
   'An unexpected error occurred. Please try again later.';
 // The payment provider's failure details (URL, status, body) are logged server-side only; no order was stored.
 const PAYMENT_UNAVAILABLE_DETAIL = 'Payment is temporarily unavailable';
+// The carrier's failure details (URL, status, body) are logged server-side only; the client is told
+// which of the two is temporarily unavailable. The order was not changed.
+const CARRIER_UNAVAILABLE_DETAILS: Record<CarrierOperation, string> = {
+  shipping: 'Shipping is temporarily unavailable',
+  tracking: 'Tracking is temporarily unavailable',
+};
 // The ERP failure details (URL, status, body) are logged server-side only.
 const ERP_UNAVAILABLE_DETAIL =
   "Product information can't be retrieved right now";
@@ -67,6 +77,8 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       this.handleErpUnavailableException(exception, response);
     } else if (exception instanceof PaymentUnavailableException) {
       this.handlePaymentUnavailableException(exception, response);
+    } else if (exception instanceof CarrierUnavailableException) {
+      this.handleCarrierUnavailableException(exception, response);
     } else if (exception instanceof ConcurrentModificationException) {
       this.handleConflictException(exception, response);
     } else if (exception instanceof UnauthorizedException) {
@@ -173,6 +185,27 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       title: 'Service Unavailable',
       status: 503,
       detail: PAYMENT_UNAVAILABLE_DETAIL,
+      timestamp: new Date().toISOString(),
+      ...traceIdField(),
+    };
+    response
+      .status(503)
+      .set('Retry-After', ERP_RETRY_AFTER_SECONDS)
+      .type('application/problem+json')
+      .json(body);
+  }
+
+  private handleCarrierUnavailableException(
+    ex: CarrierUnavailableException,
+    response: Response,
+  ) {
+    this.logger.error('Carrier unavailable', ex.stack);
+
+    const body = {
+      type: SERVICE_UNAVAILABLE_TYPE_URI,
+      title: 'Service Unavailable',
+      status: 503,
+      detail: CARRIER_UNAVAILABLE_DETAILS[ex.operation],
       timestamp: new Date().toISOString(),
       ...traceIdField(),
     };

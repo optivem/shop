@@ -53,6 +53,7 @@ describe('decide', () => {
   });
 
   it.each([
+    ['POST', '/api/orders/ORD-1/ship'],
     ['POST', '/api/orders/ORD-1/deliver'],
     ['GET', '/api/coupons'],
     ['POST', '/api/coupons'],

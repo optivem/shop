@@ -210,7 +210,7 @@ function OrderDetailsContent() {
         </div>
       )}
       {!loading && !error && order && <OrderDetailView order={order} actions={
-        order.status !== "CANCELLED" && order.status !== "DELIVERED" && (
+        order.status === "PLACED" && (
           <>
             <button
               type="button"
@@ -301,6 +301,14 @@ function OrderDetailView({ order, actions }: Readonly<{ order: OrderDetail; acti
                 <div>
                   <dt>Shipping Address</dt>
                   <dd aria-label="Display Shipping Address">{formatAddress(order.shippingAddress)}</dd>
+                </div>
+              )}
+              {order.trackingNumber && (
+                <div>
+                  <dt>Tracking Number</dt>
+                  <dd className="font-monospace" aria-label="Display Tracking Number">
+                    {order.trackingNumber}
+                  </dd>
                 </div>
               )}
               <div>

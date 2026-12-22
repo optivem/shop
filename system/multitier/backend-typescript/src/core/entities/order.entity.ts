@@ -175,4 +175,14 @@ export class Order {
     default: null,
   })
   paymentReference!: string | null;
+
+  /** The carrier's tracking number for the order's shipment; null until the order is shipped. */
+  @Column({
+    name: 'tracking_number',
+    type: 'varchar',
+    length: 255,
+    nullable: true,
+    default: null,
+  })
+  trackingNumber!: string | null;
 }

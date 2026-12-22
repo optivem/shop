@@ -67,7 +67,7 @@ class StubServer {
 /**
  * In-process component-test harness: boots the Nest app on a random port (real HTTP over a real
  * socket), backs it with a Testcontainers-managed Postgres (real dialect/numeric semantics) and
- * stubs the ERP / Tax / Clock / Payment external HTTP systems with in-process stub servers on 127.0.0.1.
+ * stubs the ERP / Tax / Clock / Payment / Carrier external HTTP systems with in-process stub servers on 127.0.0.1.
  * No docker compose, no deployment. Mirrors the Java `BaseComponentTest` and is shared by both
  * the Component suite and the Pact provider-verification test.
  */
@@ -84,6 +84,7 @@ export class ComponentHarness {
   private readonly tax = new StubServer();
   private readonly clock = new StubServer();
   private readonly payment = new StubServer();
+  private readonly carrier = new StubServer();
   readonly idp = new TestIdp();
   adminToken = '';
 
@@ -99,6 +100,7 @@ export class ComponentHarness {
       this.tax.start(),
       this.clock.start(),
       this.payment.start(),
+      this.carrier.start(),
       this.idp.start(),
     ]);
     this.adminToken = await this.idp.adminToken();
@@ -117,6 +119,7 @@ export class ComponentHarness {
       TAX_API_URL: this.tax.url,
       CLOCK_API_URL: this.clock.url,
       PAYMENT_API_URL: this.payment.url,
+      CARRIER_API_URL: this.carrier.url,
       EXTERNAL_SYSTEM_MODE: 'stub',
       AUTH_ISSUER_URI: TEST_ISSUER,
       AUTH_JWK_SET_URI: this.idp.jwkSetUri,
@@ -151,6 +154,7 @@ export class ComponentHarness {
       this.tax.stop(),
       this.clock.stop(),
       this.payment.stop(),
+      this.carrier.stop(),
       this.idp.stop(),
     ]);
     await this.postgres.stop();
@@ -162,6 +166,7 @@ export class ComponentHarness {
     this.tax.reset();
     this.clock.reset();
     this.payment.reset();
+    this.carrier.reset();
     // Every placed order takes a payment: approved unless a test stubs another answer.
     this.approvesPayments();
     await this.orderRepo.clear();
@@ -240,6 +245,17 @@ export class ComponentHarness {
       amount: null,
       reason: null,
     });
+  }
+
+  createsShipment(trackingNumber: string): void {
+    this.carrier.stub('POST', '/api/shipments', 201, {
+      trackingNumber,
+      status: 'IN_TRANSIT',
+    });
+  }
+
+  failsToCreateShipment(): void {
+    this.carrier.stub('POST', '/api/shipments', 503);
   }
 
   returnsNoTaxRate(country: string): void {

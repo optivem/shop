@@ -12,6 +12,7 @@ describe('route policy', () => {
     ['POST', '/api/orders', 'customer'],
     ['GET', '/api/orders/ORD-1', 'authenticated'],
     ['POST', '/api/orders/ORD-1/cancel', 'authenticated'],
+    ['POST', '/api/orders/ORD-1/ship', 'admin'],
     ['POST', '/api/orders/ORD-1/deliver', 'admin'],
     ['GET', '/api/coupons', 'admin'],
     ['HEAD', '/api/coupons', 'admin'],

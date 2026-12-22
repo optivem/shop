@@ -21,6 +21,7 @@ import { ErpGateway } from './external/erp.gateway';
 import { ClockGateway } from './external/clock.gateway';
 import { TaxGateway } from './external/tax.gateway';
 import { PaymentGateway } from './external/payment.gateway';
+import { CarrierGateway } from './external/carrier.gateway';
 import { PAYMENT_APPROVED } from '../dtos/external/payment-pay-response.dto';
 import { CouponService } from './coupon.service';
 import {
@@ -50,6 +51,7 @@ export class OrderService {
     private readonly idempotencyKeys: IdempotencyKeyStore,
     private readonly orderPlacedOutbox: OrderPlacedOutbox,
     private readonly paymentGateway: PaymentGateway,
+    private readonly carrierGateway: CarrierGateway,
   ) {}
 
   private static readonly CREATED = 201;
@@ -311,16 +313,27 @@ export class OrderService {
     return new Decimal(taxDetails.taxRate);
   }
 
-  async deliverOrder(orderNumber: string): Promise<void> {
-    const order = await this.orderRepository.findOne({
-      where: { orderNumber },
-    });
+  /**
+   * Hands a placed order to the carrier and keeps the shipment's tracking number (UC-012). The carrier
+   * is asked before the order changes, so when it cannot answer the order stays PLACED and the admin
+   * can try again. An order that changed during the call (cancelled) keeps that change.
+   */
+  async shipOrder(orderNumber: string): Promise<void> {
+    const order = await this.findOrder(orderNumber);
 
-    if (!order) {
-      throw new NotExistValidationException(
-        `Order ${orderNumber} does not exist.`,
+    if (order.status !== OrderStatus.PLACED) {
+      throw new ValidationException(
+        'Order cannot be shipped in its current status',
       );
     }
+
+    const { trackingNumber } =
+      await this.carrierGateway.createShipment(orderNumber);
+    await this.updateStatus(order, OrderStatus.SHIPPED, { trackingNumber });
+  }
+
+  async deliverOrder(orderNumber: string): Promise<void> {
+    const order = await this.findOrder(orderNumber);
 
     if (order.status !== OrderStatus.PLACED) {
       throw new ValidationException(
@@ -476,14 +489,19 @@ export class OrderService {
     response.appliedCouponCode = order.appliedCouponCode;
     response.shippingAddress = order.shippingAddress ?? null;
     response.paymentReference = order.paymentReference ?? null;
+    response.trackingNumber = order.trackingNumber ?? null;
     return response;
   }
 
   // Optimistic locking: applies only if the row still has the version that was read.
-  private async updateStatus(order: Order, status: OrderStatus): Promise<void> {
+  private async updateStatus(
+    order: Order,
+    status: OrderStatus,
+    shipment: Partial<Pick<Order, 'trackingNumber'>> = {},
+  ): Promise<void> {
     const result = await this.orderRepository.update(
       { id: order.id, version: order.version },
-      { status, version: () => 'version + 1' },
+      { ...shipment, status, version: () => 'version + 1' },
     );
     if (result.affected !== 1) {
       throw new ConcurrentModificationException(
@@ -491,6 +509,19 @@ export class OrderService {
       );
     }
     order.status = status;
+  }
+
+  /** Any order, for the admin-only actions. */
+  private async findOrder(orderNumber: string): Promise<Order> {
+    const order = await this.orderRepository.findOne({
+      where: { orderNumber },
+    });
+    if (!order) {
+      throw new NotExistValidationException(
+        `Order ${orderNumber} does not exist.`,
+      );
+    }
+    return order;
   }
 
   /** Another customer's order is reported as non-existent, so its existence is not revealed. */

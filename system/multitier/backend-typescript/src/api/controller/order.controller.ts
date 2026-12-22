@@ -70,6 +70,12 @@ export class OrderController {
     await this.orderService.cancelOrder(orderNumber, user);
   }
 
+  @Post(':orderNumber/ship')
+  @HttpCode(204)
+  async shipOrder(@Param('orderNumber') orderNumber: string): Promise<void> {
+    await this.orderService.shipOrder(orderNumber);
+  }
+
   @Post(':orderNumber/deliver')
   @HttpCode(204)
   async deliverOrder(@Param('orderNumber') orderNumber: string): Promise<void> {

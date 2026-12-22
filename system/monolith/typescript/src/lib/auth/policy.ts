@@ -20,6 +20,7 @@ const PUBLIC_RULES: readonly ((method: string, path: string) => boolean)[] = [
 ];
 
 const ADMIN_ONLY: readonly ((method: string, path: string) => boolean)[] = [
+  (method, path) => method === 'POST' && /^\/api\/orders\/[^/]+\/ship$/.test(path),
   (method, path) => method === 'POST' && /^\/api\/orders\/[^/]+\/deliver$/.test(path),
   (_method, path) => path === '/api/coupons',
   (_method, path) => path === '/api/admin' || path.startsWith('/api/admin/'),

@@ -1,5 +1,6 @@
 import { trace } from '@opentelemetry/api';
 import { NextResponse } from 'next/server';
+import type { CarrierOperation, CarrierUnavailableError } from './external';
 import { logger } from './logger';
 
 const BASE_URL = 'https://api.my-company.example/errors';
@@ -155,6 +156,27 @@ export function paymentUnavailableResponse(error: unknown) {
       title: 'Service Unavailable',
       status: 503,
       detail: PAYMENT_UNAVAILABLE_DETAIL,
+      timestamp: new Date().toISOString(),
+    },
+    { status: 503, headers: { 'Retry-After': ERP_RETRY_AFTER_SECONDS } }
+  );
+}
+
+// The carrier's failure details (URL, status, body) are logged server-side only; the client is told which of
+// the two is temporarily unavailable. The order was not changed.
+const CARRIER_UNAVAILABLE_DETAILS: Record<CarrierOperation, string> = {
+  shipping: 'Shipping is temporarily unavailable',
+  tracking: 'Tracking is temporarily unavailable',
+};
+
+export function carrierUnavailableResponse(error: CarrierUnavailableError) {
+  logger.error('Carrier unavailable', error);
+  return problemResponse(
+    {
+      type: `${BASE_URL}/service-unavailable`,
+      title: 'Service Unavailable',
+      status: 503,
+      detail: CARRIER_UNAVAILABLE_DETAILS[error.operation],
       timestamp: new Date().toISOString(),
     },
     { status: 503, headers: { 'Retry-After': ERP_RETRY_AFTER_SECONDS } }

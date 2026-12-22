@@ -43,6 +43,8 @@ export const orderDetailSchema = z.object({
     .nullish(),
   // Null for free orders and orders placed before payments were taken.
   paymentReference: z.string().nullish(),
+  // Null until the order is shipped.
+  trackingNumber: z.string().nullish(),
 });
 
 export const ordersResponseSchema = z.object({

@@ -40,8 +40,8 @@ export function OrderDetails() {
     setIsDelivering(false);
   }, [orderNumber, handleResult, setSuccess, refresh, t]);
 
-  // A cancelled or delivered order can't be changed, so its buttons are not rendered at all (drivers count them).
-  const canChange = !!order && order.status !== OrderStatus.CANCELLED && order.status !== OrderStatus.DELIVERED;
+  // Only a placed order can be changed; for any other, the buttons are not rendered at all (drivers count them).
+  const canChange = order?.status === OrderStatus.PLACED;
 
   return (
     <Layout

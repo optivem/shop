@@ -72,6 +72,7 @@ export const isViewOrderDetailsResponse = hasShape<ViewOrderDetailsResponse>({
   appliedCouponCode: isStringOrNull,
   status: isOrderStatus,
   shippingAddress: (value) => value == null || isShippingAddress(value),
+  trackingNumber: isOptionalString,
 });
 
 export const isBrowseCustomersResponse: Guard<BrowseCustomersResponse> = isArrayOf(isString);

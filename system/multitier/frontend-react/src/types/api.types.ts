@@ -2,6 +2,7 @@
 
 export const OrderStatus = {
   PLACED: 'PLACED',
+  SHIPPED: 'SHIPPED',
   CANCELLED: 'CANCELLED',
   DELIVERED: 'DELIVERED',
 } as const;
@@ -50,6 +51,7 @@ export interface ViewOrderDetailsResponse {
   appliedCouponCode: string | null;
   status: OrderStatus;
   shippingAddress?: ShippingAddress | null; // absent for Quick orders and older orders
+  trackingNumber?: string | null; // the carrier's; null until the order is shipped
 }
 
 // Browse Order History types

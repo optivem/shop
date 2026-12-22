@@ -188,6 +188,21 @@ describe('db adapter [integration]', () => {
     expect((await db.findByOrderNumber('ORD-100'))?.status).toBe('DELIVERED');
   });
 
+  it('stores the tracking number when an order ships, and only over the version that was read', async () => {
+    await db.insertOrder(pagedOrder('ORD-SHIP-1', new Date('2027-04-01T00:00:00Z'), 'sub-ship'));
+    const read = await db.findByOrderNumber('ORD-SHIP-1');
+    if (!read) throw new Error('seed order missing');
+    expect(read.tracking_number).toBeNull();
+
+    expect(await db.markOrderShipped(read, 'TRK-000001')).toBe(true);
+    expect(await db.markOrderShipped(read, 'TRK-000002')).toBe(false);
+    // A cancel or deliver that read the order before it shipped must not overwrite it.
+    expect(await db.updateOrderStatus(read, 'CANCELLED')).toBe(false);
+    expect(await db.updateOrderStatus(read, 'DELIVERED')).toBe(false);
+
+    expect(await db.findByOrderNumber('ORD-SHIP-1')).toMatchObject({ status: 'SHIPPED', tracking_number: 'TRK-000001' });
+  });
+
   it('never lets concurrent claims exceed a coupon usage limit', async () => {
     await db.insertCoupon({ code: 'RACE-2', discountRate: new Decimal('0.1'), usageLimit: 2 });
 

@@ -13,6 +13,8 @@ import type { ErpGateway } from './external/erp.gateway';
 import type { TaxGateway } from './external/tax.gateway';
 import type { ClockGateway } from './external/clock.gateway';
 import type { PaymentGateway } from './external/payment.gateway';
+import type { CarrierGateway } from './external/carrier.gateway';
+import { CarrierUnavailableException } from '../exceptions/carrier-unavailable.exception';
 import type { CouponService } from './coupon.service';
 import { IdempotencyKeyStore } from './idempotency-key.store';
 import { IdempotencyKey } from '../entities/idempotency-key.entity';
@@ -69,6 +71,7 @@ describe('OrderService', () => {
   let clockGateway: jest.Mocked<Pick<ClockGateway, 'getCurrentTime'>>;
   let taxGateway: jest.Mocked<Pick<TaxGateway, 'getTaxDetails'>>;
   let paymentGateway: jest.Mocked<Pick<PaymentGateway, 'pay'>>;
+  let carrierGateway: jest.Mocked<Pick<CarrierGateway, 'createShipment'>>;
   let couponService: jest.Mocked<Pick<CouponService, 'getDiscount'>>;
   let idempotencyKeys: jest.Mocked<
     Pick<IdempotencyKeyStore, 'find' | 'findLive' | 'claim'>
@@ -103,6 +106,7 @@ describe('OrderService', () => {
         paymentReference: 'PAY-1',
       }),
     };
+    carrierGateway = { createShipment: jest.fn() };
     couponService = { getDiscount: jest.fn() };
     idempotencyKeys = {
       find: jest.fn().mockResolvedValue(null),
@@ -121,6 +125,7 @@ describe('OrderService', () => {
       idempotencyKeys as unknown as IdempotencyKeyStore,
       orderPlacedOutbox,
       paymentGateway as unknown as PaymentGateway,
+      carrierGateway as unknown as CarrierGateway,
     );
   });
 
@@ -377,6 +382,85 @@ describe('OrderService', () => {
       const details = await service.getOrder('ORD-001', CUSTOMER);
 
       expect(details.shippingAddress).toEqual(address);
+    });
+  });
+
+  describe('shipOrder', () => {
+    it('hands the order to the carrier and stores its tracking number', async () => {
+      const order = placedOrder('ORD-001');
+      order.version = '3';
+      orderRepository.findOne.mockResolvedValue(order);
+      carrierGateway.createShipment.mockResolvedValue({
+        trackingNumber: 'TRK-000001',
+      });
+
+      await service.shipOrder('ORD-001');
+
+      expect(carrierGateway.createShipment).toHaveBeenCalledWith('ORD-001');
+      expect(orderRepository.update).toHaveBeenCalledWith(
+        expect.objectContaining({ version: '3' }),
+        expect.objectContaining({
+          status: OrderStatus.SHIPPED,
+          trackingNumber: 'TRK-000001',
+        }),
+      );
+    });
+
+    it.each([
+      OrderStatus.SHIPPED,
+      OrderStatus.CANCELLED,
+      OrderStatus.DELIVERED,
+    ])(
+      'refuses an order that is %s without asking the carrier',
+      async (status) => {
+        const order = placedOrder('ORD-001');
+        order.status = status;
+        orderRepository.findOne.mockResolvedValue(order);
+
+        await expect(service.shipOrder('ORD-001')).rejects.toThrow(
+          new ValidationException(
+            'Order cannot be shipped in its current status',
+          ),
+        );
+        expect(carrierGateway.createShipment).not.toHaveBeenCalled();
+      },
+    );
+
+    it('leaves the order placed when the carrier is unavailable', async () => {
+      orderRepository.findOne.mockResolvedValue(placedOrder('ORD-001'));
+      carrierGateway.createShipment.mockRejectedValue(
+        new CarrierUnavailableException('shipping', 'down'),
+      );
+
+      await expect(service.shipOrder('ORD-001')).rejects.toBeInstanceOf(
+        CarrierUnavailableException,
+      );
+      expect(orderRepository.update).not.toHaveBeenCalled();
+    });
+
+    it('keeps a change made during the carrier call', async () => {
+      orderRepository.findOne.mockResolvedValue(placedOrder('ORD-001'));
+      carrierGateway.createShipment.mockResolvedValue({
+        trackingNumber: 'TRK-000001',
+      });
+      orderRepository.update.mockResolvedValue({
+        affected: 0,
+        raw: [],
+        generatedMaps: [],
+      });
+
+      await expect(service.shipOrder('ORD-001')).rejects.toBeInstanceOf(
+        ConcurrentModificationException,
+      );
+    });
+
+    it('reports an order that does not exist', async () => {
+      orderRepository.findOne.mockResolvedValue(null);
+
+      await expect(service.shipOrder('ORD-999')).rejects.toBeInstanceOf(
+        NotExistValidationException,
+      );
+      expect(carrierGateway.createShipment).not.toHaveBeenCalled();
     });
   });
 

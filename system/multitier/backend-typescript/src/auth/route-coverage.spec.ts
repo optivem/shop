@@ -24,6 +24,7 @@ const EXPECTED: Record<string, Access> = {
   'POST /api/orders': 'customer',
   'GET /api/orders/:orderNumber': 'authenticated',
   'POST /api/orders/:orderNumber/cancel': 'authenticated',
+  'POST /api/orders/:orderNumber/ship': 'admin',
   'POST /api/orders/:orderNumber/deliver': 'admin',
   'GET /api/coupons': 'admin',
   'POST /api/coupons': 'admin',

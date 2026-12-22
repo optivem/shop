@@ -20,4 +20,6 @@ export class ViewOrderDetailsResponse {
   appliedCouponCode!: string | null;
   shippingAddress!: ShippingAddress | null;
   paymentReference!: string | null;
+  /** The carrier's tracking number; null until the order is shipped. */
+  trackingNumber!: string | null;
 }

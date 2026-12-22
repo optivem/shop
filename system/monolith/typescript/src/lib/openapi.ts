@@ -62,6 +62,11 @@ const ERP_UNAVAILABLE = {
   headers: { 'Retry-After': { schema: { type: 'integer' } } },
 };
 
+const CARRIER_UNAVAILABLE = {
+  ...problem('The carrier is unavailable; retry after the Retry-After header (seconds)'),
+  headers: { 'Retry-After': { schema: { type: 'integer' } } },
+};
+
 interface Operation {
   summary: string;
   public?: boolean;
@@ -131,6 +136,18 @@ export const API_OPERATIONS: Record<string, Partial<Record<'get' | 'post' | 'put
       summary: 'Cancel an order',
       parameters: [pathParam('orderNumber')],
       responses: { '204': { description: 'The order was cancelled' }, '404': problem('No such order') },
+    },
+  },
+  '/api/orders/{orderNumber}/ship': {
+    post: {
+      summary: 'Ship an order through the carrier (admins only)',
+      parameters: [pathParam('orderNumber')],
+      responses: {
+        '204': { description: 'The order was shipped' },
+        '404': problem('No such order'),
+        '422': problem('The order cannot be shipped in its current status'),
+        '503': CARRIER_UNAVAILABLE,
+      },
     },
   },
   '/api/orders/{orderNumber}/deliver': {
