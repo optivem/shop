@@ -21,7 +21,13 @@ public interface OrderRepository {
     // carrier is asked between the read and this write, long enough for the order to be cancelled.
     boolean tryShip(Order order);
 
+    // Moves the order from shipped to delivered in one step, or does nothing when it is no longer shipped.
+    // Two views of the same order can both learn of the delivery, and the second has nothing left to do.
+    void deliverIfShipped(OrderNumber orderNumber);
+
     Optional<Order> findByOrderNumber(OrderNumber orderNumber);
+
+    Optional<Order> findShippedByOrderNumber(OrderNumber orderNumber);
 
     int cancelOutstandingForSku(Sku sku);
 

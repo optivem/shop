@@ -101,6 +101,10 @@ The shape worth noticing:
   `OrderPricing` — instead of all of it sitting inline in `OrderService.placeOrder`. `Order`'s
   constructor is private: an order is either **placed** or **restored**, and only the mapper restores
   one. That is what keeps "a new order starts PLACED" a rule rather than an argument the caller passes.
+- **Viewing an order asks the carrier first, in a command of its own.** A shipped order becomes
+  DELIVERED when the carrier says so, and the carrier is asked when the order is viewed or tracked.
+  `ViewOrderDetails` is a pure query, so the controller runs the `PollDelivery` command before it;
+  `TrackOrder` is a command although it answers a GET. Both share the domain service `ShipmentTracker`.
 - **Only what MyShop owns is an entity.** `domain/entities` holds `Order` and `Coupon` — the two
   things with identity, lifecycle and state transitions here. `Product`, `TaxRate` and `Promotion` are
   immutable snapshots of records the ERP and the tax service own, so they are values, and they live in

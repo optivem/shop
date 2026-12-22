@@ -31,6 +31,8 @@ import com.mycompany.myshop.backend.usecases.commands.order.DeliverOrderRequest;
 import com.mycompany.myshop.backend.usecases.commands.order.PlaceOrder;
 import com.mycompany.myshop.backend.usecases.commands.order.PlaceOrderRequest;
 import com.mycompany.myshop.backend.usecases.commands.order.PlaceOrderResponse;
+import com.mycompany.myshop.backend.usecases.commands.order.PollDelivery;
+import com.mycompany.myshop.backend.usecases.commands.order.PollDeliveryRequest;
 import com.mycompany.myshop.backend.usecases.commands.order.RecallSku;
 import com.mycompany.myshop.backend.usecases.commands.order.RecallSkuRequest;
 import com.mycompany.myshop.backend.usecases.commands.order.RecallSkuResponse;
@@ -39,6 +41,10 @@ import com.mycompany.myshop.backend.usecases.commands.order.ShipOrderRequest;
 import com.mycompany.myshop.backend.usecases.commands.order.SweepDeliveries;
 import com.mycompany.myshop.backend.usecases.commands.order.SweepDeliveriesRequest;
 import com.mycompany.myshop.backend.usecases.commands.order.SweepDeliveriesResponse;
+import com.mycompany.myshop.backend.usecases.commands.order.TrackOrder;
+import com.mycompany.myshop.backend.usecases.commands.order.TrackOrderRequest;
+import com.mycompany.myshop.backend.usecases.commands.order.TrackOrderResponse;
+import com.mycompany.myshop.backend.domain.services.ShipmentTracker;
 import com.mycompany.myshop.backend.usecases.queries.order.ViewOrderDetails;
 import com.mycompany.myshop.backend.usecases.queries.order.ViewOrderDetailsRequest;
 import com.mycompany.myshop.backend.usecases.queries.order.ViewOrderDetailsResponse;
@@ -77,6 +83,19 @@ public class UseCaseConfig {
     @Bean
     UseCase<ShipOrderRequest, Void> shipOrder(OrderRepository orderRepository, CarrierGateway carrierGateway) {
         return observed("ShipOrder", new ShipOrder(orderRepository, carrierGateway));
+    }
+
+    @Bean
+    UseCase<TrackOrderRequest, TrackOrderResponse> trackOrder(OrderRepository orderRepository,
+                                                              CarrierGateway carrierGateway) {
+        return observed("TrackOrder",
+                new TrackOrder(orderRepository, new ShipmentTracker(orderRepository, carrierGateway)));
+    }
+
+    @Bean
+    UseCase<PollDeliveryRequest, Void> pollDelivery(OrderRepository orderRepository, CarrierGateway carrierGateway) {
+        return observed("PollDelivery",
+                new PollDelivery(orderRepository, new ShipmentTracker(orderRepository, carrierGateway)));
     }
 
     @Bean

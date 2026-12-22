@@ -1,6 +1,7 @@
 package com.mycompany.myshop.backend.integration;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -25,8 +26,13 @@ import com.mycompany.myshop.backend.usecases.queries.order.BrowseOrderHistoryRes
 import com.mycompany.myshop.backend.usecases.commands.order.CancelOrderRequest;
 import com.mycompany.myshop.backend.usecases.commands.order.DeliverOrderRequest;
 import com.mycompany.myshop.backend.usecases.commands.order.PlaceOrderResponse;
+import com.mycompany.myshop.backend.usecases.commands.order.PollDelivery;
+import com.mycompany.myshop.backend.usecases.commands.order.PollDeliveryRequest;
 import com.mycompany.myshop.backend.usecases.commands.order.ShipOrder;
 import com.mycompany.myshop.backend.usecases.commands.order.ShipOrderRequest;
+import com.mycompany.myshop.backend.usecases.commands.order.TrackOrder;
+import com.mycompany.myshop.backend.usecases.commands.order.TrackOrderRequest;
+import com.mycompany.myshop.backend.usecases.commands.order.TrackOrderResponse;
 import com.mycompany.myshop.backend.usecases.queries.order.ViewOrderDetailsRequest;
 import com.mycompany.myshop.backend.usecases.queries.order.ViewOrderDetailsResponse;
 import com.mycompany.myshop.backend.usecases.queries.order.BrowseOrderHistory;
@@ -100,6 +106,12 @@ class OrderControllerIntegrationTest {
 
     @MockitoBean
     private CancelOrder cancelOrder;
+
+    @MockitoBean
+    private PollDelivery pollDelivery;
+
+    @MockitoBean
+    private TrackOrder trackOrder;
 
     @MockitoBean
     private ShipOrder shipOrder;
@@ -239,6 +251,42 @@ class OrderControllerIntegrationTest {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.orderNumber").value("ORD-001"))
             .andExpect(jsonPath("$.trackingNumber").value("TRK-000001"));
+
+        var inOrder = inOrder(pollDelivery, viewOrderDetails);
+        inOrder.verify(pollDelivery).execute(new PollDeliveryRequest("ORD-001", CALLER));
+        inOrder.verify(viewOrderDetails).execute(any());
+    }
+
+    @Test
+    void trackOrderReturnsTheTrackingNumberAndTheShipmentStatus() throws Exception {
+        when(trackOrder.execute(new TrackOrderRequest("ORD-001", CALLER)))
+            .thenReturn(Result.ok(new TrackOrderResponse("TRK-000001", "IN_TRANSIT")));
+
+        mockMvc.perform(get("/api/orders/ORD-001/tracking"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.trackingNumber").value("TRK-000001"))
+            .andExpect(jsonPath("$.status").value("IN_TRANSIT"));
+    }
+
+    @Test
+    void trackOrderReturnsUnprocessableEntityWithoutAShipment() throws Exception {
+        when(trackOrder.execute(any()))
+            .thenReturn(Result.err(new UseCaseError.Invalid(null, "Order has no shipment to track")));
+
+        mockMvc.perform(get("/api/orders/ORD-001/tracking"))
+            .andExpect(status().isUnprocessableContent())
+            .andExpect(jsonPath("$.detail").value("Order has no shipment to track"));
+    }
+
+    @Test
+    void trackOrderReturnsServiceUnavailableWhenTheCarrierDoesNotAnswer() throws Exception {
+        when(trackOrder.execute(any()))
+            .thenThrow(new CarrierGatewayException(Operation.TRACKING, "http://carrier.internal answered 500"));
+
+        mockMvc.perform(get("/api/orders/ORD-001/tracking"))
+            .andExpect(status().isServiceUnavailable())
+            .andExpect(header().exists("Retry-After"))
+            .andExpect(jsonPath("$.detail").value("Tracking is temporarily unavailable"));
     }
 
     @Test

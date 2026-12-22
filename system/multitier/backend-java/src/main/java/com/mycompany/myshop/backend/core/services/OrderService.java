@@ -7,6 +7,7 @@ import com.mycompany.myshop.backend.core.dtos.PlaceOrderRequest;
 import com.mycompany.myshop.backend.core.dtos.PlaceOrderResponse;
 import com.mycompany.myshop.backend.core.dtos.RecallSkuResponse;
 import com.mycompany.myshop.backend.core.dtos.ShippingAddress;
+import com.mycompany.myshop.backend.core.dtos.TrackOrderResponse;
 import com.mycompany.myshop.backend.core.dtos.ViewOrderDetailsResponse;
 import com.mycompany.myshop.backend.core.entities.Address;
 import com.mycompany.myshop.backend.core.entities.Order;
@@ -60,12 +61,13 @@ public class OrderService {
     private final OutboxStore outboxStore;
     private final PaymentGateway paymentGateway;
     private final CarrierGateway carrierGateway;
+    private final ShipmentTracker shipmentTracker;
 
     // one arg per collaborator -- the order flow calls each external system and store it names
     @SuppressWarnings("java:S107")
     public OrderService(OrderRepository orderRepository, ErpGateway erpGateway, TaxGateway taxGateway, ClockGateway clockGateway,
                         CouponService couponService, IdempotencyKeyStore idempotencyKeyStore, OutboxStore outboxStore,
-                        PaymentGateway paymentGateway, CarrierGateway carrierGateway) {
+                        PaymentGateway paymentGateway, CarrierGateway carrierGateway, ShipmentTracker shipmentTracker) {
         this.orderRepository = orderRepository;
         this.erpGateway = erpGateway;
         this.taxGateway = taxGateway;
@@ -75,6 +77,7 @@ public class OrderService {
         this.outboxStore = outboxStore;
         this.paymentGateway = paymentGateway;
         this.carrierGateway = carrierGateway;
+        this.shipmentTracker = shipmentTracker;
     }
 
     @Transactional
@@ -404,7 +407,8 @@ public class OrderService {
         response.setTaxRate(order.getTaxRate());
         response.setTaxAmount(order.getTaxAmount());
         response.setTotalPrice(order.getTotalPrice());
-        response.setStatus(order.getStatus());
+        response.setStatus(order.getStatus() == OrderStatus.SHIPPED
+                ? shipmentTracker.statusOfShipped(order) : order.getStatus());
         response.setCountry(order.getCountry());
         response.setAppliedCouponCode(order.getAppliedCouponCode());
         response.setShippingAddress(toShippingAddress(order.getShippingAddress()));
@@ -412,6 +416,11 @@ public class OrderService {
         response.setTrackingNumber(order.getTrackingNumber());
 
         return response;
+    }
+
+    /** Where the order's shipment is now, as the carrier reports it (UC-015). */
+    public TrackOrderResponse trackOrder(String orderNumber, CurrentUser user) {
+        return shipmentTracker.track(findAccessibleOrder(orderNumber, user));
     }
 
     /** Any order, for the admin-only actions. */

@@ -15,6 +15,8 @@ import java.util.Optional;
 public interface OrderJpaRepository extends JpaRepository<OrderJpaEntity, Long> {
     Optional<OrderJpaEntity> findByOrderNumber(String orderNumber);
 
+    Optional<OrderJpaEntity> findByOrderNumberAndStatus(String orderNumber, OrderStatus status);
+
     // An existing Order can differ from the stored row in exactly two columns, because status and
     // trackingNumber are the only fields on the entity that are not final -- so updating an order is
     // updating those, and this can be one statement keyed on the natural key instead of a SELECT to
@@ -33,6 +35,12 @@ public interface OrderJpaRepository extends JpaRepository<OrderJpaEntity, Long> 
             + "WHERE o.orderNumber = :orderNumber AND o.status = :placed")
     int shipIfPlaced(@Param("orderNumber") String orderNumber, @Param("trackingNumber") String trackingNumber,
                      @Param("placed") OrderStatus placed, @Param("shipped") OrderStatus shipped);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("UPDATE OrderJpaEntity o SET o.status = :delivered "
+            + "WHERE o.orderNumber = :orderNumber AND o.status = :shipped")
+    int deliverIfShipped(@Param("orderNumber") String orderNumber,
+                         @Param("shipped") OrderStatus shipped, @Param("delivered") OrderStatus delivered);
 
     // One statement for the whole recall. The status = :placed guard mirrors Order.cancel(): only a
     // placed order can be cancelled, so the returned count means "placed orders this recall

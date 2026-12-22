@@ -137,6 +137,14 @@ public class Order {
         status = OrderStatus.SHIPPED;
     }
 
+    // Only a shipped or delivered order has a shipment, and not even every delivered one: `deliver` marks
+    // an order delivered that never went to the carrier.
+    public void requireShipment() {
+        if (trackingNumber == null || status != OrderStatus.SHIPPED && status != OrderStatus.DELIVERED) {
+            throw new ValidationException(new RuleViolation.NotInStatus("Order has no shipment to track"));
+        }
+    }
+
     // Two refusals, and CancelOrder treats them identically -- both become a 422 carrying this
     // wording. That is why they are thrown rather than handed back as a sealed CancelOutcome the
     // caller pattern-matches: a branch nobody takes is a branch that costs a type, a switch and a

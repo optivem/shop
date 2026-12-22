@@ -120,6 +120,27 @@ class OrderRepositoryIntegrationTest {
         assertThat(found.getTrackingNumber()).isEqualTo("TRK-000001");
     }
 
+    @Test
+    void deliversAShippedOrderOnlyWhileItIsShipped() {
+        var orderNumber = OrderNumber.of("ORD-004");
+        orderRepository.add(placedOrder("ORD-004"));
+
+        orderRepository.deliverIfShipped(orderNumber);
+        assertThat(orderRepository.findByOrderNumber(orderNumber).orElseThrow().getStatus()).isEqualTo(OrderStatus.PLACED);
+        assertThat(orderRepository.findShippedByOrderNumber(orderNumber)).isEmpty();
+
+        var order = orderRepository.findByOrderNumber(orderNumber).orElseThrow();
+        order.ship("TRK-000001");
+        orderRepository.tryShip(order);
+        assertThat(orderRepository.findShippedByOrderNumber(orderNumber)).isPresent();
+
+        orderRepository.deliverIfShipped(orderNumber);
+        orderRepository.deliverIfShipped(orderNumber);
+        var delivered = orderRepository.findByOrderNumber(orderNumber).orElseThrow();
+        assertThat(delivered.getStatus()).isEqualTo(OrderStatus.DELIVERED);
+        assertThat(delivered.getTrackingNumber()).isEqualTo("TRK-000001");
+    }
+
     private static Order placedOrder(String orderNumber) {
         var pricing = OrderPricing.price(Money.of("10.00"), 1, Rate.ONE, Rate.ZERO, Rate.of("0.10"));
         return Order.place(OrderNumber.of(orderNumber), Instant.parse("2026-01-01T00:00:00Z"), Country.of("US"),

@@ -3,9 +3,11 @@ package com.mycompany.myshop.core.repositories;
 import com.mycompany.myshop.core.entities.Order;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -13,6 +15,15 @@ import java.util.Optional;
 @Repository
 public interface OrderRepository extends JpaRepository<Order, Long> {
     Optional<Order> findByOrderNumber(String orderNumber);
+
+    // One conditional UPDATE instead of read-then-save: two views of the same order can both learn of the
+    // delivery, and neither may fail on the version check. It still moves the version on, so a write
+    // that read the order before the delivery conflicts as usual.
+    @Transactional
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("UPDATE Order o SET o.status = OrderStatus.DELIVERED, o.version = o.version + 1 "
+            + "WHERE o.orderNumber = :orderNumber AND o.status = OrderStatus.SHIPPED")
+    int deliverIfShipped(@Param("orderNumber") String orderNumber);
 
     // Order history is read one page at a time: each list query below takes the page (LIMIT/OFFSET)
     // and has a COUNT twin over the same predicate. The sort ends on id, so rows that share a

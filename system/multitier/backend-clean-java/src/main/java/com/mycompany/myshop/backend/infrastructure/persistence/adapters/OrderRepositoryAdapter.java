@@ -43,9 +43,21 @@ public class OrderRepositoryAdapter implements OrderRepository {
                 OrderStatus.PLACED, OrderStatus.SHIPPED) == 1;
     }
 
+    @Transactional
+    @Override
+    public void deliverIfShipped(OrderNumber orderNumber) {
+        jpaRepository.deliverIfShipped(orderNumber.value(), OrderStatus.SHIPPED, OrderStatus.DELIVERED);
+    }
+
     @Override
     public Optional<Order> findByOrderNumber(OrderNumber orderNumber) {
         return jpaRepository.findByOrderNumber(orderNumber.value()).map(OrderMapper::toDomain);
+    }
+
+    @Override
+    public Optional<Order> findShippedByOrderNumber(OrderNumber orderNumber) {
+        return jpaRepository.findByOrderNumberAndStatus(orderNumber.value(), OrderStatus.SHIPPED)
+                .map(OrderMapper::toDomain);
     }
 
     @Transactional

@@ -1,10 +1,13 @@
 package com.mycompany.myshop.api.controller;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -12,8 +15,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.mycompany.myshop.config.ProblemDetailSecurityHandlers;
 import com.mycompany.myshop.config.SecurityConfig;
+import com.mycompany.myshop.core.dtos.TrackOrderResponse;
+import com.mycompany.myshop.core.dtos.external.CarrierShipmentStatus;
 import com.mycompany.myshop.core.exceptions.CarrierUnavailableException;
 import com.mycompany.myshop.core.exceptions.CarrierUnavailableException.Operation;
+import com.mycompany.myshop.core.exceptions.NotExistValidationException;
 import com.mycompany.myshop.core.exceptions.ValidationException;
 import com.mycompany.myshop.core.services.IdempotentOrderService;
 import com.mycompany.myshop.core.services.OrderService;
@@ -80,6 +86,47 @@ class OrderShippingApiTest {
             .andExpect(status().isServiceUnavailable())
             .andExpect(header().exists("Retry-After"))
             .andExpect(jsonPath("$.detail").value("Shipping is temporarily unavailable"));
+    }
+
+    @Test
+    void trackingAnswersWithTheTrackingNumberAndTheShipmentStatus() throws Exception {
+        when(orderService.trackOrder(eq("ORD-1"), any()))
+            .thenReturn(new TrackOrderResponse("TRK-000001", CarrierShipmentStatus.IN_TRANSIT));
+
+        mockMvc.perform(get("/api/orders/ORD-1/tracking").with(role("CUSTOMER")))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.trackingNumber").value("TRK-000001"))
+            .andExpect(jsonPath("$.status").value("IN_TRANSIT"));
+    }
+
+    @Test
+    void trackingAnOrderWithoutAShipmentIsUnprocessable() throws Exception {
+        when(orderService.trackOrder(eq("ORD-1"), any()))
+            .thenThrow(new ValidationException("Order has no shipment to track"));
+
+        mockMvc.perform(get("/api/orders/ORD-1/tracking").with(role("CUSTOMER")))
+            .andExpect(status().isUnprocessableContent())
+            .andExpect(jsonPath("$.detail").value("Order has no shipment to track"));
+    }
+
+    @Test
+    void trackingAnotherCustomersOrderIsNotFound() throws Exception {
+        when(orderService.trackOrder(eq("ORD-1"), any()))
+            .thenThrow(new NotExistValidationException("Order ORD-1 does not exist."));
+
+        mockMvc.perform(get("/api/orders/ORD-1/tracking").with(role("CUSTOMER")))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void trackingWithTheCarrierDownIsServiceUnavailableWithoutTheCarriersDetails() throws Exception {
+        when(orderService.trackOrder(eq("ORD-1"), any()))
+            .thenThrow(new CarrierUnavailableException(Operation.TRACKING, "http://carrier.internal answered 500"));
+
+        mockMvc.perform(get("/api/orders/ORD-1/tracking").with(role("ADMIN")))
+            .andExpect(status().isServiceUnavailable())
+            .andExpect(header().exists("Retry-After"))
+            .andExpect(jsonPath("$.detail").value("Tracking is temporarily unavailable"));
     }
 
     private static RequestPostProcessor role(String role) {

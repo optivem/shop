@@ -4,6 +4,7 @@ import com.mycompany.myshop.backend.core.dtos.BrowseOrderHistoryResponse;
 import com.mycompany.myshop.backend.core.dtos.ViewOrderDetailsResponse;
 import com.mycompany.myshop.backend.core.dtos.PlaceOrderRequest;
 import com.mycompany.myshop.backend.core.dtos.PlaceOrderResponse;
+import com.mycompany.myshop.backend.core.dtos.TrackOrderResponse;
 import com.mycompany.myshop.backend.core.services.IdempotencyKeyStore;
 import com.mycompany.myshop.backend.core.services.IdempotentOrderService;
 import com.mycompany.myshop.backend.core.services.OrderService;
@@ -59,6 +60,14 @@ public class OrderController {
                                                               Authentication authentication,
                                                               @AuthenticationPrincipal Jwt jwt) {
         var response = orderService.getOrder(orderNumber, CurrentUserResolver.resolve(authentication, jwt));
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/api/orders/{orderNumber}/tracking")
+    public ResponseEntity<TrackOrderResponse> trackOrder(@PathVariable String orderNumber,
+                                                         Authentication authentication,
+                                                         @AuthenticationPrincipal Jwt jwt) {
+        var response = orderService.trackOrder(orderNumber, CurrentUserResolver.resolve(authentication, jwt));
         return ResponseEntity.ok(response);
     }
 
