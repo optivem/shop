@@ -39,4 +39,35 @@ class TrackOrderPositiveTest extends BaseE2eTest {
                     .hasStatus(OrderStatus.DELIVERED)
                     .hasTrackingNumberFromCarrier();
     }
+
+    @Tag("UC-002.4")
+    @Tag("UC-002.5")
+    @TestTemplate
+    @Channel({ChannelType.API})
+    void shouldShowTheTrackingNumberAndStatusOfAShippedOrder() {
+        scenario
+                .given().order()
+                    .placedByCustomer()
+                    .withStatus(OrderStatus.SHIPPED)
+                .and().loggedInAsCustomer()
+                .when().viewOrder()
+                .then().shouldSucceed()
+                .and().order()
+                    .hasStatus(OrderStatus.SHIPPED)
+                    .hasTrackingNumberFromCarrier();
+    }
+
+    // No message check: this suite runs on the real clock, and in the December 31 blackout the refusal reads differently.
+    @Tag("UC-003.8")
+    @TestTemplate
+    @Channel({ChannelType.API})
+    void shouldNotCancelShippedOrder() {
+        scenario
+                .given().order()
+                    .withStatus(OrderStatus.SHIPPED)
+                .when().cancelOrder()
+                .then().shouldFail()
+                .and().order()
+                    .hasStatus(OrderStatus.SHIPPED);
+    }
 }
