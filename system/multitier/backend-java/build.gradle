@@ -171,8 +171,8 @@ tasks.register('componentTest', Test) {
 // `build`. The component tests are the killing suite. PIT_TARGET_CLASSES (comma-separated FQCNs) scopes the
 // run to the classes a ticket changed; unset means the whole backend (the nightly full baseline).
 pitest {
-	pitestVersion = '1.17.4'
-	junit5PluginVersion = '1.2.1'
+	pitestVersion = '1.31.1'
+	junit5PluginVersion = '1.2.3'
 	mainSourceSets = [sourceSets.main]
 	testSourceSets = [sourceSets.componentTest]
 	targetClasses = providers.environmentVariable('PIT_TARGET_CLASSES')
