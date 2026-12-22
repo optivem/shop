@@ -1,7 +1,9 @@
 using System.Net;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using MyCompany.MyShop.Backend.Core.Dtos;
 using MyCompany.MyShop.Backend.Core.Dtos.External;
@@ -27,7 +29,9 @@ public class OrderShippingTest : IDisposable
     private static readonly CurrentUser Admin = new("sub-admin", "admin1", true);
 
     private readonly DbContextOptions<AppDbContext> _dbOptions = new DbContextOptionsBuilder<AppDbContext>()
-        .UseInMemoryDatabase($"test-{Guid.NewGuid()}").Options;
+        // An explicit root: a context with its own interceptors still sees the same orders.
+        .UseInMemoryDatabase($"test-{Guid.NewGuid()}", new InMemoryDatabaseRoot())
+        .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning)).Options;
     private readonly AppDbContext _dbContext;
     private readonly StubCarrierHandler _carrier = new();
     private readonly OrderService _orderService;
@@ -38,14 +42,14 @@ public class OrderShippingTest : IDisposable
         _orderService = NewOrderService(_dbContext);
     }
 
-    private OrderService NewOrderService(AppDbContext dbContext)
+    private OrderService NewOrderService(AppDbContext dbContext, ILogger<OrderService>? logger = null)
     {
         var http = new HttpClient(_carrier);
         var configuration = new ConfigurationBuilder().Build();
         var clock = new ClockGateway(http, configuration);
         return new OrderService(dbContext, new ErpGateway(http, configuration), new TaxGateway(http, configuration),
             clock, new CouponService(dbContext, clock), new PaymentGateway(http, configuration), new CarrierGateway(http, configuration),
-            new ShipmentTracker(dbContext, new CarrierGateway(http, configuration), NullLogger<ShipmentTracker>.Instance));
+            new ShipmentTracker(dbContext, new CarrierGateway(http, configuration), NullLogger<ShipmentTracker>.Instance), logger);
     }
 
     public void Dispose()
@@ -156,8 +160,7 @@ public class OrderShippingTest : IDisposable
         _carrier.Ships("TRK-000001");
         _carrier.CancelStatus = cancelStatus;
         var saveError = new DbUpdateException("The database is gone");
-        await using var failing = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>(_dbOptions)
-            .AddInterceptors(new FailingSave(saveError)).Options);
+        await using var failing = FailingContext(new FailingSave(saveError));
 
         var ex = await Assert.ThrowsAsync<DbUpdateException>(() => NewOrderService(failing).ShipOrderAsync(OrderNumber));
 
@@ -165,6 +168,53 @@ public class OrderShippingTest : IDisposable
         Assert.Equal(OrderStatus.PLACED, (await SavedOrder()).Status);
         Assert.Equal(["POST /carrier/api/shipments/TRK-000001/cancel"], _carrier.Cancellations);
     }
+
+    [Fact]
+    public async Task ShipOrder_AShipStillSavingWhileTheShipmentIsCancelledCannotKeepIt()
+    {
+        await SeedOrder(OrderStatus.PLACED);
+        _carrier.Ships("TRK-000001");
+        await using var second = new AppDbContext(_dbOptions);
+        Order? loadedBySecond = null;
+        System.Exception? secondError = null;
+        _carrier.Meanwhile(async () => loadedBySecond = await second.Orders.SingleAsync(o => o.OrderNumber == OrderNumber));
+        _carrier.MeanwhileCancelling(async () =>
+        {
+            loadedBySecond!.Status = OrderStatus.SHIPPED;
+            loadedBySecond.TrackingNumber = "TRK-000001";
+            secondError = await Record.ExceptionAsync(() => second.SaveChangesAsync());
+        });
+        await using var failing = FailingContext(new FailingSave(new DbUpdateException("The connection dropped")));
+
+        await Assert.ThrowsAsync<DbUpdateException>(() => NewOrderService(failing).ShipOrderAsync(OrderNumber));
+
+        Assert.IsType<DbUpdateConcurrencyException>(secondError);
+        var saved = await SavedOrder();
+        Assert.Equal(OrderStatus.PLACED, saved.Status);
+        Assert.Null(saved.TrackingNumber);
+    }
+
+    [Fact]
+    public async Task ShipOrder_AnOrderThatCannotBeReadKeepsTheShipmentAndLogsIt()
+    {
+        await SeedOrder(OrderStatus.PLACED);
+        _carrier.Ships("TRK-000001");
+        var saveError = new DbUpdateException("The database is gone");
+        await using var failing = FailingContext(new FailingSave(saveError) { AndEveryReadAfterIt = true });
+        var logger = new ErrorLog();
+
+        var ex = await Assert.ThrowsAsync<DbUpdateException>(
+            () => NewOrderService(failing, logger).ShipOrderAsync(OrderNumber));
+
+        Assert.Same(saveError, ex);
+        Assert.Empty(_carrier.Cancellations);
+        var error = Assert.Single(logger.Errors);
+        Assert.Contains("TRK-000001", error);
+        Assert.Contains(OrderNumber, error);
+    }
+
+    private AppDbContext FailingContext(FailingSave failure) =>
+        new(new DbContextOptionsBuilder<AppDbContext>(_dbOptions).AddInterceptors(failure).Options);
 
     [Fact]
     public async Task ShipOrder_ATimeoutIsAskedAgainWithTheSameKeyAndShipsOnce()
@@ -193,10 +243,46 @@ public class OrderShippingTest : IDisposable
         Assert.Equal(2, _carrier.Calls);
     }
 
-    private sealed class FailingSave(System.Exception error) : SaveChangesInterceptor
+    /// <summary>The first save fails; optionally every order read after it fails too.</summary>
+    private sealed class FailingSave(System.Exception error) : SaveChangesInterceptor, IMaterializationInterceptor
     {
+        private bool _failed;
+
+        public bool AndEveryReadAfterIt { get; init; }
+
         public override ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData,
-            InterceptionResult<int> result, CancellationToken cancellationToken = default) => throw error;
+            InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        {
+            if (_failed)
+            {
+                return ValueTask.FromResult(result);
+            }
+
+            _failed = true;
+            throw error;
+        }
+
+        public InterceptionResult<object> CreatingInstance(MaterializationInterceptionData materializationData,
+            InterceptionResult<object> result) =>
+            _failed && AndEveryReadAfterIt ? throw new TimeoutException("The database is gone") : result;
+    }
+
+    private sealed class ErrorLog : ILogger<OrderService>
+    {
+        public List<string> Errors { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, System.Exception? exception,
+            Func<TState, System.Exception?, string> formatter)
+        {
+            if (logLevel == LogLevel.Error)
+            {
+                Errors.Add(formatter(state, exception));
+            }
+        }
     }
 
     [Fact]

@@ -381,35 +381,62 @@ public class OrderService
 
     /// <summary>
     /// Cancels a shipment whose order could not be saved as shipped, unless the order was shipped with it after all:
-    /// shipping one order twice at once gets the same shipment from the carrier. Never throws, so the caller reports
-    /// why the save failed.
+    /// shipping one order twice at once gets the same shipment from the carrier. The order's row stays locked, with
+    /// its version increased, while the carrier cancels, so another ship of the order cannot save that shipment:
+    /// one that read the order earlier fails its version check, and one that reads it later gets a new shipment.
+    /// When the database cannot answer, the shipment is kept and the next ship gets it back. Never throws, so the
+    /// caller reports why the save failed.
     /// </summary>
     private async Task CancelShipmentUnlessStoredAsync(string orderNumber, string trackingNumber)
     {
         try
         {
-            var stored = await _dbContext.Orders.AsNoTracking().FirstOrDefaultAsync(o => o.OrderNumber == orderNumber);
-            if (stored?.TrackingNumber == trackingNumber)
+            _dbContext.ChangeTracker.Clear();
+            await using var transaction = await _dbContext.Database.BeginTransactionAsync();
+
+            var order = await LockOrderAsync(orderNumber);
+            if (order?.TrackingNumber == trackingNumber)
             {
                 return;
             }
-        }
-        catch (System.Exception e)
-        {
-            // Not knowing is treated as not stored: the save has just failed.
-            _logger.LogError(e, "Could not re-read order {OrderNumber} before cancelling shipment {TrackingNumber}",
-                orderNumber, trackingNumber);
-        }
 
-        try
-        {
-            await _carrierGateway.CancelShipmentAsync(trackingNumber);
+            if (order != null)
+            {
+                // Saving a modified order increases its version.
+                _dbContext.Entry(order).Property(o => o.Version).IsModified = true;
+                await _dbContext.SaveChangesAsync();
+            }
+
+            try
+            {
+                await _carrierGateway.CancelShipmentAsync(trackingNumber);
+            }
+            catch (System.Exception e)
+            {
+                _logger.LogError(e, "Could not cancel shipment {TrackingNumber} of order {OrderNumber} at the carrier",
+                    trackingNumber, orderNumber);
+            }
+
+            await transaction.CommitAsync();
         }
         catch (System.Exception e)
         {
-            _logger.LogError(e, "Could not cancel shipment {TrackingNumber} of order {OrderNumber} at the carrier",
+            _logger.LogError(e,
+                "Database error while cancelling shipment {TrackingNumber} of order {OrderNumber}, which was not saved as shipped",
                 trackingNumber, orderNumber);
         }
+    }
+
+    /// <summary>The order, its row locked until the current transaction ends.</summary>
+    private async Task<Order?> LockOrderAsync(string orderNumber)
+    {
+        // A store that is not relational (in memory) has no row locks.
+        var orders = _dbContext.Database.IsRelational()
+            ? _dbContext.Orders.FromSql($"SELECT * FROM orders WHERE order_number = {orderNumber} FOR UPDATE")
+            : _dbContext.Orders.Where(o => o.OrderNumber == orderNumber);
+
+        // Materialized as is: composing on the query would move the lock into a subquery.
+        return (await orders.ToListAsync()).SingleOrDefault();
     }
 
     public async Task DeliverOrderAsync(string orderNumber)

@@ -15,6 +15,7 @@ public sealed class StubCarrierHandler : HttpMessageHandler
     private Func<Task> _duringTheCall = () => Task.CompletedTask;
     private int _calls;
     private int _timeouts;
+    private Func<Task> _duringTheCancel = () => Task.CompletedTask;
 
     public int Calls => _calls;
 
@@ -46,6 +47,9 @@ public sealed class StubCarrierHandler : HttpMessageHandler
     /// <summary>Something else that happens while the carrier is working on its answer.</summary>
     public void Meanwhile(Func<Task> action) => _duringTheCall = action;
 
+    /// <summary>Something else that happens while the carrier is cancelling.</summary>
+    public void MeanwhileCancelling(Func<Task> action) => _duringTheCancel = action;
+
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         Interlocked.Increment(ref _calls);
@@ -54,6 +58,7 @@ public sealed class StubCarrierHandler : HttpMessageHandler
 
         if (request.RequestUri.AbsolutePath.EndsWith("/cancel", StringComparison.Ordinal))
         {
+            await _duringTheCancel();
             return new HttpResponseMessage(CancelStatus) { Content = new StringContent("{}", Encoding.UTF8, "application/json") };
         }
 
