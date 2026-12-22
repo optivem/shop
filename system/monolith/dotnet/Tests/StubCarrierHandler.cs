@@ -25,6 +25,10 @@ public sealed class StubCarrierHandler : HttpMessageHandler
     public void Ships(string trackingNumber) =>
         Answers(HttpStatusCode.Created, $$"""{"trackingNumber":"{{trackingNumber}}","orderNumber":"ORD-1","status":"IN_TRANSIT"}""");
 
+    /// <summary>Reports this status for every shipment it is asked about.</summary>
+    public void Reports(string shipmentStatus) =>
+        Answers(HttpStatusCode.OK, $$"""{"trackingNumber":"TRK-000001","orderNumber":"ORD-1","status":"{{shipmentStatus}}"}""");
+
     /// <summary>Something else that happens while the carrier is working on its answer.</summary>
     public void Meanwhile(Func<Task> action) => _duringTheCall = action;
 

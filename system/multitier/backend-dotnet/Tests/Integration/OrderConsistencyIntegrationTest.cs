@@ -3,6 +3,7 @@ using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging.Abstractions;
 using MyCompany.MyShop.Backend.Core.Dtos;
 using MyCompany.MyShop.Backend.Core.Entities;
 using MyCompany.MyShop.Backend.Core.Exceptions;
@@ -26,7 +27,8 @@ public class OrderConsistencyIntegrationTest : AbstractIntegrationTest
             .Build();
         var clock = new ClockGateway(http, config);
         return new OrderService(db, new ErpGateway(http, config), new TaxGateway(http, config), clock,
-            new CouponService(db, clock), new PaymentGateway(http, config), new CarrierGateway(http, config));
+            new CouponService(db, clock), new PaymentGateway(http, config), new CarrierGateway(http, config),
+            new ShipmentTracker(db, new CarrierGateway(http, config), NullLogger<ShipmentTracker>.Instance));
     }
 
     private static PlaceOrderRequest Request(string? couponCode) =>

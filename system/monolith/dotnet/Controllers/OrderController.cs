@@ -44,6 +44,13 @@ public class OrderController : ControllerBase
         return Ok(response);
     }
 
+    [HttpGet("{orderNumber}/tracking")]
+    public async Task<IActionResult> TrackOrder(string orderNumber)
+    {
+        var response = await _orderService.TrackOrderAsync(orderNumber, CurrentUserResolver.Resolve(User));
+        return Ok(response);
+    }
+
     [HttpPost("{orderNumber}/cancel")]
     public async Task<IActionResult> CancelOrder(string orderNumber)
     {

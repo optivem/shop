@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using MyCompany.MyShop.Backend.Core.Dtos;
 using MyCompany.MyShop.Backend.Core.Dtos.External;
@@ -50,7 +51,8 @@ public class OrderServiceTest : IDisposable
             .ReturnsAsync(new PaymentPayResponse { Status = PaymentPayResponse.Approved, PaymentReference = "PAY-000001" });
 
         _service = new OrderService(_dbContext, _erpMock.Object, _taxMock.Object, _clockMock.Object, _couponMock.Object,
-            _paymentMock.Object, new CarrierGateway(httpClient, config.Object));
+            _paymentMock.Object, new CarrierGateway(httpClient, config.Object),
+            new ShipmentTracker(_dbContext, new CarrierGateway(httpClient, config.Object), NullLogger<ShipmentTracker>.Instance));
     }
 
     public void Dispose()

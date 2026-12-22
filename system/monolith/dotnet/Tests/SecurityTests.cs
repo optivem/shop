@@ -63,6 +63,7 @@ public class SecurityTests : IClassFixture<ShopWebApplicationFactory>
 
     [Theory]
     [InlineData("/api/orders")]
+    [InlineData("/api/orders/ORD-1/tracking")]
     [InlineData("/api/coupons")]
     [InlineData("/api/admin/customers")]
     public async Task Api_WithoutToken_Returns401(string path)

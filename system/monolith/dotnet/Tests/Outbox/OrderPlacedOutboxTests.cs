@@ -2,6 +2,7 @@ using System.Net;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging.Abstractions;
 using MyCompany.MyShop.Monolith.Core.Dtos;
 using MyCompany.MyShop.Monolith.Core.Outbox;
 using MyCompany.MyShop.Monolith.Core.Services;
@@ -37,7 +38,8 @@ public class OrderPlacedOutboxTests : IDisposable
         var clock = new ClockGateway(http, configuration);
 
         _orderService = new OrderService(_dbContext, new ErpGateway(http, configuration), new TaxGateway(http, configuration),
-            clock, new CouponService(_dbContext, clock), new PaymentGateway(http, configuration), new CarrierGateway(http, configuration));
+            clock, new CouponService(_dbContext, clock), new PaymentGateway(http, configuration), new CarrierGateway(http, configuration),
+            new ShipmentTracker(_dbContext, new CarrierGateway(http, configuration), NullLogger<ShipmentTracker>.Instance));
     }
 
     public void Dispose()

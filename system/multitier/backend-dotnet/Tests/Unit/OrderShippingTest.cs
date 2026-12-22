@@ -1,7 +1,9 @@
 using System.Net;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging.Abstractions;
 using MyCompany.MyShop.Backend.Core.Dtos;
+using MyCompany.MyShop.Backend.Core.Dtos.External;
 using MyCompany.MyShop.Backend.Core.Entities;
 using MyCompany.MyShop.Backend.Core.Exceptions;
 using MyCompany.MyShop.Backend.Core.Services;
@@ -12,11 +14,16 @@ using Xunit;
 
 namespace MyCompany.MyShop.Backend.Tests.Unit;
 
-/// <summary>Shipping an order through the carrier (UC-012): the real order service over an in-memory database.</summary>
+/// <summary>
+/// Shipping an order through the carrier (UC-012) and tracking it (UC-015): the real order service over an
+/// in-memory database.
+/// </summary>
 public class OrderShippingTest : IDisposable
 {
     private const string OrderNumber = "ORD-1";
     private static readonly CurrentUser Ana = new("sub-ana", "ana", false);
+    private static readonly CurrentUser Ben = new("sub-ben", "ben", false);
+    private static readonly CurrentUser Admin = new("sub-admin", "admin1", true);
 
     private readonly DbContextOptions<AppDbContext> _dbOptions = new DbContextOptionsBuilder<AppDbContext>()
         .UseInMemoryDatabase($"test-{Guid.NewGuid()}").Options;
@@ -31,7 +38,8 @@ public class OrderShippingTest : IDisposable
         var configuration = new ConfigurationBuilder().Build();
         var clock = new ClockGateway(http, configuration);
         _orderService = new OrderService(_dbContext, new ErpGateway(http, configuration), new TaxGateway(http, configuration),
-            clock, new CouponService(_dbContext, clock), new PaymentGateway(http, configuration), new CarrierGateway(http, configuration));
+            clock, new CouponService(_dbContext, clock), new PaymentGateway(http, configuration), new CarrierGateway(http, configuration),
+            new ShipmentTracker(_dbContext, new CarrierGateway(http, configuration), NullLogger<ShipmentTracker>.Instance));
     }
 
     public void Dispose()
@@ -118,6 +126,100 @@ public class OrderShippingTest : IDisposable
         await SeedOrder(OrderStatus.DELIVERED, "TRK-000001");
 
         Assert.Equal("TRK-000001", (await _orderService.GetOrderAsync(OrderNumber, Ana)).TrackingNumber);
+    }
+
+    [Fact]
+    public async Task GetOrder_AShippedOrderInTransitStaysShipped()
+    {
+        await SeedOrder(OrderStatus.SHIPPED, "TRK-000001");
+        _carrier.Reports("IN_TRANSIT");
+
+        Assert.Equal(OrderStatus.SHIPPED, (await _orderService.GetOrderAsync(OrderNumber, Ana)).Status);
+        Assert.Equal(1, _carrier.Calls);
+    }
+
+    [Theory]
+    [InlineData(OrderStatus.PLACED)]
+    [InlineData(OrderStatus.CANCELLED)]
+    [InlineData(OrderStatus.DELIVERED)]
+    public async Task GetOrder_AnOrderThatIsNotOnItsWayIsNotAskedAbout(OrderStatus status)
+    {
+        await SeedOrder(status);
+
+        Assert.Equal(status, (await _orderService.GetOrderAsync(OrderNumber, Ana)).Status);
+        Assert.Equal(0, _carrier.Calls);
+    }
+
+    [Fact]
+    public async Task GetOrder_ShowsTheStoredStatusWhenTheCarrierIsUnavailable()
+    {
+        await SeedOrder(OrderStatus.SHIPPED, "TRK-000001");
+        _carrier.Answers(HttpStatusCode.ServiceUnavailable);
+
+        var details = await _orderService.GetOrderAsync(OrderNumber, Ana);
+
+        Assert.Equal(OrderStatus.SHIPPED, details.Status);
+        Assert.Equal("TRK-000001", details.TrackingNumber);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TrackOrder_TellsTheOwnerAndAnAdminWhereTheShipmentIs(bool asAdmin)
+    {
+        await SeedOrder(OrderStatus.SHIPPED, "TRK-000001");
+        _carrier.Reports("IN_TRANSIT");
+
+        var tracking = await _orderService.TrackOrderAsync(OrderNumber, asAdmin ? Admin : Ana);
+
+        Assert.Equal("TRK-000001", tracking.TrackingNumber);
+        Assert.Equal(CarrierShipmentStatus.IN_TRANSIT, tracking.Status);
+    }
+
+    [Fact]
+    public async Task TrackOrder_AnotherCustomersOrderDoesNotExist()
+    {
+        await SeedOrder(OrderStatus.SHIPPED, "TRK-000001");
+
+        await Assert.ThrowsAsync<NotExistValidationException>(() => _orderService.TrackOrderAsync(OrderNumber, Ben));
+
+        Assert.Equal(0, _carrier.Calls);
+    }
+
+    [Fact]
+    public async Task TrackOrder_ADeliveredShipmentIsKnownWithoutAskingTheCarrier()
+    {
+        await SeedOrder(OrderStatus.DELIVERED, "TRK-000001");
+
+        Assert.Equal(CarrierShipmentStatus.DELIVERED, (await _orderService.TrackOrderAsync(OrderNumber, Ana)).Status);
+        Assert.Equal(0, _carrier.Calls);
+    }
+
+    [Theory]
+    [InlineData(OrderStatus.PLACED)]
+    [InlineData(OrderStatus.CANCELLED)]
+    [InlineData(OrderStatus.DELIVERED)]
+    public async Task TrackOrder_RefusesAnOrderWithoutAShipment(OrderStatus status)
+    {
+        await SeedOrder(status);
+
+        var ex = await Assert.ThrowsAsync<ValidationException>(() => _orderService.TrackOrderAsync(OrderNumber, Ana));
+
+        Assert.Equal("Order has no shipment to track", ex.Message);
+        Assert.Null(ex.FieldName);
+        Assert.Equal(0, _carrier.Calls);
+    }
+
+    [Fact]
+    public async Task TrackOrder_AnUnavailableCarrierIsReported()
+    {
+        await SeedOrder(OrderStatus.SHIPPED, "TRK-000001");
+        _carrier.Answers(HttpStatusCode.ServiceUnavailable);
+
+        var ex = await Assert.ThrowsAsync<CarrierUnavailableException>(() => _orderService.TrackOrderAsync(OrderNumber, Ana));
+
+        Assert.Equal(CarrierOperation.Tracking, ex.Operation);
+        Assert.Equal(OrderStatus.SHIPPED, (await SavedOrder()).Status);
     }
 
     private async Task<Order> SavedOrder()

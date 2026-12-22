@@ -77,6 +77,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 // Typed HttpClients for the external systems, each behind timeout + retry + circuit breaker.
 builder.Services.AddShopExternalSystemClients(builder.Configuration);
 builder.Services.AddScoped<CouponService>();
+builder.Services.AddScoped<ShipmentTracker>();
 builder.Services.AddScoped<OrderService>();
 builder.Services.AddHostedService<IdempotencyKeyPurgeService>();
 // OrderPlaced to Kafka through the transactional outbox; only when KAFKA_BOOTSTRAP_SERVERS is set.

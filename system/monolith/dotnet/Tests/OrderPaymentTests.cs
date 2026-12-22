@@ -3,6 +3,7 @@ using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging.Abstractions;
 using MyCompany.MyShop.Monolith.Core.Dtos;
 using MyCompany.MyShop.Monolith.Core.Exceptions;
 using MyCompany.MyShop.Monolith.Core.Services;
@@ -43,7 +44,8 @@ public class OrderPaymentTests : IDisposable
 
         _orderService = new OrderService(_dbContext, new ErpGateway(http, configuration), new TaxGateway(http, configuration),
             clock, new CouponService(_dbContext, clock), new PaymentGateway(new HttpClient(_payment), configuration),
-            new CarrierGateway(http, configuration));
+            new CarrierGateway(http, configuration),
+            new ShipmentTracker(_dbContext, new CarrierGateway(http, configuration), NullLogger<ShipmentTracker>.Instance));
     }
 
     public void Dispose()

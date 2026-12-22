@@ -53,9 +53,11 @@ public class OrderService
     private readonly CouponService _couponService;
     private readonly PaymentGateway _paymentGateway;
     private readonly CarrierGateway _carrierGateway;
+    private readonly ShipmentTracker _shipmentTracker;
 
     public OrderService(AppDbContext dbContext, ErpGateway erpGateway, TaxGateway taxGateway, ClockGateway clockGateway,
-        CouponService couponService, PaymentGateway paymentGateway, CarrierGateway carrierGateway)
+        CouponService couponService, PaymentGateway paymentGateway, CarrierGateway carrierGateway,
+        ShipmentTracker shipmentTracker)
     {
         _dbContext = dbContext;
         _erpGateway = erpGateway;
@@ -64,6 +66,7 @@ public class OrderService
         _couponService = couponService;
         _paymentGateway = paymentGateway;
         _carrierGateway = carrierGateway;
+        _shipmentTracker = shipmentTracker;
     }
 
     /// <summary>
@@ -503,6 +506,7 @@ public class OrderService
     public async Task<ViewOrderDetailsResponse> GetOrderAsync(string orderNumber, CurrentUser user)
     {
         var order = await FindAccessibleOrderAsync(orderNumber, user);
+        var status = await _shipmentTracker.GetCurrentStatusAsync(order);
 
         return new ViewOrderDetailsResponse
         {
@@ -518,7 +522,7 @@ public class OrderService
             TaxRate = order.TaxRate,
             TaxAmount = order.TaxAmount,
             TotalPrice = order.TotalPrice,
-            Status = order.Status,
+            Status = status,
             Country = order.Country,
             AppliedCouponCode = order.AppliedCouponCode,
             ShippingAddress = order.ShippingAddress == null
@@ -528,6 +532,10 @@ public class OrderService
             TrackingNumber = order.TrackingNumber
         };
     }
+
+    /// <summary>Where the order's shipment is now, as the carrier reports it (UC-015).</summary>
+    public async Task<TrackOrderResponse> TrackOrderAsync(string orderNumber, CurrentUser user) =>
+        await _shipmentTracker.TrackAsync(await FindAccessibleOrderAsync(orderNumber, user));
 
     /// <summary>Any order, for the admin-only actions.</summary>
     private async Task<Order> FindOrderAsync(string orderNumber) =>

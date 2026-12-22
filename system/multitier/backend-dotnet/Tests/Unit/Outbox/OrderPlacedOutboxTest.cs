@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using MyCompany.MyShop.Backend.Core.Dtos;
 using MyCompany.MyShop.Backend.Core.Dtos.External;
@@ -47,7 +48,8 @@ public class OrderPlacedOutboxTest : IDisposable
             .ReturnsAsync(new PaymentPayResponse { Status = PaymentPayResponse.Approved, PaymentReference = "PAY-000001" });
 
         _service = new OrderService(_dbContext, erp.Object, tax.Object, clock.Object, coupons.Object, payment.Object,
-            new CarrierGateway(httpClient, config.Object));
+            new CarrierGateway(httpClient, config.Object),
+            new ShipmentTracker(_dbContext, new CarrierGateway(httpClient, config.Object), NullLogger<ShipmentTracker>.Instance));
     }
 
     public void Dispose()

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging.Abstractions;
 using MyCompany.MyShop.Backend.Core.Entities;
 using MyCompany.MyShop.Backend.Core.Services;
 using MyCompany.MyShop.Backend.Core.Services.External;
@@ -58,7 +59,8 @@ public class OrderRepositoryIntegrationTest : AbstractIntegrationTest
         var config = new ConfigurationBuilder().Build();
         var clock = new ClockGateway(http, config);
         var service = new OrderService(DbContext, new ErpGateway(http, config), new TaxGateway(http, config), clock,
-            new CouponService(DbContext, clock), new PaymentGateway(http, config), new CarrierGateway(http, config));
+            new CouponService(DbContext, clock), new PaymentGateway(http, config), new CarrierGateway(http, config),
+            new ShipmentTracker(DbContext, new CarrierGateway(http, config), NullLogger<ShipmentTracker>.Instance));
 
         Assert.Equal(["alice", "carol"], await service.BrowseCustomersAsync());
     }
