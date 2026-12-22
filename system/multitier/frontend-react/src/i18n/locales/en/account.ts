@@ -52,6 +52,11 @@ export const account = {
     cancelling: 'Cancelling...',
     deliverOrder: 'Deliver Order',
     delivering: 'Delivering...',
+    shipped: 'Order has been shipped successfully',
+    shipOrder: 'Ship Order',
+    shipping: 'Shipping...',
+    trackOrder: 'Track Order',
+    tracking: 'Tracking...',
   },
   orderDetailView: {
     eyebrow: 'Order Details',
@@ -63,6 +68,8 @@ export const account = {
     shippingAddress: 'Shipping Address',
     country: 'Country',
     appliedCoupon: 'Applied Coupon',
+    trackingNumber: 'Tracking Number',
+    shipmentStatus: 'Shipment Status',
     none: 'None',
     priceBreakdown: 'Price breakdown',
     basePrice: 'Base Price',
@@ -88,6 +95,8 @@ export const account = {
     displayTaxRate: 'Display Tax Rate',
     displayTaxAmount: 'Display Tax Amount',
     displayTotalPrice: 'Display Total Price',
+    displayTrackingNumber: 'Display Tracking Number',
+    displayShipmentStatus: 'Display Shipment Status',
   },
   orderTable: {
     columns: {

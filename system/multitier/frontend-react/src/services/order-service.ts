@@ -1,7 +1,7 @@
 // Service layer for Order API operations
 
 import { fetchJson, fetchNoContent } from '../common';
-import { isBrowseOrderHistoryResponse, isPlaceOrderResponse, isViewOrderDetailsResponse } from '../types/api.guards';
+import { isBrowseOrderHistoryResponse, isPlaceOrderResponse, isTrackOrderResponse, isViewOrderDetailsResponse } from '../types/api.guards';
 import type {
   PlaceOrderRequest,
   PlaceOrderResponse,
@@ -9,6 +9,7 @@ import type {
   BrowseOrderHistoryResponse,
   BrowseOrderHistoryQuery,
   ShippingAddress,
+  TrackOrderResponse,
 } from '../types/api.types';
 import type { Result } from '../types/result.types';
 
@@ -52,6 +53,18 @@ export class OrderGateway {
   async cancelOrder(orderNumber: string): Promise<Result<void>> {
     return fetchNoContent(`${this.baseUrl}/${orderNumber}/cancel`, {
       method: 'POST'
+    });
+  }
+
+  async shipOrder(orderNumber: string): Promise<Result<void>> {
+    return fetchNoContent(`${this.baseUrl}/${orderNumber}/ship`, {
+      method: 'POST'
+    });
+  }
+
+  async trackOrder(orderNumber: string): Promise<Result<TrackOrderResponse>> {
+    return fetchJson(`${this.baseUrl}/${orderNumber}/tracking`, isTrackOrderResponse, {
+      method: 'GET'
     });
   }
 

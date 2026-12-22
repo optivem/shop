@@ -1,3 +1,19 @@
+// The buttons this user is served. Each status shows its own; the others are not in the page at all (drivers count them).
+var actionBar = document.querySelector('.order-detail-actions');
+var buttons = {
+    cancel: document.getElementById('cancelOrderBtn'),
+    ship: document.getElementById('shipOrderBtn'),
+    deliver: document.getElementById('deliverOrderBtn'),
+    track: document.getElementById('trackOrderBtn')
+};
+
+function showActions(status) {
+    var offered = [];
+    if (status === 'PLACED') offered = [buttons.cancel, buttons.ship, buttons.deliver];
+    if (status === 'SHIPPED') offered = [buttons.track];
+    actionBar.replaceChildren(...offered.filter(Boolean));
+}
+
 async function loadOrderDetails() {
     var orderNumber = document.querySelector('[data-order-number]').dataset.orderNumber;
     var loading = document.getElementById('loading');
@@ -56,10 +72,12 @@ async function loadOrderDetails() {
         document.getElementById('detailTotalPrice').textContent = '$' + order.totalPrice;
         document.getElementById('detailAppliedCouponCode').textContent = order.appliedCouponCode || 'None';
 
-        if (order.status !== 'PLACED') {
-            document.getElementById('cancelOrderBtn').remove();
-            document.getElementById('deliverOrderBtn')?.remove();
+        if (order.trackingNumber) {
+            document.getElementById('detailTrackingNumber').textContent = order.trackingNumber;
+            document.getElementById('detailTrackingNumberBlock').classList.remove('is-hidden');
         }
+
+        showActions(order.status);
 
         orderDetails.classList.remove('is-hidden');
     } catch (err) {
@@ -69,26 +87,26 @@ async function loadOrderDetails() {
     }
 }
 
-async function cancelOrder() {
+// Calls one of the order's actions and shows what came of it.
+async function runAction(btn, url, method, busyText, onSuccess) {
     var orderNumber = document.querySelector('[data-order-number]').dataset.orderNumber;
     if (!orderNumber) return;
 
     var notifications = document.getElementById('notifications');
-    var btn = document.getElementById('cancelOrderBtn');
+    var idleText = btn.textContent;
 
     window._notificationCounter = (window._notificationCounter || 0) + 1;
     var nid = window._notificationCounter;
 
     btn.disabled = true;
-    btn.textContent = 'Cancelling...';
+    btn.textContent = busyText;
     notifications.innerHTML = '';
 
     try {
-        var response = await fetch('/api/orders/' + encodeURIComponent(orderNumber) + '/cancel', { method: 'POST' });
+        var response = await fetch('/api/orders/' + encodeURIComponent(orderNumber) + '/' + url, { method: method });
 
         if (response.ok) {
-            notifications.innerHTML = '<div class="notification success" role="alert" data-notification-id="' + nid + '">Order has been cancelled successfully</div>';
-            void loadOrderDetails();
+            await onSuccess(response, nid);
         } else {
             var data = await response.json();
             var errorHtml = '<div class="notification error" role="alert" data-notification-id="' + nid + '">';
@@ -106,52 +124,28 @@ async function cancelOrder() {
         notifications.innerHTML = '<div class="notification error" role="alert" data-notification-id="' + nid + '"><div class="error-message">Network error: ' + err.message + '</div></div>';
     } finally {
         btn.disabled = false;
-        btn.textContent = 'Cancel Order';
+        btn.textContent = idleText;
     }
 }
 
-async function deliverOrder() {
-    var orderNumber = document.querySelector('[data-order-number]').dataset.orderNumber;
-    if (!orderNumber) return;
-
-    var notifications = document.getElementById('notifications');
-    var btn = document.getElementById('deliverOrderBtn');
-
-    window._notificationCounter = (window._notificationCounter || 0) + 1;
-    var nid = window._notificationCounter;
-
-    btn.disabled = true;
-    btn.textContent = 'Delivering...';
-    notifications.innerHTML = '';
-
-    try {
-        var response = await fetch('/api/orders/' + encodeURIComponent(orderNumber) + '/deliver', { method: 'POST' });
-
-        if (response.ok) {
-            notifications.innerHTML = '<div class="notification success" role="alert" data-notification-id="' + nid + '">Order has been delivered successfully</div>';
-            void loadOrderDetails();
-        } else {
-            var data = await response.json();
-            var errorHtml = '<div class="notification error" role="alert" data-notification-id="' + nid + '">';
-            errorHtml += '<div class="error-message">' + (data.detail || 'An error occurred') + '</div>';
-            if (data.errors && data.errors.length > 0) {
-                data.errors.forEach(function(err) {
-                    var fieldPart = err.field ? err.field + ': ' : '';
-                    errorHtml += '<div class="field-error">' + fieldPart + err.message + '</div>';
-                });
-            }
-            errorHtml += '</div>';
-            notifications.innerHTML = errorHtml;
-        }
-    } catch (err) {
-        notifications.innerHTML = '<div class="notification error" role="alert" data-notification-id="' + nid + '"><div class="error-message">Network error: ' + err.message + '</div></div>';
-    } finally {
-        btn.disabled = false;
-        btn.textContent = 'Deliver Order';
-    }
+function succeeded(message) {
+    return function(response, nid) {
+        document.getElementById('notifications').innerHTML = '<div class="notification success" role="alert" data-notification-id="' + nid + '">' + message + '</div>';
+        return loadOrderDetails();
+    };
 }
 
-document.getElementById('cancelOrderBtn').addEventListener('click', function () { void cancelOrder(); });
-document.getElementById('deliverOrderBtn')?.addEventListener('click', function () { void deliverOrder(); });
+// Track Order (UC-015): the carrier's report of the delivery moves the order to DELIVERED, so reload it then.
+async function showShipmentStatus(response) {
+    var tracking = await response.json();
+    document.getElementById('detailShipmentStatus').textContent = tracking.status;
+    document.getElementById('detailShipmentStatusBlock').classList.remove('is-hidden');
+    if (tracking.status === 'DELIVERED') await loadOrderDetails();
+}
+
+buttons.cancel.addEventListener('click', function () { void runAction(buttons.cancel, 'cancel', 'POST', 'Cancelling...', succeeded('Order has been cancelled successfully')); });
+buttons.ship?.addEventListener('click', function () { void runAction(buttons.ship, 'ship', 'POST', 'Shipping...', succeeded('Order has been shipped successfully')); });
+buttons.deliver?.addEventListener('click', function () { void runAction(buttons.deliver, 'deliver', 'POST', 'Delivering...', succeeded('Order has been delivered successfully')); });
+buttons.track.addEventListener('click', function () { void runAction(buttons.track, 'tracking', 'GET', 'Tracking...', showShipmentStatus); });
 
 await loadOrderDetails();

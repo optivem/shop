@@ -114,6 +114,7 @@ export type ErrorData = z.infer<typeof errorDataSchema>;
 export type OrderDetail = z.infer<typeof orderDetailSchema>;
 export type Order = z.infer<typeof ordersResponseSchema>['orders'][number];
 export type Coupon = z.infer<typeof couponsResponseSchema>['coupons'][number];
+export type TrackOrderResponse = z.infer<typeof trackOrderResponseSchema>;
 export type ApiProduct = z.infer<typeof productSchema>;
 export type ProfileResponseData = z.infer<typeof profileResponseSchema>;
 

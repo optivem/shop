@@ -419,6 +419,22 @@ public partial class StorefrontPagesTests : IClassFixture<ShopWebApplicationFact
     }
 
     [Fact]
+    public async Task OrderDetailsOfferShipOrderToAnAdminOnlyAndTrackingToBoth()
+    {
+        var admin = await (await Browser(role: "ADMIN").GetAsync("/order-details/ORD-1")).Content.ReadAsStringAsync();
+        var customer = await (await Browser(role: "CUSTOMER").GetAsync("/order-details/ORD-1")).Content.ReadAsStringAsync();
+
+        Assert.Contains("aria-label=\"Ship Order\"", admin);
+        Assert.DoesNotContain("aria-label=\"Ship Order\"", customer);
+        foreach (var html in new[] { admin, customer })
+        {
+            Assert.Contains("aria-label=\"Track Order\"", html);
+            Assert.Contains("aria-label=\"Display Tracking Number\"", html);
+            Assert.Contains("aria-label=\"Display Shipment Status\"", html);
+        }
+    }
+
+    [Fact]
     public async Task AdminOrderHistoryIsAllOrdersWithACustomerFilter()
     {
         var admin = await (await Browser(role: "ADMIN").GetAsync("/order-history")).Content.ReadAsStringAsync();

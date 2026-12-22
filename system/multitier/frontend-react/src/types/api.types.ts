@@ -54,6 +54,19 @@ export interface ViewOrderDetailsResponse {
   trackingNumber?: string | null; // the carrier's; null until the order is shipped
 }
 
+/** Where a shipment is, as the carrier reports it. */
+export const ShipmentStatus = {
+  IN_TRANSIT: 'IN_TRANSIT',
+  DELIVERED: 'DELIVERED',
+} as const;
+
+export type ShipmentStatus = (typeof ShipmentStatus)[keyof typeof ShipmentStatus];
+
+export interface TrackOrderResponse {
+  trackingNumber: string;
+  status: ShipmentStatus;
+}
+
 // Browse Order History types
 export interface BrowseOrderHistoryItemResponse {
   orderNumber: string;

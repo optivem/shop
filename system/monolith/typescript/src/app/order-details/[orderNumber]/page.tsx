@@ -14,11 +14,13 @@ import {
   parseJson,
   readErrorData,
   type OrderDetail,
+  trackOrderResponseSchema,
+  type TrackOrderResponse,
 } from "@/lib/api-types";
+import { orderActions } from "@/lib/order-actions";
 
 function OrderDetailsContent() {
   const { orderNumber } = useParams<{ orderNumber: string }>();
-  // Only an admin is offered Deliver Order (UC-012 BR-3).
   const isAdmin = useSession()?.isAdmin ?? false;
 
   const [order, setOrder] = useState<OrderDetail | null>(null);
@@ -26,6 +28,11 @@ function OrderDetailsContent() {
   const [error, setError] = useState<string | null>(null);
   const [isCancelling, setIsCancelling] = useState(false);
   const [isDelivering, setIsDelivering] = useState(false);
+  const [isShipping, setIsShipping] = useState(false);
+  const [isTracking, setIsTracking] = useState(false);
+  const [tracking, setTracking] = useState<TrackOrderResponse | null>(null);
+  // Bumped to read the order again, for what only the server knows (the tracking number, a reported delivery).
+  const [reloadCount, setReloadCount] = useState(0);
   const [notification, setNotification] = useState<{
     type: "success" | "error";
     message: string;
@@ -70,7 +77,7 @@ function OrderDetailsContent() {
     }
 
     void loadOrder(orderNumber);
-  }, [orderNumber]);
+  }, [orderNumber, reloadCount]);
 
   async function handleCancel() {
     if (!orderNumber) return;
@@ -158,6 +165,76 @@ function OrderDetailsContent() {
     }
   }
 
+  /** Calls one of the order's carrier actions; a refusal or a failure is shown as a notification. */
+  async function callCarrierAction(
+    path: string,
+    method: "GET" | "POST",
+    failure: string,
+    onSuccess: (response: Response, notificationId: number) => Promise<void> | void
+  ) {
+    if (!orderNumber) return;
+    setNotification(null);
+
+    const nextId = notificationCounter + 1;
+    setNotificationCounter(nextId);
+
+    try {
+      const response = await fetch(
+        `/api/orders/${encodeURIComponent(orderNumber)}/${path}`,
+        { method }
+      );
+      if (response.ok) {
+        await onSuccess(response, nextId);
+      } else {
+        const data = await readErrorData(response);
+        setNotification({
+          type: "error",
+          message: data.detail ?? failure,
+          fieldErrors: formatFieldErrors(data),
+          id: nextId,
+        });
+      }
+    } catch (err) {
+      setNotification({
+        type: "error",
+        message: `Network error: ${err instanceof Error ? err.message : String(err)}`,
+        fieldErrors: [],
+        id: nextId,
+      });
+    }
+  }
+
+  async function handleShip() {
+    setIsShipping(true);
+    await callCarrierAction("ship", "POST", "Failed to ship order", (_response, id) => {
+      setReloadCount((count) => count + 1);
+      setNotification({
+        type: "success",
+        message: "Order has been shipped successfully",
+        fieldErrors: [],
+        id,
+      });
+    });
+    setIsShipping(false);
+  }
+
+  async function handleTrack() {
+    setIsTracking(true);
+    await callCarrierAction("tracking", "GET", "Failed to track order", async (response) => {
+      const result = await parseJson(response, trackOrderResponseSchema);
+      setTracking(result);
+      // The carrier's report of the delivery moves the order to DELIVERED.
+      if (result.status === "DELIVERED") {
+        setReloadCount((count) => count + 1);
+      }
+    });
+    setIsTracking(false);
+  }
+
+  const actions = order ? orderActions(order.status, isAdmin) : [];
+  const shipmentStatus =
+    tracking && tracking.trackingNumber === order?.trackingNumber ? tracking.status : undefined;
+
   return (
     <div className="order-detail">
       {notification && (
@@ -209,21 +286,36 @@ function OrderDetailsContent() {
           <p className="mb-0">Order not found</p>
         </div>
       )}
-      {!loading && !error && order && <OrderDetailView order={order} actions={
-        order.status === "PLACED" && (
+      {!loading && !error && order && <OrderDetailView order={order} shipmentStatus={shipmentStatus} actions={
+        actions.length > 0 && (
           <>
-            <button
-              type="button"
-              className="btn btn-outline-danger"
-              aria-label="Cancel Order"
-              onClick={() => {
-                void handleCancel();
-              }}
-              disabled={isCancelling}
-            >
-              {isCancelling ? "Cancelling..." : "Cancel Order"}
-            </button>
-            {isAdmin && (
+            {actions.includes("cancel") && (
+              <button
+                type="button"
+                className="btn btn-outline-danger"
+                aria-label="Cancel Order"
+                onClick={() => {
+                  void handleCancel();
+                }}
+                disabled={isCancelling}
+              >
+                {isCancelling ? "Cancelling..." : "Cancel Order"}
+              </button>
+            )}
+            {actions.includes("ship") && (
+              <button
+                type="button"
+                className="btn btn-primary"
+                aria-label="Ship Order"
+                onClick={() => {
+                  void handleShip();
+                }}
+                disabled={isShipping}
+              >
+                {isShipping ? "Shipping..." : "Ship Order"}
+              </button>
+            )}
+            {actions.includes("deliver") && (
               <button
                 type="button"
                 className="btn btn-primary"
@@ -234,6 +326,19 @@ function OrderDetailsContent() {
                 disabled={isDelivering}
               >
                 {isDelivering ? "Delivering..." : "Deliver Order"}
+              </button>
+            )}
+            {actions.includes("track") && (
+              <button
+                type="button"
+                className="btn btn-primary"
+                aria-label="Track Order"
+                onClick={() => {
+                  void handleTrack();
+                }}
+                disabled={isTracking}
+              >
+                {isTracking ? "Tracking..." : "Track Order"}
               </button>
             )}
           </>
@@ -249,7 +354,11 @@ const percent = (rate: string) => `${(Number(rate) * 100).toFixed(2)}%`;
  * A header with the order number, date and status, the ordered item, and the price breakdown.
  * Every value the drivers read sits alone in its `Display <Field>` element, exactly as the API returned it.
  */
-function OrderDetailView({ order, actions }: Readonly<{ order: OrderDetail; actions: ReactNode }>) {
+function OrderDetailView({
+  order,
+  actions,
+  shipmentStatus,
+}: Readonly<{ order: OrderDetail; actions: ReactNode; shipmentStatus?: string }>) {
   // The order only carries the SKU; the catalog (when loaded) gives the title and brand for the item row.
   const product = useCatalog().products.find((candidate) => candidate.sku === order.sku);
   const timestamp = new Date(order.orderTimestamp).toLocaleString("en-US", { timeZone: "UTC" });
@@ -309,6 +418,12 @@ function OrderDetailView({ order, actions }: Readonly<{ order: OrderDetail; acti
                   <dd className="font-monospace" aria-label="Display Tracking Number">
                     {order.trackingNumber}
                   </dd>
+                </div>
+              )}
+              {shipmentStatus && (
+                <div>
+                  <dt>Shipment Status</dt>
+                  <dd aria-label="Display Shipment Status">{shipmentStatus}</dd>
                 </div>
               )}
               <div>

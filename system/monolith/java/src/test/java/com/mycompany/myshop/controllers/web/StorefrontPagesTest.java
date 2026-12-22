@@ -368,6 +368,21 @@ class StorefrontPagesTest {
         return profile;
     }
 
+    @Test
+    void orderDetailsOfferShipOrderToAnAdminOnlyAndTrackingToBoth() throws Exception {
+        var asAdmin = mockMvc.perform(get("/order-details/ORD-1").with(admin())).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        var asCustomer = mockMvc.perform(get("/order-details/ORD-1").with(customer())).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(asAdmin).contains("aria-label=\"Ship Order\"");
+        assertThat(asCustomer).doesNotContain("aria-label=\"Ship Order\"");
+        for (var html : List.of(asAdmin, asCustomer)) {
+            assertThat(html).contains("aria-label=\"Track Order\"", "aria-label=\"Display Tracking Number\"",
+                    "aria-label=\"Display Shipment Status\"");
+        }
+    }
+
     private static PlaceOrderResponse placed(String orderNumber) {
         var response = new PlaceOrderResponse();
         response.setOrderNumber(orderNumber);

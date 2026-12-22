@@ -1,6 +1,7 @@
-// A shipped order reaches the order details page and can no longer be changed there.
+// Shipping and tracking on the order details page; a shipped order can no longer be changed there.
 import { afterEach, expect, it, vi } from 'vitest';
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { OrderDetails } from '../../pages/OrderDetails';
 import { isViewOrderDetailsResponse } from '../../types/api.guards';
 import { orderService } from '../../services/order-service';
@@ -43,4 +44,70 @@ it('shows the SHIPPED status and offers no Cancel or Deliver', async () => {
   expect(await screen.findByLabelText('Display Status')).toHaveTextContent('SHIPPED');
   expect(screen.queryByRole('button', { name: 'Cancel Order' })).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Deliver Order' })).not.toBeInTheDocument();
+});
+
+const placed: ViewOrderDetailsResponse = { ...shipped, status: 'PLACED', trackingNumber: null };
+
+function renderOrder(roles: string[]) {
+  renderWithProviders(<OrderDetails />, {
+    routePath: '/order-details/:orderNumber',
+    initialEntry: '/order-details/ORD-1',
+    auth: createMockAuth({}, roles),
+  });
+}
+
+it('lets an admin ship a placed order, then shows its tracking number', async () => {
+  vi.spyOn(orderService, 'getOrder')
+    .mockResolvedValueOnce({ success: true, data: placed })
+    .mockResolvedValue({ success: true, data: shipped });
+  const shipOrder = vi.spyOn(orderService, 'shipOrder').mockResolvedValue({ success: true, data: undefined });
+  renderOrder(['ADMIN']);
+
+  await userEvent.click(await screen.findByRole('button', { name: 'Ship Order' }));
+
+  expect(shipOrder).toHaveBeenCalledWith('ORD-1');
+  expect(await screen.findByLabelText('Display Tracking Number')).toHaveTextContent('TRK-000001');
+  expect(screen.getByRole('alert')).toHaveTextContent('Order has been shipped successfully');
+  expect(screen.queryByRole('button', { name: 'Ship Order' })).not.toBeInTheDocument();
+});
+
+it('offers a customer no Ship Order on a placed order, and nothing to track', async () => {
+  vi.spyOn(orderService, 'getOrder').mockResolvedValue({ success: true, data: placed });
+  renderOrder(['CUSTOMER']);
+
+  expect(await screen.findByRole('button', { name: 'Cancel Order' })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Ship Order' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Track Order' })).not.toBeInTheDocument();
+  expect(screen.queryByLabelText('Display Tracking Number')).not.toBeInTheDocument();
+});
+
+it.each([['ADMIN'], ['CUSTOMER']])('shows a %s the tracking number and the shipment status', async (role) => {
+  vi.spyOn(orderService, 'getOrder').mockResolvedValue({ success: true, data: shipped });
+  vi.spyOn(orderService, 'trackOrder').mockResolvedValue({
+    success: true,
+    data: { trackingNumber: 'TRK-000001', status: 'IN_TRANSIT' },
+  });
+  renderOrder([role]);
+
+  await userEvent.click(await screen.findByRole('button', { name: 'Track Order' }));
+
+  expect(await screen.findByLabelText('Display Shipment Status')).toHaveTextContent('IN_TRANSIT');
+  expect(screen.getByLabelText('Display Tracking Number')).toHaveTextContent('TRK-000001');
+});
+
+it('shows the order as delivered once the carrier reports the delivery', async () => {
+  vi.spyOn(orderService, 'getOrder')
+    .mockResolvedValueOnce({ success: true, data: shipped })
+    .mockResolvedValue({ success: true, data: { ...shipped, status: 'DELIVERED' } });
+  vi.spyOn(orderService, 'trackOrder').mockResolvedValue({
+    success: true,
+    data: { trackingNumber: 'TRK-000001', status: 'DELIVERED' },
+  });
+  renderOrder(['CUSTOMER']);
+
+  await userEvent.click(await screen.findByRole('button', { name: 'Track Order' }));
+
+  await waitFor(() => expect(screen.getByLabelText('Display Status')).toHaveTextContent('DELIVERED'));
+  expect(screen.getByLabelText('Display Shipment Status')).toHaveTextContent('DELIVERED');
+  expect(screen.queryByRole('button', { name: 'Track Order' })).not.toBeInTheDocument();
 });

@@ -4,19 +4,21 @@ import { ProductImage } from '../../components';
 import { useCatalog } from '../../contexts/useCatalog';
 import { formatDateTime, formatPercent } from '../../i18n/format';
 import { formatAddress } from '../checkout/shipping';
-import type { ViewOrderDetailsResponse } from '../../types/api.types';
+import type { ShipmentStatus, ViewOrderDetailsResponse } from '../../types/api.types';
 
 export interface OrderDetailViewProps {
   order: ViewOrderDetailsResponse;
-  /** The Cancel / Deliver buttons, shown next to the order number. */
+  /** The order's buttons, shown next to the order number. */
   actions?: ReactNode;
+  /** What the carrier answered to Track Order; absent until asked. */
+  shipmentStatus?: ShipmentStatus;
 }
 
 /**
  * Order detail view: a header with the order number, date and status, the ordered item, and the price breakdown.
  * Every value the drivers read sits alone in its `Display <Field>` element, exactly as the API returned it.
  */
-export function OrderDetailView({ order, actions }: Readonly<OrderDetailViewProps>) {
+export function OrderDetailView({ order, actions, shipmentStatus }: Readonly<OrderDetailViewProps>) {
   const { t } = useTranslation('account');
   // The order only carries the SKU; the catalog (when loaded) gives the title and brand for the item row.
   const product = useCatalog().products.find((candidate) => candidate.sku === order.sku);
@@ -64,6 +66,18 @@ export function OrderDetailView({ order, actions }: Readonly<OrderDetailViewProp
                 <div>
                   <dt>{t('orderDetailView.shippingAddress')}</dt>
                   <dd aria-label={t('orderDetailView.displayShippingAddress')}>{formatAddress(order.shippingAddress)}</dd>
+                </div>
+              )}
+              {order.trackingNumber && (
+                <div>
+                  <dt>{t('orderDetailView.trackingNumber')}</dt>
+                  <dd className="font-monospace" aria-label={t('orderDetailView.displayTrackingNumber')}>{order.trackingNumber}</dd>
+                </div>
+              )}
+              {shipmentStatus && (
+                <div>
+                  <dt>{t('orderDetailView.shipmentStatus')}</dt>
+                  <dd aria-label={t('orderDetailView.displayShipmentStatus')}>{shipmentStatus}</dd>
                 </div>
               )}
               <div>

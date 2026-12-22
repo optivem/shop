@@ -1,7 +1,7 @@
 // Runtime guards for API responses: a response is checked against its declared type
 // instead of being cast, so a malformed body fails as an error result, not a TypeError while rendering.
 
-import { OrderStatus } from './api.types';
+import { OrderStatus, ShipmentStatus } from './api.types';
 import type {
   BrowseCouponsItemResponse,
   BrowseCouponsResponse,
@@ -11,6 +11,7 @@ import type {
   PlaceOrderResponse,
   ProfileResponse,
   ShippingAddress,
+  TrackOrderResponse,
   ViewOrderDetailsResponse,
 } from './api.types';
 import type { ProblemDetail, ValidationError } from './error.types';
@@ -73,6 +74,13 @@ export const isViewOrderDetailsResponse = hasShape<ViewOrderDetailsResponse>({
   status: isOrderStatus,
   shippingAddress: (value) => value == null || isShippingAddress(value),
   trackingNumber: isOptionalString,
+});
+
+const isShipmentStatus = (value: unknown) => Object.values<unknown>(ShipmentStatus).includes(value);
+
+export const isTrackOrderResponse = hasShape<TrackOrderResponse>({
+  trackingNumber: isString,
+  status: isShipmentStatus,
 });
 
 export const isBrowseCustomersResponse: Guard<BrowseCustomersResponse> = isArrayOf(isString);

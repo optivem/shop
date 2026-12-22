@@ -54,6 +54,11 @@ export const account: Messages<typeof en> = {
     cancelling: 'Отказивање...',
     deliverOrder: 'Испоручи поруџбину',
     delivering: 'Испорука...',
+    shipped: 'Поруџбина је успешно послата',
+    shipOrder: 'Пошаљи поруџбину',
+    shipping: 'Слање...',
+    trackOrder: 'Прати поруџбину',
+    tracking: 'Праћење...',
   },
   orderDetailView: {
     eyebrow: 'Детаљи поруџбине',
@@ -65,6 +70,8 @@ export const account: Messages<typeof en> = {
     shippingAddress: 'Адреса за испоруку',
     country: 'Држава',
     appliedCoupon: 'Примењен купон',
+    trackingNumber: 'Број за праћење',
+    shipmentStatus: 'Статус пошиљке',
     none: 'Нема',
     priceBreakdown: 'Преглед цене',
     basePrice: 'Основна цена',
@@ -90,6 +97,8 @@ export const account: Messages<typeof en> = {
     displayTaxRate: 'Приказ пореске стопе',
     displayTaxAmount: 'Приказ износа пореза',
     displayTotalPrice: 'Приказ укупне цене',
+    displayTrackingNumber: 'Приказ броја за праћење',
+    displayShipmentStatus: 'Приказ статуса пошиљке',
   },
   orderTable: {
     columns: {

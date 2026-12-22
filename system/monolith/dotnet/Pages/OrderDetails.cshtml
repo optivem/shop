@@ -2,7 +2,7 @@
 @model MyCompany.MyShop.Monolith.Pages.OrderDetailsModel
 @using MyCompany.MyShop.Monolith.Pages.Storefront
 @{
-    // Only an admin is offered Deliver Order (UC-012 BR-3).
+    // Only an admin is offered Ship Order and Deliver Order (UC-012 BR-3).
     var isAdmin = User.IsInRole("ADMIN");
     ViewData["Title"] = "Order Details";
     Layout = "_AccountLayout";
@@ -44,8 +44,10 @@
                 <button id="cancelOrderBtn" type="button" class="btn btn-outline-danger" aria-label="Cancel Order">Cancel Order</button>
                 @if (isAdmin)
                 {
+                    <button id="shipOrderBtn" type="button" class="btn btn-primary" aria-label="Ship Order">Ship Order</button>
                     <button id="deliverOrderBtn" type="button" class="btn btn-primary" aria-label="Deliver Order">Deliver Order</button>
                 }
+                <button id="trackOrderBtn" type="button" class="btn btn-primary" aria-label="Track Order">Track Order</button>
             </div>
         </section>
 
@@ -64,6 +66,14 @@
                         <div id="detailShippingAddressBlock" class="is-hidden">
                             <dt>Shipping Address</dt>
                             <dd id="detailShippingAddress" aria-label="Display Shipping Address"></dd>
+                        </div>
+                        <div id="detailTrackingNumberBlock" class="is-hidden">
+                            <dt>Tracking Number</dt>
+                            <dd class="font-monospace" id="detailTrackingNumber" aria-label="Display Tracking Number"></dd>
+                        </div>
+                        <div id="detailShipmentStatusBlock" class="is-hidden">
+                            <dt>Shipment Status</dt>
+                            <dd id="detailShipmentStatus" aria-label="Display Shipment Status"></dd>
                         </div>
                         <div>
                             <dt>Country</dt>

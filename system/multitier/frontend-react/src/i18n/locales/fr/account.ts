@@ -54,6 +54,11 @@ export const account: Messages<typeof en> = {
     cancelling: 'Annulation...',
     deliverOrder: 'Livrer la commande',
     delivering: 'Livraison...',
+    shipped: 'La commande a été expédiée avec succès',
+    shipOrder: 'Expédier la commande',
+    shipping: 'Expédition...',
+    trackOrder: 'Suivre la commande',
+    tracking: 'Suivi en cours...',
   },
   orderDetailView: {
     eyebrow: 'Détails de la commande',
@@ -65,6 +70,8 @@ export const account: Messages<typeof en> = {
     shippingAddress: 'Adresse de livraison',
     country: 'Pays',
     appliedCoupon: 'Code promo appliqué',
+    trackingNumber: 'Numéro de suivi',
+    shipmentStatus: 'État de l\'envoi',
     none: 'Aucun',
     priceBreakdown: 'Détail du prix',
     basePrice: 'Prix de base',
@@ -90,6 +97,8 @@ export const account: Messages<typeof en> = {
     displayTaxRate: 'Affichage du taux de taxe',
     displayTaxAmount: 'Affichage du montant de la taxe',
     displayTotalPrice: 'Affichage du prix total',
+    displayTrackingNumber: 'Affichage du numéro de suivi',
+    displayShipmentStatus: 'Affichage de l\'état de l\'envoi',
   },
   orderTable: {
     columns: {
