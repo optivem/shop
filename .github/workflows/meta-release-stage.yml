@@ -38,10 +38,9 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    # Required reviewer gate: a green meta-prerelease pushes the RC tag that triggers this workflow,
-    # so without it every green prerelease would go to production on its own. The release waits here
-    # until a reviewer of the `production-release` environment approves it (or rejects it to hold the RC).
-    environment: production-release
+    # No human approval, on purpose (continuous deployment): a green meta-prerelease pushes the RC tag
+    # that triggers this workflow, and the release goes to production on its own. Its gates are the
+    # acceptance pipeline and the QA sign-off: only QA-approved flavor RCs are promoted.
     permissions:
       contents: read
     outputs:
@@ -137,8 +136,8 @@ jobs:
             echo "release_tag=${RELEASE_TAG}"
           } >> "$GITHUB_OUTPUT"
 
-      # A superseded RC: a second RC built at the same version while the first one
-      # waited for the production-release approval. Once the first is released, the
+      # A superseded RC: a second RC built at the same version before the first one
+      # was released (releases run one at a time). Once the first is released, the
       # release tag exists and VERSION on main has moved past it, so this RC has
       # nothing to release (its commits ship in the next version). It ends green
       # with a notice instead of failing; the release tag is never overwritten.

@@ -12,6 +12,11 @@ environment that has been idle answers its first request after a cold start, and
 | QA | QA stage and QA sign-off | system + simulators | `https://shop-qa.optivem.com` (custom domain, opt-in) |
 | Production | production stage | system + simulators | `https://shop.optivem.com` (custom domain, opt-in) |
 
+**No production approval.** No path to production asks a person to approve the deployment, on purpose (continuous
+deployment). A meta release (`meta-release-stage`), a production stage started by hand and a
+[quick deploy](#quick-deploy) all deploy on their own. The gates of a meta release are the acceptance pipeline and
+the QA sign-off (`qa/signoff`); a run started by hand is already a deliberate act.
+
 **Clock.** Only the `stub` stacks (Acceptance, and the local and pipeline `stub` compose stacks) read "now" from
 the external clock stub, so tests can set the date. Every other stack runs `EXTERNAL_SYSTEM_MODE=real`, where each
 backend reads its local system clock. Production must: under the prod profile every backend refuses to start with
