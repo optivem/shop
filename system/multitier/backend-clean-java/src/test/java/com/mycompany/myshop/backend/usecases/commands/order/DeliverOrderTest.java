@@ -42,12 +42,26 @@ class DeliverOrderTest {
     void deliverOrderTransitionsStatusToDelivered() {
         var order = orderWith(OrderStatus.PLACED);
         when(orderRepository.findByOrderNumber(OrderNumber.of("ORD-001"))).thenReturn(Optional.of(order));
+        when(orderRepository.update(order)).thenReturn(true);
 
         var result = deliverOrder.execute(new DeliverOrderRequest("ORD-001"));
 
         assertThat(result.isOk()).isTrue();
         assertThat(order.getStatus()).isEqualTo(OrderStatus.DELIVERED);
         verify(orderRepository).update(order);
+    }
+
+    @Test
+    void deliverOrderRefusesAnOrderThatStoppedBeingPlacedAfterItWasRead() {
+        var order = orderWith(OrderStatus.PLACED);
+        when(orderRepository.findByOrderNumber(OrderNumber.of("ORD-001"))).thenReturn(Optional.of(order));
+        when(orderRepository.update(order)).thenReturn(false);
+
+        var request = new DeliverOrderRequest("ORD-001");
+
+        assertThatThrownBy(() -> deliverOrder.execute(request))
+                .isInstanceOf(ValidationException.class)
+                .hasMessageContaining("cannot be delivered");
     }
 
     @Test

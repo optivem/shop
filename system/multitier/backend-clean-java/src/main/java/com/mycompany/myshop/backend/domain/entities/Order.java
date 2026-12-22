@@ -109,10 +109,14 @@ public class Order {
     // string being sniffed.
     public void deliver() {
         if (status != OrderStatus.PLACED) {
-            throw new ValidationException(
-                    new RuleViolation.NotInStatus("Order cannot be delivered in its current status"));
+            throw notDeliverable();
         }
         status = OrderStatus.DELIVERED;
+    }
+
+    public static ValidationException notDeliverable() {
+        return new ValidationException(
+                new RuleViolation.NotInStatus("Order cannot be delivered in its current status"));
     }
 
     // Asked on its own before the carrier is, so a shipment is never created for an order that is not
@@ -124,7 +128,7 @@ public class Order {
     }
 
     // Also the answer when the order stops being placed while the carrier is asked: the store then has
-    // the last word (OrderRepository#tryShip). Two checks, one wording.
+    // the last word (OrderRepository#update), as it has for `deliver` and `cancel`. Two checks, one wording.
     public static ValidationException notShippable() {
         return new ValidationException(
                 new RuleViolation.NotInStatus("Order cannot be shipped in its current status"));
@@ -159,10 +163,14 @@ public class Order {
                     new RuleViolation.NotInStatus("Order has already been cancelled"));
         }
         if (status != OrderStatus.PLACED) {
-            throw new ValidationException(
-                    new RuleViolation.NotInStatus("Order cannot be cancelled in its current status"));
+            throw notCancellable();
         }
         status = OrderStatus.CANCELLED;
+    }
+
+    public static ValidationException notCancellable() {
+        return new ValidationException(
+                new RuleViolation.NotInStatus("Order cannot be cancelled in its current status"));
     }
 
     public OrderNumber getOrderNumber() {

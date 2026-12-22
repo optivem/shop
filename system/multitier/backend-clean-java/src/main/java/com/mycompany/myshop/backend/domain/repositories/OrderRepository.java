@@ -15,11 +15,10 @@ public interface OrderRepository {
     // and paid the database to work it out again -- one wasted SELECT per write, on the hot path.
     void add(Order order);
 
-    void update(Order order);
-
-    // Stores a shipped order, but only if it is still placed in the store; false means it is not. The
-    // carrier is asked between the read and this write, long enough for the order to be cancelled.
-    boolean tryShip(Order order);
+    // Stores a placed order's transition, but only if it is still placed in the store; false means it is
+    // not, and nothing was written. Another request can change the order between the read and this write,
+    // most easily while the carrier is asked for a shipment.
+    boolean update(Order order);
 
     // Moves the order from shipped to delivered in one step, or does nothing when it is no longer shipped.
     // Two views of the same order can both learn of the delivery, and the second has nothing left to do.

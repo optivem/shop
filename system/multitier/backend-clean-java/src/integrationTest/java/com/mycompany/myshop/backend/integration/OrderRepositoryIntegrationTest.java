@@ -112,12 +112,32 @@ class OrderRepositoryIntegrationTest {
         var order = orderRepository.findByOrderNumber(OrderNumber.of("ORD-003")).orElseThrow();
         order.ship("TRK-000001");
 
-        assertThat(orderRepository.tryShip(order)).isTrue();
-        assertThat(orderRepository.tryShip(order)).isFalse();
+        assertThat(orderRepository.update(order)).isTrue();
+        assertThat(orderRepository.update(order)).isFalse();
 
         var found = orderRepository.findByOrderNumber(OrderNumber.of("ORD-003")).orElseThrow();
         assertThat(found.getStatus()).isEqualTo(OrderStatus.SHIPPED);
         assertThat(found.getTrackingNumber()).isEqualTo("TRK-000001");
+    }
+
+    @Test
+    void keepsAShippedOrderWhenACancelOrDeliverReadItBeforeItWasShipped() {
+        var orderNumber = OrderNumber.of("ORD-005");
+        orderRepository.add(placedOrder("ORD-005"));
+        var cancelled = orderRepository.findByOrderNumber(orderNumber).orElseThrow();
+        var delivered = orderRepository.findByOrderNumber(orderNumber).orElseThrow();
+        var shipped = orderRepository.findByOrderNumber(orderNumber).orElseThrow();
+        cancelled.cancel();
+        delivered.deliver();
+        shipped.ship("TRK-000005");
+        orderRepository.update(shipped);
+
+        assertThat(orderRepository.update(cancelled)).isFalse();
+        assertThat(orderRepository.update(delivered)).isFalse();
+
+        var found = orderRepository.findByOrderNumber(orderNumber).orElseThrow();
+        assertThat(found.getStatus()).isEqualTo(OrderStatus.SHIPPED);
+        assertThat(found.getTrackingNumber()).isEqualTo("TRK-000005");
     }
 
     @Test
@@ -131,7 +151,7 @@ class OrderRepositoryIntegrationTest {
 
         var order = orderRepository.findByOrderNumber(orderNumber).orElseThrow();
         order.ship("TRK-000001");
-        orderRepository.tryShip(order);
+        orderRepository.update(order);
         assertThat(orderRepository.findShippedByOrderNumber(orderNumber)).isPresent();
 
         orderRepository.deliverIfShipped(orderNumber);

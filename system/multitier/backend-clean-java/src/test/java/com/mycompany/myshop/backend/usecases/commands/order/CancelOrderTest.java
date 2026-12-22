@@ -52,12 +52,27 @@ class CancelOrderTest {
         givenNormalTime();
         var order = orderWith(OrderStatus.PLACED);
         when(orderRepository.findByOrderNumber(OrderNumber.of("ORD-001"))).thenReturn(Optional.of(order));
+        when(orderRepository.update(order)).thenReturn(true);
 
         var result = cancelOrder.execute(new CancelOrderRequest("ORD-001", ADMIN));
 
         assertThat(result.isOk()).isTrue();
         assertThat(order.getStatus()).isEqualTo(OrderStatus.CANCELLED);
         verify(orderRepository).update(order);
+    }
+
+    @Test
+    void cancelOrderRefusesAnOrderThatStoppedBeingPlacedAfterItWasRead() {
+        givenNormalTime();
+        var order = orderWith(OrderStatus.PLACED);
+        when(orderRepository.findByOrderNumber(OrderNumber.of("ORD-001"))).thenReturn(Optional.of(order));
+        when(orderRepository.update(order)).thenReturn(false);
+
+        var request = new CancelOrderRequest("ORD-001", ADMIN);
+
+        assertThatThrownBy(() -> cancelOrder.execute(request))
+                .isInstanceOf(ValidationException.class)
+                .hasMessageContaining("cannot be cancelled");
     }
 
     // Refused before the lookup, so the repository is never asked at all -- which is the point of
@@ -110,6 +125,7 @@ class CancelOrderTest {
         givenNormalTime();
         var order = orderOwnedBy(CUSTOMER.subject());
         when(orderRepository.findByOrderNumber(OrderNumber.of("ORD-001"))).thenReturn(Optional.of(order));
+        when(orderRepository.update(order)).thenReturn(true);
 
         var result = cancelOrder.execute(new CancelOrderRequest("ORD-001", CUSTOMER));
 

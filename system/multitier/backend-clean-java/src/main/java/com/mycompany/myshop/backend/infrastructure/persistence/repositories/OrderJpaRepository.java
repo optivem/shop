@@ -22,19 +22,15 @@ public interface OrderJpaRepository extends JpaRepository<OrderJpaEntity, Long> 
     // updating those, and this can be one statement keyed on the natural key instead of a SELECT to
     // recover the surrogate id followed by a merge. If Order ever gains another mutable field, this
     // has to grow with it.
+    //
+    // Every transition starts from a placed order, so the status = :placed guard mirrors Order against
+    // the row as it is now rather than as it was read: an order shipped, cancelled or delivered in the
+    // meantime keeps its status and its tracking number.
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("UPDATE OrderJpaEntity o SET o.status = :status, o.trackingNumber = :trackingNumber "
-            + "WHERE o.orderNumber = :orderNumber")
-    int updateMutableFields(@Param("orderNumber") String orderNumber, @Param("status") OrderStatus status,
-                            @Param("trackingNumber") String trackingNumber);
-
-    // The status = :placed guard mirrors Order.ship(), against the row as it is now rather than as it
-    // was before the carrier was asked: an order cancelled meanwhile stays cancelled.
-    @Modifying(clearAutomatically = true, flushAutomatically = true)
-    @Query("UPDATE OrderJpaEntity o SET o.status = :shipped, o.trackingNumber = :trackingNumber "
             + "WHERE o.orderNumber = :orderNumber AND o.status = :placed")
-    int shipIfPlaced(@Param("orderNumber") String orderNumber, @Param("trackingNumber") String trackingNumber,
-                     @Param("placed") OrderStatus placed, @Param("shipped") OrderStatus shipped);
+    int updateMutableFields(@Param("orderNumber") String orderNumber, @Param("status") OrderStatus status,
+                            @Param("trackingNumber") String trackingNumber, @Param("placed") OrderStatus placed);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("UPDATE OrderJpaEntity o SET o.status = :delivered "

@@ -40,7 +40,7 @@ public class ShipOrder implements UseCase<ShipOrderRequest, Void> {
         order.requireShippable();
         order.ship(carrierGateway.createShipment(orderNumber));
 
-        if (!orderRepository.tryShip(order)) {
+        if (!orderRepository.update(order)) {
             throw Order.notShippable();
         }
         return Result.ok();

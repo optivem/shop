@@ -50,7 +50,7 @@ class ShipOrderTest {
     void shipsAPlacedOrderAndKeepsItsTrackingNumber() {
         var order = givenOrder(OrderStatus.PLACED);
         when(carrierGateway.createShipment(ORDER_NUMBER)).thenReturn("TRK-000001");
-        when(orderRepository.tryShip(order)).thenReturn(true);
+        when(orderRepository.update(order)).thenReturn(true);
 
         var result = shipOrder.execute(new ShipOrderRequest("ORD-001"));
 
@@ -68,14 +68,14 @@ class ShipOrderTest {
                 .isInstanceOf(ValidationException.class)
                 .hasMessageContaining("Order cannot be shipped in its current status");
         verifyNoInteractions(carrierGateway);
-        verify(orderRepository, never()).tryShip(any());
+        verify(orderRepository, never()).update(any());
     }
 
     @Test
     void refusesAnOrderThatStoppedBeingPlacedWhileTheCarrierWasAsked() {
         var order = givenOrder(OrderStatus.PLACED);
         when(carrierGateway.createShipment(ORDER_NUMBER)).thenReturn("TRK-000001");
-        when(orderRepository.tryShip(order)).thenReturn(false);
+        when(orderRepository.update(order)).thenReturn(false);
 
         assertThatThrownBy(() -> shipOrder.execute(new ShipOrderRequest("ORD-001")))
                 .isInstanceOf(ValidationException.class)
@@ -91,7 +91,7 @@ class ShipOrderTest {
         assertThatThrownBy(() -> shipOrder.execute(new ShipOrderRequest("ORD-001")))
                 .isInstanceOf(CarrierGatewayException.class);
         assertThat(order.getStatus()).isEqualTo(OrderStatus.PLACED);
-        verify(orderRepository, never()).tryShip(any());
+        verify(orderRepository, never()).update(any());
     }
 
     @Test

@@ -1,6 +1,7 @@
 package com.mycompany.myshop.backend.usecases.commands.order;
 
 import com.mycompany.myshop.backend.common.Result;
+import com.mycompany.myshop.backend.domain.entities.Order;
 import com.mycompany.myshop.backend.domain.gateways.ClockGateway;
 import com.mycompany.myshop.backend.domain.repositories.OrderRepository;
 import com.mycompany.myshop.backend.domain.services.YearEndBlackoutPolicy;
@@ -42,7 +43,9 @@ public class CancelOrder implements UseCase<CancelOrderRequest, Void> {
 
         order.cancel();
 
-        orderRepository.update(order);
+        if (!orderRepository.update(order)) {
+            throw Order.notCancellable();
+        }
         return Result.ok();
     }
 }
