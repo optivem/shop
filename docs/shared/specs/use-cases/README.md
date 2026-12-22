@@ -23,7 +23,7 @@ The use cases are grouped by area; the IDs keep their original numbering, so the
 | UC-003 | [Cancel Order](UC-003-cancel-order/use-case-narrative.md) | Customer | implemented |
 | UC-011 | [Browse Order History](UC-011-view-all-orders/use-case-narrative.md) | Admin | implemented |
 | UC-012 | [Ship Order](UC-012-ship-order/use-case-narrative.md) | Admin | implemented |
-| UC-015 | [Track Order](UC-015-track-order/use-case-narrative.md) | Customer | planned |
+| UC-015 | [Track Order](UC-015-track-order/use-case-narrative.md) | Customer | implemented |
 
 ### Coupons
 

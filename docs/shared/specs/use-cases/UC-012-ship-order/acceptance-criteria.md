@@ -1,23 +1,36 @@
 ---
 id: UC-012
-title: Deliver Order
+title: Ship Order
 status: implemented
 ---
 
-# UC-012 Deliver Order — Acceptance criteria
+# UC-012 Ship Order — Acceptance criteria
 
 Narrative: [use-case-narrative.md](use-case-narrative.md). Business rules: [business-rules.md](business-rules.md).
 
-Tags: `@UC-012.N` for N = 1 to 3 checks business rule BR-N. Tags from `@UC-012.4` on check an extension, which is also tagged `@narrative-<step><letter>`.
+Tags: each `@UC-012.N` stands for one criterion.
+
+- `@UC-012.1` checks Ship Order ([BR-1](business-rules.md)).
+- `@UC-012.2` to `@UC-012.6` and `@UC-012.8` check delivery by hand: an admin can still mark a placed order delivered (Deliver Order, `POST /api/orders/{orderNumber}/deliver`), without the Carrier. The tags stay while that endpoint exists.
+- `@UC-012.7` checks the "order delivered" email ([BR-6](business-rules.md)).
+
+A tag that checks what happens when delivery by hand is refused is also tagged `@narrative-<step><letter>`, for the matching extension of the narrative.
 
 ```gherkin
-Feature: Deliver Order
+Feature: Ship Order
 
 Background:
   Given a customer has placed an order with status PLACED
   And the user is logged in as an admin
 
 @UC-012.1
+Scenario: Should be shipped with the Carrier's tracking number
+  When the admin ships the order
+  Then the order is shipped successfully
+  And the order status is SHIPPED
+  And the order has the Carrier's tracking number
+
+@UC-012.8
 Scenario: Should have delivered status when delivered
   When the admin delivers the order
   Then the order is delivered successfully

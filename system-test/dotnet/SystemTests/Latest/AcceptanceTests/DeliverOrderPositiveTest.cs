@@ -9,7 +9,7 @@ public class DeliverOrderPositiveTest : BaseAcceptanceTest
 {
     [Theory]
     [ChannelData(ChannelType.UI, ChannelType.API)]
-    [Trait("tag", "UC-012.1")]
+    [Trait("tag", "UC-012.8")]
     public async Task ShouldHaveDeliveredStatusWhenDelivered(Channel channel)
     {
         await Scenario(channel)

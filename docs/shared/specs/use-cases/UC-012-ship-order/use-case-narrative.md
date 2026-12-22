@@ -30,6 +30,7 @@ The order becomes DELIVERED later, when the Carrier reports the delivery (UC-015
     - The system tells the admin the shipment can't be created right now. The order stays PLACED, so the admin can try again. The use case ends.
 
 ## Notes
+- An admin can also mark a placed order delivered by hand (Deliver Order, `POST /api/orders/{orderNumber}/deliver`), without the Carrier. Its acceptance criteria are kept with this use case while that endpoint exists.
 - `backend-clean-java` also has an admin-only bulk variant, `POST /api/admin/orders/sweep-deliveries?olderThanDays=N`. It delivers every PLACED order placed before the Clock's current time minus N days (default 7; N must be at least 1, otherwise "olderThanDays must be at least 1") and answers with the cutoff time and the number of orders delivered. It has no UI and no system test, and the other backends don't have it, so it is not part of this use case's acceptance criteria.
 
 ## Dependencies

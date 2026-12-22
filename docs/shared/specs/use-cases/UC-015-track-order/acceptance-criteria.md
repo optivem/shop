@@ -1,12 +1,14 @@
 ---
 id: UC-015
 title: Track Order
-status: planned
+status: implemented
 ---
 
 # UC-015 Track Order — Acceptance criteria
 
 Narrative: [use-case-narrative.md](use-case-narrative.md). Business rules: [business-rules.md](business-rules.md).
+
+Tags: `@UC-015.3` checks business rule BR-3.
 
 ```gherkin
 Feature: Track Order

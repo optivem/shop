@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.TestTemplate;
 
 class DeliverOrderPositiveTest extends BaseAcceptanceTest {
-    @Tag("UC-012.1")
+    @Tag("UC-012.8")
     @TestTemplate
     @Channel({ChannelType.UI, ChannelType.API})
     void shouldHaveDeliveredStatusWhenDelivered() {

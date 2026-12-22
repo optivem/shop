@@ -3,7 +3,7 @@ import { OrderStatus } from '../../../src/testkit/common/domain/OrderStatus.js';
 import { criteria } from '../../commons/criteria.js';
 
 forChannels(ChannelType.UI, ChannelType.API)(() => {
-    test('shouldHaveDeliveredStatusWhenDelivered', criteria('UC-012.1'), async ({ scenario }) => {
+    test('shouldHaveDeliveredStatusWhenDelivered', criteria('UC-012.8'), async ({ scenario }) => {
         await scenario
             .given()
             .order()
