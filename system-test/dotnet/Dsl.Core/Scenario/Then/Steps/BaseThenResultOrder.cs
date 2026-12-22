@@ -108,13 +108,13 @@ public abstract class BaseThenResultOrder<TSuccessResponse, TSuccessVerification
         return Self;
     }
 
-    IThenOrder IThenOrder.HasAppliedCoupon(string expectedCouponCode) => HasAppliedCoupon(expectedCouponCode);
-
     public TDerived HasAppliedCoupon()
     {
         _verifications.Add(v => v.AppliedCouponCode(ScenarioDefaults.DefaultCouponCode));
         return Self;
     }
+
+    IThenOrder IThenOrder.HasAppliedCoupon(string expectedCouponCode) => HasAppliedCoupon(expectedCouponCode);
 
     IThenOrder IThenOrder.HasAppliedCoupon() => HasAppliedCoupon();
 

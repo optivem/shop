@@ -158,13 +158,13 @@ namespace Dsl.Core.Scenario.Given
             return LoggedInAs(DefaultCustomer);
         }
 
-        IGivenStage IGivenStage.LoggedInAsCustomer() => LoggedInAsCustomer();
-
         public GivenStage LoggedInAsCustomer(string alias)
         {
             _customers.Register(alias);
             return LoggedInAs(() => _customers.Resolve(alias));
         }
+
+        IGivenStage IGivenStage.LoggedInAsCustomer() => LoggedInAsCustomer();
 
         IGivenStage IGivenStage.LoggedInAsCustomer(string alias) => LoggedInAsCustomer(alias);
 

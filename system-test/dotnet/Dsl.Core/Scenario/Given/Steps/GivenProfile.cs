@@ -76,14 +76,14 @@ public class GivenProfile : BaseGiven, IGivenProfile
         return this;
     }
 
-    IGivenProfile IGivenProfile.SavedByCustomer() => SavedByCustomer();
-
     public GivenProfile SavedByCustomer(string alias)
     {
         _given.RegisterCustomer(alias);
         _savedByAlias = alias;
         return this;
     }
+
+    IGivenProfile IGivenProfile.SavedByCustomer() => SavedByCustomer();
 
     IGivenProfile IGivenProfile.SavedByCustomer(string alias) => SavedByCustomer(alias);
 

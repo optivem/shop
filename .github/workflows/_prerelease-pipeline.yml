@@ -220,6 +220,12 @@ jobs:
         run: dotnet build
         working-directory: system-test/dotnet
 
+      - name: Run Linter (system tests dotnet)
+        if: inputs.language == 'dotnet'
+        uses: ./.github/actions/lint
+        with:
+          project: system-test/dotnet
+
       - name: Run Linter (monolith)
         if: inputs.architecture == 'monolith'
         uses: ./.github/actions/lint

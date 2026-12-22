@@ -57,15 +57,17 @@ public sealed class KeycloakTokenProvider
 
     private async Task<CachedToken> FetchTokenAsync(TestUser user)
     {
-        for (var attempt = 1; ; attempt++)
+        var attempt = 0;
+        while (true)
         {
+            attempt++;
             try
             {
                 return await FetchTokenOnceAsync(user);
             }
             catch (TransientTokenException e) when (attempt < MaxAttempts)
             {
-                Console.Error.WriteLine($"[Keycloak] attempt {attempt}/{MaxAttempts} failed, retrying: {e.Message}");
+                await Console.Error.WriteLineAsync($"[Keycloak] attempt {attempt}/{MaxAttempts} failed, retrying: {e.Message}");
                 await Task.Delay(RetryDelay * attempt);
             }
         }

@@ -78,12 +78,12 @@ public class PlaceOrder : BaseWhen<PlaceOrderResponse, PlaceOrderVerification>, 
         return this;
     }
 
-    IWhenPlaceOrder IWhenPlaceOrder.WithCouponCode(string? couponCode) => WithCouponCode(couponCode);
-
     public PlaceOrder WithCouponCode()
     {
         return WithCouponCode(DefaultCouponCode);
     }
+
+    IWhenPlaceOrder IWhenPlaceOrder.WithCouponCode(string? couponCode) => WithCouponCode(couponCode);
 
     IWhenPlaceOrder IWhenPlaceOrder.WithCouponCode() => WithCouponCode();
 
@@ -101,8 +101,6 @@ public class PlaceOrder : BaseWhen<PlaceOrderResponse, PlaceOrderVerification>, 
         return this;
     }
 
-    IWhenPlaceOrder IWhenPlaceOrder.WithShippingAddress() => WithShippingAddress();
-
     public PlaceOrder WithShippingAddress(string? firstName, string? lastName, string? street, string? postalCode, string? city, string? country)
     {
         ShipToAddress();
@@ -114,6 +112,8 @@ public class PlaceOrder : BaseWhen<PlaceOrderResponse, PlaceOrderVerification>, 
         _shippingCountry = country;
         return this;
     }
+
+    IWhenPlaceOrder IWhenPlaceOrder.WithShippingAddress() => WithShippingAddress();
 
     IWhenPlaceOrder IWhenPlaceOrder.WithShippingAddress(string? firstName, string? lastName, string? street, string? postalCode, string? city, string? country)
         => WithShippingAddress(firstName, lastName, street, postalCode, city, country);

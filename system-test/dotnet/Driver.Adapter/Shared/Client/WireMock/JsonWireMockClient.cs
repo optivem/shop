@@ -267,8 +267,10 @@ public class JsonWireMockClient : IDisposable
     /// </summary>
     private static async Task<HttpResponseMessage> SendWithRetryAsync(string description, string url, Func<Task<HttpResponseMessage>> send)
     {
-        for (var attempt = 1; ; attempt++)
+        var attempt = 0;
+        while (true)
         {
+            attempt++;
             if (attempt > 1)
             {
                 await Task.Delay(InitialBackoff * Math.Pow(2, attempt - 2));
@@ -309,7 +311,7 @@ public class JsonWireMockClient : IDisposable
     {
         try
         {
-            object response = !object.Equals(responseBody, default(T))
+            object response = responseBody is not null
                 ? new
                 {
                     status = statusCode,

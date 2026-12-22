@@ -11,6 +11,11 @@ indent_size = 4
 [*.{cs,csproj,props,targets}]
 indent_size = 4
 
+# `dotnet format --verify-no-changes` (CI) fails on every analyzer warning. An empty request or response class is
+# meant: each driver operation has its own pair of types, also while it carries no fields.
+[*.cs]
+dotnet_diagnostic.S2094.severity = none
+
 [*.{json,yml,yaml}]
 indent_size = 2
 

@@ -181,7 +181,7 @@ public class MyShopUiClient : IAsyncDisposable
         }
         catch (Exception e)
         {
-            Console.Error.WriteLine($"UI warm-up against {baseUrl} failed, the tests go on without it: {e.Message}");
+            await Console.Error.WriteLineAsync($"UI warm-up against {baseUrl} failed, the tests go on without it: {e.Message}");
         }
         finally
         {

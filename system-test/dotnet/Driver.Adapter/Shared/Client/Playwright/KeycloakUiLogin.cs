@@ -94,7 +94,7 @@ public sealed class KeycloakUiLogin
         }
         catch (TimeoutException)
         {
-            Console.Error.WriteLine($"Sign-in did not return to the app at {page.Url}; retrying once");
+            await Console.Error.WriteLineAsync($"Sign-in did not return to the app at {page.Url}; retrying once");
         }
         if (IsLoginPage(page))
             await LoginAsync(page);

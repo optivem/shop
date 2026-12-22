@@ -86,14 +86,14 @@ public class WhenBrowseOrderHistory : BaseWhen<BrowseOrderHistoryResponse, Brows
         return this;
     }
 
-    IWhenBrowseOrderHistory IWhenBrowseOrderHistory.WithCustomer() => WithCustomer();
-
     public WhenBrowseOrderHistory WithCustomer(string customerAlias)
     {
         _filtersOnCustomer = true;
         _customerAlias = customerAlias;
         return this;
     }
+
+    IWhenBrowseOrderHistory IWhenBrowseOrderHistory.WithCustomer() => WithCustomer();
 
     IWhenBrowseOrderHistory IWhenBrowseOrderHistory.WithCustomer(string customerAlias) => WithCustomer(customerAlias);
 

@@ -77,8 +77,6 @@ public class ThenSuccessAnd<TSuccessResponse, TSuccessVerification>
             () => Task.FromResult(couponCode));
     }
 
-    IThenCoupon IThenSuccessAnd.Coupon(string couponCode) => Coupon(couponCode);
-
     public ThenSuccessCoupon<TSuccessResponse, TSuccessVerification> Coupon()
     {
         return new ThenSuccessCoupon<TSuccessResponse, TSuccessVerification>(
@@ -89,6 +87,8 @@ public class ThenSuccessAnd<TSuccessResponse, TSuccessVerification>
                 return result.CouponCode ?? throw new InvalidOperationException("Cannot verify coupon: no coupon code available from the executed operation");
             });
     }
+
+    IThenCoupon IThenSuccessAnd.Coupon(string couponCode) => Coupon(couponCode);
 
     IThenCoupon IThenSuccessAnd.Coupon() => Coupon();
 }

@@ -147,6 +147,11 @@ jobs:
         with:
           project: system/monolith/dotnet
 
+      - name: Run Linter (test kit)
+        uses: ./.github/actions/lint
+        with:
+          project: system-test/dotnet
+
       # === Run Static Code Analysis ===
       # gh optivem sonar runs dotnet sonarscanner begin, dotnet build and end, with the ignore rules of the
       # config's sonar-properties. It retries a transient SonarCloud failure and, when every attempt ends on an

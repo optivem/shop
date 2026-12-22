@@ -11,7 +11,7 @@ description: |
 
 inputs:
   project:
-    description: 'Project directory, e.g. system/monolith/java or system/multitier/frontend-react.'
+    description: 'Project directory, e.g. system/monolith/java, system/multitier/frontend-react or system-test/dotnet.'
     required: true
 
 runs:
@@ -31,6 +31,8 @@ runs:
             dotnet format MyCompany.MyShop.Monolith.sln --verify-no-changes ;;
           system/multitier/backend-dotnet)
             dotnet format MyCompany.MyShop.Backend.slnx --verify-no-changes ;;
+          system-test/dotnet)
+            dotnet format MyCompany.MyShop.sln --verify-no-changes ;;
           system/monolith/typescript|system/multitier/backend-typescript)
             npm run lint
             # Architecture rules (dependency-cruiser, .dependency-cruiser.cjs): a layering break fails the stage.

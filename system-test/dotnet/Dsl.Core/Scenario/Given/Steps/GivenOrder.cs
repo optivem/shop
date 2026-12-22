@@ -95,14 +95,14 @@ public class GivenOrder : BaseGiven, IGivenOrder
         return this;
     }
 
-    IGivenOrder IGivenOrder.PlacedByCustomer() => PlacedByCustomer();
-
     public GivenOrder PlacedByCustomer(string alias)
     {
         _given.RegisterCustomer(alias);
         _placedByAlias = alias;
         return this;
     }
+
+    IGivenOrder IGivenOrder.PlacedByCustomer() => PlacedByCustomer();
 
     IGivenOrder IGivenOrder.PlacedByCustomer(string alias) => PlacedByCustomer(alias);
 

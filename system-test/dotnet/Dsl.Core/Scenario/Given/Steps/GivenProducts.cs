@@ -19,13 +19,13 @@ public class GivenProducts : BaseGiven, IGivenProducts
         return this;
     }
 
-    IGivenProducts IGivenProducts.WithProduct(string sku, string? unitPrice) => WithProduct(sku, unitPrice);
-
     public GivenProducts WithProduct(string sku, string title, string brand, string category, string unitPrice, string description)
     {
         _products.Add(new ReturnsProducts.ProductEntry(sku, unitPrice, title, brand, category, description));
         return this;
     }
+
+    IGivenProducts IGivenProducts.WithProduct(string sku, string? unitPrice) => WithProduct(sku, unitPrice);
 
     IGivenProducts IGivenProducts.WithProduct(string sku, string title, string brand, string category, string unitPrice, string description)
         => WithProduct(sku, title, brand, category, unitPrice, description);
