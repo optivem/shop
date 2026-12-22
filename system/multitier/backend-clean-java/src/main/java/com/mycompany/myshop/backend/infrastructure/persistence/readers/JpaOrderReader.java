@@ -72,7 +72,7 @@ public class JpaOrderReader implements OrderReader {
             SELECT o.orderNumber, o.orderTimestamp, o.sku, o.quantity, o.unitPrice,
                    o.basePrice, o.discountRate, o.discountAmount, o.subtotalPrice,
                    o.taxRate, o.taxAmount, o.totalPrice, o.status, o.country,
-                   o.appliedCouponCode, o.paymentReference
+                   o.appliedCouponCode, o.paymentReference, o.trackingNumber
             FROM OrderJpaEntity o
             WHERE o.orderNumber = :orderNumber
             """;
@@ -202,7 +202,8 @@ public class JpaOrderReader implements OrderReader {
                 name(row[12]),
                 (String) row[13],
                 (String) row[14],
-                (String) row[15]);
+                (String) row[15],
+                (String) row[16]);
     }
 
     // The list is native, so its timestamp is typed by the driver rather than by a mapping. The

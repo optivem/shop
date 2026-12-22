@@ -33,7 +33,14 @@ public class OrderRepositoryAdapter implements OrderRepository {
     @Transactional
     @Override
     public void update(Order order) {
-        jpaRepository.updateStatus(order.getOrderNumber().value(), order.getStatus());
+        jpaRepository.updateMutableFields(order.getOrderNumber().value(), order.getStatus(), order.getTrackingNumber());
+    }
+
+    @Transactional
+    @Override
+    public boolean tryShip(Order order) {
+        return jpaRepository.shipIfPlaced(order.getOrderNumber().value(), order.getTrackingNumber(),
+                OrderStatus.PLACED, OrderStatus.SHIPPED) == 1;
     }
 
     @Override

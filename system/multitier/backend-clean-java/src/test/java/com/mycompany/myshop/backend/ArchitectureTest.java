@@ -124,16 +124,16 @@ class ArchitectureTest {
             .should().dependOnClassesThat().resideInAnyPackage(JACKSON_ANNOTATIONS, JACKSON_3)
             .because("serialization is an outer-ring concern");
 
-    // OrderJpaRepository.updateStatus writes one column, because status is the only field an existing
-    // Order can differ from its stored row in. That is a comment over there and an assumption here,
-    // and nothing else would notice it breaking: give Order a second mutable field and the code still
+    // OrderJpaRepository.updateMutableFields writes two columns, because status and trackingNumber are the
+    // only fields an existing Order can differ from its stored row in. That is a comment over there and an
+    // assumption here, and nothing else would notice it breaking: give Order another mutable field and the code still
     // compiles, the tests still pass, and every write of that field is silently dropped. This rule is
     // what notices. If it fails, the fix is not to relax it -- it is to widen the UPDATE to match.
     @ArchTest
-    static final ArchRule STATUS_IS_THE_ONLY_MUTABLE_FIELD_ON_ORDER = fields()
+    static final ArchRule STATUS_AND_TRACKING_NUMBER_ARE_THE_ONLY_MUTABLE_FIELDS_ON_ORDER = fields()
             .that().areDeclaredIn(Order.class)
             .and().areNotStatic()
-            .and().haveNameNotMatching("status")
+            .and().haveNameNotMatching("status|trackingNumber")
             .should().beFinal()
-            .because("updating an order is updating its status, and the UPDATE statement says so");
+            .because("updating an order is updating its status and tracking number, and the UPDATE statement says so");
 }

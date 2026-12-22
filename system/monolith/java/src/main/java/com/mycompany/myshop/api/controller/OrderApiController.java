@@ -65,6 +65,12 @@ public class OrderApiController {
         return ResponseEntity.noContent().build();
     }
 
+    @PostMapping("/api/orders/{orderNumber}/ship")
+    public ResponseEntity<Void> shipOrder(@PathVariable String orderNumber) {
+        orderService.shipOrder(orderNumber);
+        return ResponseEntity.noContent().build();
+    }
+
     @PostMapping("/api/orders/{orderNumber}/deliver")
     public ResponseEntity<Void> deliverOrder(@PathVariable String orderNumber) {
         orderService.deliverOrder(orderNumber);

@@ -38,7 +38,8 @@ public final class OrderMapper {
                 CouponCode.ofNullable(entity.getAppliedCouponCode()).orElse(null),
                 entity.getOwner(),
                 entity.getOwnerName(),
-                entity.getPaymentReference());
+                entity.getPaymentReference(),
+                entity.getTrackingNumber());
     }
 
     public static OrderJpaEntity toEntity(Order order) {
@@ -64,6 +65,7 @@ public final class OrderMapper {
         entity.setOwner(order.getOwner());
         entity.setOwnerName(order.getOwnerName());
         entity.setPaymentReference(order.getPaymentReference());
+        entity.setTrackingNumber(order.getTrackingNumber());
         return entity;
     }
 }

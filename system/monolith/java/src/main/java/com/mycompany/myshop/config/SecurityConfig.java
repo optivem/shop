@@ -147,6 +147,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.HEAD, STOREFRONT_PAGES).permitAll()
                 .requestMatchers(HttpMethod.POST, "/cart/add", "/cart/update", "/cart/remove").permitAll()
                 .requestMatchers("/checkout", "/checkout/confirmation").hasRole(CUSTOMER)
+                .requestMatchers(HttpMethod.POST, "/api/orders/{orderNumber}/ship").hasRole(ADMIN)
                 .requestMatchers(HttpMethod.POST, "/api/orders/{orderNumber}/deliver").hasRole(ADMIN)
                 .requestMatchers(HttpMethod.POST, "/api/orders").hasRole(CUSTOMER)
                 .requestMatchers("/api/coupons").hasRole(ADMIN)

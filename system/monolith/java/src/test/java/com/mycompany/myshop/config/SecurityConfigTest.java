@@ -84,6 +84,7 @@ class SecurityConfigTest {
         route("POST", "/api/orders", Access.CUSTOMER_ONLY),
         route("GET", "/api/orders/{orderNumber}", Access.AUTHENTICATED),
         route("POST", "/api/orders/{orderNumber}/cancel", Access.AUTHENTICATED),
+        route("POST", "/api/orders/{orderNumber}/ship", Access.ADMIN_ONLY),
         route("POST", "/api/orders/{orderNumber}/deliver", Access.ADMIN_ONLY),
         route("GET", "/api/products", Access.PUBLIC),
         route("GET", "/api/products/{sku}", Access.PUBLIC),

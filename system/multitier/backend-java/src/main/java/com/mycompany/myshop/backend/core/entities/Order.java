@@ -96,6 +96,10 @@ public class Order {
     @Column(name = "payment_reference", nullable = true)
     private String paymentReference;
 
+    /** The carrier's tracking number for the order's shipment; null until the order is shipped. */
+    @Column(name = "tracking_number", nullable = true)
+    private String trackingNumber;
+
     /** The address the order was placed with; null for Quick orders (country only) and older orders. */
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "shipping_address", nullable = true)

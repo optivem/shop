@@ -9,6 +9,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.mycompany.myshop.backend.domain.gateways.CarrierGatewayException;
+import com.mycompany.myshop.backend.domain.gateways.CarrierGatewayException.Operation;
 import com.mycompany.myshop.backend.domain.gateways.ErpGatewayException;
 import com.mycompany.myshop.backend.domain.gateways.TaxGatewayException;
 import com.mycompany.myshop.backend.presentation.UseCaseResponder;
@@ -23,6 +25,8 @@ import com.mycompany.myshop.backend.usecases.queries.order.BrowseOrderHistoryRes
 import com.mycompany.myshop.backend.usecases.commands.order.CancelOrderRequest;
 import com.mycompany.myshop.backend.usecases.commands.order.DeliverOrderRequest;
 import com.mycompany.myshop.backend.usecases.commands.order.PlaceOrderResponse;
+import com.mycompany.myshop.backend.usecases.commands.order.ShipOrder;
+import com.mycompany.myshop.backend.usecases.commands.order.ShipOrderRequest;
 import com.mycompany.myshop.backend.usecases.queries.order.ViewOrderDetailsRequest;
 import com.mycompany.myshop.backend.usecases.queries.order.ViewOrderDetailsResponse;
 import com.mycompany.myshop.backend.usecases.queries.order.BrowseOrderHistory;
@@ -96,6 +100,9 @@ class OrderControllerIntegrationTest {
 
     @MockitoBean
     private CancelOrder cancelOrder;
+
+    @MockitoBean
+    private ShipOrder shipOrder;
 
     @MockitoBean
     private DeliverOrder deliverOrder;
@@ -224,12 +231,14 @@ class OrderControllerIntegrationTest {
             "PLACED",
             "US",
             null,
-            null);
+            null,
+            "TRK-000001");
         when(viewOrderDetails.execute(new ViewOrderDetailsRequest("ORD-001", CALLER))).thenReturn(Result.ok(response));
 
         mockMvc.perform(get("/api/orders/ORD-001"))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.orderNumber").value("ORD-001"));
+            .andExpect(jsonPath("$.orderNumber").value("ORD-001"))
+            .andExpect(jsonPath("$.trackingNumber").value("TRK-000001"));
     }
 
     @Test
@@ -259,6 +268,32 @@ class OrderControllerIntegrationTest {
 
         mockMvc.perform(post("/api/orders/ORD-001/cancel"))
             .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void shipOrderReturnsNoContent() throws Exception {
+        when(shipOrder.execute(new ShipOrderRequest("ORD-001"))).thenReturn(Result.ok());
+
+        mockMvc.perform(post("/api/orders/ORD-001/ship"))
+            .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void customerCannotShipOrder() throws Exception {
+        mockMvc.perform(post("/api/orders/ORD-001/ship")
+                .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_CUSTOMER"))))
+            .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void shipOrderReturnsServiceUnavailableWhenTheCarrierDoesNotAnswer() throws Exception {
+        when(shipOrder.execute(any()))
+            .thenThrow(new CarrierGatewayException(Operation.SHIPPING, "http://carrier.internal answered 500"));
+
+        mockMvc.perform(post("/api/orders/ORD-001/ship"))
+            .andExpect(status().isServiceUnavailable())
+            .andExpect(header().exists("Retry-After"))
+            .andExpect(jsonPath("$.detail").value("Shipping is temporarily unavailable"));
     }
 
     @Test

@@ -41,7 +41,7 @@ The whole commit-stage gate, which is what CI runs and what to run before commit
 Like [`../backend-java`](../backend-java), this variant is an OAuth2 resource server: every call but
 `/health`, `/livez`, `/readyz` and CORS preflights carries a bearer JWT (issuer, JWKS and audience
 from `AUTH_ISSUER_URI`, `AUTH_JWK_SET_URI`, `AUTH_AUDIENCE`), whose realm roles become `ADMIN` /
-`CUSTOMER`. Placing an order is customer-only; delivering, coupons and `/api/admin/**` are admin-only.
+`CUSTOMER`. Placing an order is customer-only; shipping, delivering, coupons and `/api/admin/**` are admin-only.
 The caller reaches the use cases as a `CurrentUser` (resolved from the token in the presentation
 layer), so the use cases stay free of Spring Security: `PlaceOrder` records the caller as the order's
 owner (`orders.owner`, `orders.owner_name`), and `BrowseOrderHistory` lists a customer's own orders
@@ -96,8 +96,8 @@ The shape worth noticing:
   what it answers with and how it says it could not answer. That is what lets `presentation` map the
   family onto HTTP — an ERP failure to **503** with `Retry-After` (the backend-java contract), tax and
   clock failures to **502** — without depending on `infrastructure` to name the type.
-- **The domain has behaviour.** `Order` owns its own state machine (`place()`, `deliver()`,
-  `cancel()`), `Coupon` owns validity and redemption, and the pricing chain is typed arithmetic in
+- **The domain has behaviour.** `Order` owns its own state machine (`place()`, `ship()`,
+  `deliver()`, `cancel()`), `Coupon` owns validity and redemption, and the pricing chain is typed arithmetic in
   `OrderPricing` — instead of all of it sitting inline in `OrderService.placeOrder`. `Order`'s
   constructor is private: an order is either **placed** or **restored**, and only the mapper restores
   one. That is what keeps "a new order starts PLACED" a rule rather than an argument the caller passes.

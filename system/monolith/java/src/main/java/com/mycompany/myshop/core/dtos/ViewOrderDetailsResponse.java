@@ -25,4 +25,5 @@ public class ViewOrderDetailsResponse {
     private String appliedCouponCode;
     private ShippingAddress shippingAddress;
     private String paymentReference;
+    private String trackingNumber;
 }

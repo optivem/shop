@@ -16,6 +16,7 @@ import com.mycompany.myshop.backend.core.exceptions.ValidationException;
 import com.mycompany.myshop.backend.core.outbox.OrderPlaced;
 import com.mycompany.myshop.backend.core.outbox.OutboxStore;
 import com.mycompany.myshop.backend.core.repositories.OrderRepository;
+import com.mycompany.myshop.backend.core.services.external.CarrierGateway;
 import com.mycompany.myshop.backend.core.services.external.ClockGateway;
 import com.mycompany.myshop.backend.core.services.external.ErpGateway;
 import com.mycompany.myshop.backend.core.services.external.PaymentGateway;
@@ -58,12 +59,13 @@ public class OrderService {
     private final IdempotencyKeyStore idempotencyKeyStore;
     private final OutboxStore outboxStore;
     private final PaymentGateway paymentGateway;
+    private final CarrierGateway carrierGateway;
 
     // one arg per collaborator -- the order flow calls each external system and store it names
     @SuppressWarnings("java:S107")
     public OrderService(OrderRepository orderRepository, ErpGateway erpGateway, TaxGateway taxGateway, ClockGateway clockGateway,
                         CouponService couponService, IdempotencyKeyStore idempotencyKeyStore, OutboxStore outboxStore,
-                        PaymentGateway paymentGateway) {
+                        PaymentGateway paymentGateway, CarrierGateway carrierGateway) {
         this.orderRepository = orderRepository;
         this.erpGateway = erpGateway;
         this.taxGateway = taxGateway;
@@ -72,6 +74,7 @@ public class OrderService {
         this.idempotencyKeyStore = idempotencyKeyStore;
         this.outboxStore = outboxStore;
         this.paymentGateway = paymentGateway;
+        this.carrierGateway = carrierGateway;
     }
 
     @Transactional
@@ -221,18 +224,27 @@ public class OrderService {
         return countryDetails.get().getTaxRate();
     }
 
+    /**
+     * Hands a placed order to the carrier and keeps the shipment's tracking number (UC-012). The carrier
+     * is asked before the order changes, so when it cannot answer the order stays PLACED and the admin
+     * can try again.
+     */
+    public void shipOrder(String orderNumber) {
+        var order = findOrder(orderNumber);
+
+        if (order.getStatus() != OrderStatus.PLACED) {
+            throw new ValidationException("Order cannot be shipped in its current status");
+        }
+
+        var shipment = carrierGateway.createShipment(orderNumber);
+
+        order.setTrackingNumber(shipment.getTrackingNumber());
+        order.setStatus(OrderStatus.SHIPPED);
+        orderRepository.save(order);
+    }
+
     public void deliverOrder(String orderNumber) {
-        if (orderNumber == null || orderNumber.trim().isEmpty()) {
-            throw new ValidationException("Order number must not be empty");
-        }
-
-        var optionalOrder = orderRepository.findByOrderNumber(orderNumber);
-
-        if (optionalOrder.isEmpty()) {
-            throw new NotExistValidationException("Order " + orderNumber + " does not exist.");
-        }
-
-        var order = optionalOrder.get();
+        var order = findOrder(orderNumber);
 
         if (order.getStatus() != OrderStatus.PLACED) {
             throw new ValidationException("Order cannot be delivered in its current status");
@@ -397,8 +409,19 @@ public class OrderService {
         response.setAppliedCouponCode(order.getAppliedCouponCode());
         response.setShippingAddress(toShippingAddress(order.getShippingAddress()));
         response.setPaymentReference(order.getPaymentReference());
+        response.setTrackingNumber(order.getTrackingNumber());
 
         return response;
+    }
+
+    /** Any order, for the admin-only actions. */
+    private Order findOrder(String orderNumber) {
+        if (orderNumber == null || orderNumber.trim().isEmpty()) {
+            throw new ValidationException("Order number must not be empty");
+        }
+
+        return orderRepository.findByOrderNumber(orderNumber)
+                .orElseThrow(() -> new NotExistValidationException("Order " + orderNumber + " does not exist."));
     }
 
     /** Another customer's order is reported as non-existent, so its existence is not revealed. */

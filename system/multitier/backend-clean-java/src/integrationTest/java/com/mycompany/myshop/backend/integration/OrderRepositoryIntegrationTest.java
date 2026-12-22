@@ -105,6 +105,27 @@ class OrderRepositoryIntegrationTest {
             .isEqualTo(Instant.parse("2026-01-02T00:00:00Z"));
     }
 
+    @Test
+    void shipsAPlacedOrderOnceAndReadsBackItsTrackingNumber() {
+        orderRepository.add(placedOrder("ORD-003"));
+        forceDatabaseRoundTrip();
+        var order = orderRepository.findByOrderNumber(OrderNumber.of("ORD-003")).orElseThrow();
+        order.ship("TRK-000001");
+
+        assertThat(orderRepository.tryShip(order)).isTrue();
+        assertThat(orderRepository.tryShip(order)).isFalse();
+
+        var found = orderRepository.findByOrderNumber(OrderNumber.of("ORD-003")).orElseThrow();
+        assertThat(found.getStatus()).isEqualTo(OrderStatus.SHIPPED);
+        assertThat(found.getTrackingNumber()).isEqualTo("TRK-000001");
+    }
+
+    private static Order placedOrder(String orderNumber) {
+        var pricing = OrderPricing.price(Money.of("10.00"), 1, Rate.ONE, Rate.ZERO, Rate.of("0.10"));
+        return Order.place(OrderNumber.of(orderNumber), Instant.parse("2026-01-01T00:00:00Z"), Country.of("US"),
+            Sku.of("BOOK-123"), pricing, null);
+    }
+
     private void forceDatabaseRoundTrip() {
         entityManager.flush();
         entityManager.clear();

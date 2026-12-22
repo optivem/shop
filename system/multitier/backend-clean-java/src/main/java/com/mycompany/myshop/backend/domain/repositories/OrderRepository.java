@@ -17,6 +17,10 @@ public interface OrderRepository {
 
     void update(Order order);
 
+    // Stores a shipped order, but only if it is still placed in the store; false means it is not. The
+    // carrier is asked between the read and this write, long enough for the order to be cancelled.
+    boolean tryShip(Order order);
+
     Optional<Order> findByOrderNumber(OrderNumber orderNumber);
 
     int cancelOutstandingForSku(Sku sku);

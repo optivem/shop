@@ -26,4 +26,5 @@ public record ViewOrderDetailsResponse(
         String status,
         String country,
         String appliedCouponCode,
-        String paymentReference) { }
+        String paymentReference,
+        String trackingNumber) { }

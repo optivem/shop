@@ -84,6 +84,7 @@ public class SecurityConfig {
                 // The catalog is browsable anonymously (UC-006, UC-007), product photos included, so an <img> loads without a token.
                 .requestMatchers(HttpMethod.GET, "/api/products", "/api/products/{sku}", "/api/products/{sku}/image").permitAll()
                 .requestMatchers(HttpMethod.HEAD, "/api/products", "/api/products/{sku}", "/api/products/{sku}/image").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/orders/{orderNumber}/ship").hasRole(ADMIN)
                 .requestMatchers(HttpMethod.POST, "/api/orders/{orderNumber}/deliver").hasRole(ADMIN)
                 .requestMatchers(HttpMethod.POST, "/api/orders").hasRole(CUSTOMER)
                 .requestMatchers("/api/coupons").hasRole(ADMIN)

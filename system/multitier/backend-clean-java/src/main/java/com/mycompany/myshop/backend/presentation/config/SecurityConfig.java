@@ -56,6 +56,7 @@ public class SecurityConfig {
                 // Spring MVC answers HEAD with the GET handler, so every GET rule has to cover HEAD as well.
                 .requestMatchers(HttpMethod.GET, "/health", "/livez", "/readyz").permitAll()
                 .requestMatchers(HttpMethod.HEAD, "/health", "/livez", "/readyz").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/orders/{orderNumber}/ship").hasRole(ADMIN)
                 .requestMatchers(HttpMethod.POST, "/api/orders/{orderNumber}/deliver").hasRole(ADMIN)
                 .requestMatchers(HttpMethod.POST, "/api/orders").hasRole(CUSTOMER)
                 .requestMatchers("/api/coupons").hasRole(ADMIN)

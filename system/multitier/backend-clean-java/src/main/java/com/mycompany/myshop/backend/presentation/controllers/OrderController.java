@@ -6,6 +6,7 @@ import com.mycompany.myshop.backend.usecases.queries.order.BrowseOrderHistoryReq
 import com.mycompany.myshop.backend.usecases.commands.order.CancelOrderRequest;
 import com.mycompany.myshop.backend.usecases.commands.order.DeliverOrderRequest;
 import com.mycompany.myshop.backend.usecases.commands.order.PlaceOrderRequest;
+import com.mycompany.myshop.backend.usecases.commands.order.ShipOrderRequest;
 import com.mycompany.myshop.backend.usecases.queries.order.ViewOrderDetailsRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -31,17 +32,19 @@ public class OrderController {
     private final UseCase<PlaceOrderRequest, PlaceOrderResponse> placeOrder;
     private final UseCase<ViewOrderDetailsRequest, ViewOrderDetailsResponse> viewOrderDetails;
     private final UseCase<CancelOrderRequest, Void> cancelOrder;
+    private final UseCase<ShipOrderRequest, Void> shipOrder;
     private final UseCase<DeliverOrderRequest, Void> deliverOrder;
     private final UseCaseResponder responder;
 
     public OrderController(UseCase<BrowseOrderHistoryRequest, BrowseOrderHistoryResponse> browseOrderHistory, UseCase<PlaceOrderRequest, PlaceOrderResponse> placeOrder,
                            UseCase<ViewOrderDetailsRequest, ViewOrderDetailsResponse> viewOrderDetails, UseCase<CancelOrderRequest, Void> cancelOrder,
-                           UseCase<DeliverOrderRequest, Void> deliverOrder,
+                           UseCase<ShipOrderRequest, Void> shipOrder, UseCase<DeliverOrderRequest, Void> deliverOrder,
                            UseCaseResponder responder) {
         this.browseOrderHistory = browseOrderHistory;
         this.placeOrder = placeOrder;
         this.viewOrderDetails = viewOrderDetails;
         this.cancelOrder = cancelOrder;
+        this.shipOrder = shipOrder;
         this.deliverOrder = deliverOrder;
         this.responder = responder;
     }
@@ -85,6 +88,12 @@ public class OrderController {
                                               @AuthenticationPrincipal Jwt jwt) {
         var result = cancelOrder.execute(new CancelOrderRequest(
                 orderNumber, CurrentUserResolver.resolve(authentication, jwt)));
+        return responder.respond(result, ignored -> ResponseEntity.noContent().build());
+    }
+
+    @PostMapping("/api/orders/{orderNumber}/ship")
+    public ResponseEntity<Object> shipOrder(@PathVariable String orderNumber) {
+        var result = shipOrder.execute(new ShipOrderRequest(orderNumber));
         return responder.respond(result, ignored -> ResponseEntity.noContent().build());
     }
 

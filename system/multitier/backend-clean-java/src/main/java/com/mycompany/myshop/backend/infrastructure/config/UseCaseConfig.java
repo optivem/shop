@@ -1,5 +1,6 @@
 package com.mycompany.myshop.backend.infrastructure.config;
 
+import com.mycompany.myshop.backend.domain.gateways.CarrierGateway;
 import com.mycompany.myshop.backend.domain.gateways.ClockGateway;
 import com.mycompany.myshop.backend.infrastructure.external.clock.ClockGatewayQueryClock;
 import com.mycompany.myshop.backend.domain.gateways.ErpGateway;
@@ -33,6 +34,8 @@ import com.mycompany.myshop.backend.usecases.commands.order.PlaceOrderResponse;
 import com.mycompany.myshop.backend.usecases.commands.order.RecallSku;
 import com.mycompany.myshop.backend.usecases.commands.order.RecallSkuRequest;
 import com.mycompany.myshop.backend.usecases.commands.order.RecallSkuResponse;
+import com.mycompany.myshop.backend.usecases.commands.order.ShipOrder;
+import com.mycompany.myshop.backend.usecases.commands.order.ShipOrderRequest;
 import com.mycompany.myshop.backend.usecases.commands.order.SweepDeliveries;
 import com.mycompany.myshop.backend.usecases.commands.order.SweepDeliveriesRequest;
 import com.mycompany.myshop.backend.usecases.commands.order.SweepDeliveriesResponse;
@@ -69,6 +72,11 @@ public class UseCaseConfig {
     UseCase<CancelOrderRequest, Void> cancelOrder(OrderRepository orderRepository,
                                                   ClockGateway clockGateway) {
         return observed("CancelOrder", new CancelOrder(orderRepository, clockGateway));
+    }
+
+    @Bean
+    UseCase<ShipOrderRequest, Void> shipOrder(OrderRepository orderRepository, CarrierGateway carrierGateway) {
+        return observed("ShipOrder", new ShipOrder(orderRepository, carrierGateway));
     }
 
     @Bean

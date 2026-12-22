@@ -15,13 +15,24 @@ import java.util.Optional;
 public interface OrderJpaRepository extends JpaRepository<OrderJpaEntity, Long> {
     Optional<OrderJpaEntity> findByOrderNumber(String orderNumber);
 
-    // An existing Order can differ from the stored row in exactly one column, because status is the
-    // only field on the entity that is not final -- so updating an order is updating its status, and
-    // this can be one statement keyed on the natural key instead of a SELECT to recover the surrogate
-    // id followed by a merge. If Order ever gains a second mutable field, this has to grow with it.
+    // An existing Order can differ from the stored row in exactly two columns, because status and
+    // trackingNumber are the only fields on the entity that are not final -- so updating an order is
+    // updating those, and this can be one statement keyed on the natural key instead of a SELECT to
+    // recover the surrogate id followed by a merge. If Order ever gains another mutable field, this
+    // has to grow with it.
     @Modifying(clearAutomatically = true, flushAutomatically = true)
-    @Query("UPDATE OrderJpaEntity o SET o.status = :status WHERE o.orderNumber = :orderNumber")
-    int updateStatus(@Param("orderNumber") String orderNumber, @Param("status") OrderStatus status);
+    @Query("UPDATE OrderJpaEntity o SET o.status = :status, o.trackingNumber = :trackingNumber "
+            + "WHERE o.orderNumber = :orderNumber")
+    int updateMutableFields(@Param("orderNumber") String orderNumber, @Param("status") OrderStatus status,
+                            @Param("trackingNumber") String trackingNumber);
+
+    // The status = :placed guard mirrors Order.ship(), against the row as it is now rather than as it
+    // was before the carrier was asked: an order cancelled meanwhile stays cancelled.
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("UPDATE OrderJpaEntity o SET o.status = :shipped, o.trackingNumber = :trackingNumber "
+            + "WHERE o.orderNumber = :orderNumber AND o.status = :placed")
+    int shipIfPlaced(@Param("orderNumber") String orderNumber, @Param("trackingNumber") String trackingNumber,
+                     @Param("placed") OrderStatus placed, @Param("shipped") OrderStatus shipped);
 
     // One statement for the whole recall. The status = :placed guard mirrors Order.cancel(): only a
     // placed order can be cancelled, so the returned count means "placed orders this recall

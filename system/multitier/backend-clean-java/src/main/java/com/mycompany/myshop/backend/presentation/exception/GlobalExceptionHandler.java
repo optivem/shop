@@ -1,6 +1,7 @@
 package com.mycompany.myshop.backend.presentation.exception;
 
 import tools.jackson.databind.exc.MismatchedInputException;
+import com.mycompany.myshop.backend.domain.gateways.CarrierGatewayException;
 import com.mycompany.myshop.backend.domain.gateways.ErpGatewayException;
 import com.mycompany.myshop.backend.domain.gateways.GatewayException;
 import com.mycompany.myshop.backend.domain.gateways.PaymentGatewayException;
@@ -39,6 +40,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             "An external system did not answer. Please try again later.";
     private static final String ERP_UNAVAILABLE_DETAIL = "Product information can't be retrieved right now";
     private static final String PAYMENT_UNAVAILABLE_DETAIL = "Payment is temporarily unavailable";
+    private static final String SHIPPING_UNAVAILABLE_DETAIL = "Shipping is temporarily unavailable";
+    private static final String TRACKING_UNAVAILABLE_DETAIL = "Tracking is temporarily unavailable";
     private static final String PROP_ERRORS = "errors";
     private static final String PROP_FIELD = "field";
     private static final String PROP_MESSAGE = "message";
@@ -205,6 +208,28 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         var problemDetail = ProblemDetail.forStatusAndDetail(
                 HttpStatus.SERVICE_UNAVAILABLE,
                 PAYMENT_UNAVAILABLE_DETAIL
+        );
+        problemDetail.setType(URI.create(serviceUnavailableTypeUri));
+        problemDetail.setTitle("Service Unavailable");
+        problemDetail.setProperty(PROP_TIMESTAMP, Instant.now());
+
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .header(HttpHeaders.RETRY_AFTER, retryAfterSeconds())
+                .body(problemDetail);
+    }
+
+    @ExceptionHandler(CarrierGatewayException.class)
+    public ResponseEntity<ProblemDetail> handleCarrierUnavailable(CarrierGatewayException ex) {
+        // The carrier's failure details (URL, status, body) are logged server-side only; the client is told
+        // which of the two is temporarily unavailable. The order was not changed.
+        log.error("Carrier unavailable", ex);
+
+        var problemDetail = ProblemDetail.forStatusAndDetail(
+                HttpStatus.SERVICE_UNAVAILABLE,
+                switch (ex.getOperation()) {
+                    case SHIPPING -> SHIPPING_UNAVAILABLE_DETAIL;
+                    case TRACKING -> TRACKING_UNAVAILABLE_DETAIL;
+                }
         );
         problemDetail.setType(URI.create(serviceUnavailableTypeUri));
         problemDetail.setTitle("Service Unavailable");

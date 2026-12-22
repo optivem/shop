@@ -11,6 +11,8 @@ import com.mycompany.myshop.backend.domain.values.Rate;
 import com.mycompany.myshop.backend.domain.values.Sku;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import java.time.Instant;
 
@@ -52,6 +54,34 @@ class OrderTest {
 
         assertRefusal(order::deliver, "Order cannot be delivered in its current status");
         assertThat(order.getStatus()).isEqualTo(OrderStatus.CANCELLED);
+    }
+
+    @Test
+    void shipMovesAPlacedOrderToShippedAndKeepsItsTrackingNumber() {
+        var order = orderWith(OrderStatus.PLACED);
+
+        order.ship("TRK-000001");
+
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.SHIPPED);
+        assertThat(order.getTrackingNumber()).isEqualTo("TRK-000001");
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = OrderStatus.class, names = "PLACED", mode = EnumSource.Mode.EXCLUDE)
+    void shipRejectsAnOrderThatIsNotPlaced(OrderStatus status) {
+        var order = orderWith(status);
+
+        assertRefusal(() -> order.ship("TRK-000001"), "Order cannot be shipped in its current status");
+        assertThat(order.getStatus()).isEqualTo(status);
+        assertThat(order.getTrackingNumber()).isNull();
+    }
+
+    @Test
+    void cancelRejectsAShippedOrder() {
+        var order = orderWith(OrderStatus.SHIPPED);
+
+        assertRefusal(order::cancel, "Order cannot be cancelled in its current status");
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.SHIPPED);
     }
 
     @Test
