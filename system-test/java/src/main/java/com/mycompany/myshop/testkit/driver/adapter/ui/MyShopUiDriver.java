@@ -38,6 +38,8 @@ import com.mycompany.myshop.testkit.driver.port.dtos.PlaceOrderRequest;
 import com.mycompany.myshop.testkit.driver.port.dtos.PlaceOrderResponse;
 import com.mycompany.myshop.testkit.driver.port.dtos.PublishCouponRequest;
 import com.mycompany.myshop.testkit.driver.port.dtos.PublishCouponResponse;
+import com.mycompany.myshop.testkit.driver.port.dtos.ShipOrderRequest;
+import com.mycompany.myshop.testkit.driver.port.dtos.ShipOrderResponse;
 import com.mycompany.myshop.testkit.driver.port.dtos.ViewOrderRequest;
 import com.mycompany.myshop.testkit.driver.port.dtos.ViewOrderResponse;
 import com.mycompany.myshop.testkit.driver.port.dtos.SignUpRequest;
@@ -186,6 +188,11 @@ public class MyShopUiDriver implements MyShopDriver {
         }
 
         return success(CancelOrderResponse.builder().build());
+    }
+
+    @Override
+    public Result<ShipOrderResponse, SystemError> shipOrder(ShipOrderRequest request) {
+        throw new UnsupportedOperationException("The UI has no Ship Order; run this scenario on the API channel only");
     }
 
     @Override

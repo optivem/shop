@@ -21,6 +21,12 @@ public class CarrierStubClient extends BaseCarrierClient {
                 .mapError(ExtCarrierErrorResponse::new);
     }
 
+    /** Answers only the create request for this order, so shipments created in parallel keep their own answers. */
+    public Result<Void, ExtCarrierErrorResponse> configureCreateShipmentFor(String orderNumber, ExtShipmentResponse response) {
+        return wireMockClient.stubPostWithJsonField(WIREMOCK_SHIPMENTS_ENDPOINT, "$.orderNumber", orderNumber, HttpStatus.CREATED, response)
+                .mapError(ExtCarrierErrorResponse::new);
+    }
+
     public Result<Void, ExtCarrierErrorResponse> configureGetShipment(ExtShipmentResponse response) {
         return wireMockClient.stubGet(WIREMOCK_SHIPMENTS_ENDPOINT + "/" + response.getTrackingNumber(), HttpStatus.OK, response)
                 .mapError(ExtCarrierErrorResponse::new);

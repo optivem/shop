@@ -2,6 +2,7 @@ package com.mycompany.myshop.testkit.dsl.core.usecase.usecases;
 
 import com.mycompany.myshop.testkit.driver.port.dtos.ShippingAddress;
 import com.mycompany.myshop.testkit.driver.port.dtos.ViewOrderResponse;
+import com.mycompany.myshop.testkit.driver.port.external.carrier.dtos.ShipmentResponse;
 import com.mycompany.myshop.testkit.common.domain.OrderStatus;
 import com.mycompany.myshop.testkit.dsl.core.shared.ResponseVerification;
 import com.mycompany.myshop.testkit.dsl.core.shared.UseCaseContext;
@@ -9,6 +10,7 @@ import com.mycompany.myshop.testkit.common.Converter;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.function.Function;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -235,6 +237,17 @@ public class ViewOrderVerification extends ResponseVerification<ViewOrderRespons
         assertThat(actual)
                 .withFailMessage("Expected shipping address to be %s, but was %s", expected, actual)
                 .isEqualTo(expected);
+        return this;
+    }
+
+    /** The order keeps a tracking number, and the carrier knows it as the shipment of this very order. */
+    public ViewOrderVerification trackingNumberOfCarrierShipment(Function<String, ShipmentResponse> carrierShipment) {
+        var actualTrackingNumber = getResponse().getTrackingNumber();
+        assertThat(actualTrackingNumber).as("Tracking number (API only)").isNotBlank();
+        var shipment = carrierShipment.apply(actualTrackingNumber);
+        assertThat(shipment.getOrderNumber())
+                .as("Order the carrier ships under tracking number '%s'", actualTrackingNumber)
+                .isEqualTo(getResponse().getOrderNumber());
         return this;
     }
 

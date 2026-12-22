@@ -104,6 +104,23 @@ class ViewOrderPositiveTest extends BaseAcceptanceTest {
     }
 
     @Tag("UC-002.4")
+    @Tag("UC-002.5")
+    @TestTemplate
+    @Channel({ChannelType.API})
+    void shouldShowTheTrackingNumberAndStatusOfAShippedOrder() {
+        scenario
+                .given().order()
+                    .placedByCustomer()
+                    .withStatus(OrderStatus.SHIPPED)
+                .and().loggedInAsCustomer()
+                .when().viewOrder()
+                .then().shouldSucceed()
+                .and().order()
+                    .hasStatus(OrderStatus.SHIPPED)
+                    .hasTrackingNumberFromCarrier();
+    }
+
+    @Tag("UC-002.4")
     @TestTemplate
     @Channel({ChannelType.UI, ChannelType.API})
     void shouldShowNoAppliedCouponWhenTheOrderUsedNone() {

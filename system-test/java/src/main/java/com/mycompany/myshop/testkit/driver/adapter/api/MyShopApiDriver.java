@@ -21,6 +21,8 @@ import com.mycompany.myshop.testkit.driver.port.dtos.PlaceOrderRequest;
 import com.mycompany.myshop.testkit.driver.port.dtos.PlaceOrderResponse;
 import com.mycompany.myshop.testkit.driver.port.dtos.PublishCouponRequest;
 import com.mycompany.myshop.testkit.driver.port.dtos.PublishCouponResponse;
+import com.mycompany.myshop.testkit.driver.port.dtos.ShipOrderRequest;
+import com.mycompany.myshop.testkit.driver.port.dtos.ShipOrderResponse;
 import com.mycompany.myshop.testkit.driver.port.dtos.ViewOrderRequest;
 import com.mycompany.myshop.testkit.driver.port.dtos.ViewOrderResponse;
 import com.mycompany.myshop.testkit.driver.port.dtos.SignUpRequest;
@@ -123,6 +125,14 @@ public class MyShopApiDriver implements MyShopDriver {
         return apiClient.orders().cancelOrder(request.getOrderNumber())
                 .mapError(SystemErrorMapper::from)
                 .map(value -> CancelOrderResponse.builder().build());
+    }
+
+    @Override
+    public Result<ShipOrderResponse, SystemError> shipOrder(ShipOrderRequest request) {
+        runAsAdmin();
+        return apiClient.orders().shipOrder(request.getOrderNumber())
+                .mapError(SystemErrorMapper::from)
+                .map(value -> ShipOrderResponse.builder().build());
     }
 
     @Override

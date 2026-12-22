@@ -1,0 +1,42 @@
+package com.mycompany.myshop.systemtest.latest.e2e;
+
+import com.mycompany.myshop.systemtest.latest.e2e.base.BaseE2eTest;
+import com.mycompany.myshop.testkit.channel.ChannelType;
+import com.mycompany.myshop.testkit.common.domain.OrderStatus;
+import com.optivem.testing.Channel;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.TestTemplate;
+
+// The carrier side runs for real here: the carrier numbers the shipment itself and is told that it was delivered.
+class TrackOrderPositiveTest extends BaseE2eTest {
+    @Tag("UC-012.1")
+    @TestTemplate
+    @Channel({ChannelType.API})
+    void shouldBeShippedWithTheCarriersTrackingNumber() {
+        scenario
+                .given().order()
+                    .placedByCustomer()
+                .and().loggedInAsAdmin()
+                .when().shipOrder()
+                .then().shouldSucceed()
+                .and().order()
+                    .hasStatus(OrderStatus.SHIPPED)
+                    .hasTrackingNumberFromCarrier();
+    }
+
+    @Tag("UC-015.3")
+    @TestTemplate
+    @Channel({ChannelType.API})
+    void shouldBeDeliveredWhenTheCarrierReportsDelivery() {
+        scenario
+                .given().order()
+                    .placedByCustomer()
+                    .withStatus(OrderStatus.SHIPPED)
+                .and().loggedInAsCustomer()
+                .when().carrierReportsDelivery()
+                .then().shouldSucceed()
+                .and().order()
+                    .hasStatus(OrderStatus.DELIVERED)
+                    .hasTrackingNumberFromCarrier();
+    }
+}

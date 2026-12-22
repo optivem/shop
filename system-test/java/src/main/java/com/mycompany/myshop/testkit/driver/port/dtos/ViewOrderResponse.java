@@ -32,6 +32,8 @@ public class ViewOrderResponse {
     private String appliedCouponCode;
     /** The Payment provider's reference for the order's payment; null for a free order. API only: null on the UI. */
     private String paymentReference;
+    /** The carrier's tracking number; null until the order is shipped. API only: null on the UI. */
+    private String trackingNumber;
     /** Null for an order placed without one (Quick order). */
     private ShippingAddress shippingAddress;
     /** UI only: whether the order details offer Cancel Order; null on the API. */

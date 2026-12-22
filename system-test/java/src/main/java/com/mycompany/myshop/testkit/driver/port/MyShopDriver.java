@@ -26,6 +26,8 @@ import com.mycompany.myshop.testkit.driver.port.dtos.PlaceOrderRequest;
 import com.mycompany.myshop.testkit.driver.port.dtos.PlaceOrderResponse;
 import com.mycompany.myshop.testkit.driver.port.dtos.PublishCouponRequest;
 import com.mycompany.myshop.testkit.driver.port.dtos.PublishCouponResponse;
+import com.mycompany.myshop.testkit.driver.port.dtos.ShipOrderRequest;
+import com.mycompany.myshop.testkit.driver.port.dtos.ShipOrderResponse;
 import com.mycompany.myshop.testkit.driver.port.dtos.ViewOrderRequest;
 import com.mycompany.myshop.testkit.driver.port.dtos.ViewOrderResponse;
 import com.mycompany.myshop.testkit.driver.port.dtos.SignUpRequest;
@@ -43,6 +45,9 @@ public interface MyShopDriver extends AutoCloseable, ActingUserSelector {
     Result<PlaceOrderResponse, SystemError> placeOrder(PlaceOrderRequest request);
 
     Result<CancelOrderResponse, SystemError> cancelOrder(CancelOrderRequest request);
+
+    /** An admin hands a placed order to the carrier (UC-012); the UI has no Ship Order yet. */
+    Result<ShipOrderResponse, SystemError> shipOrder(ShipOrderRequest request);
 
     Result<DeliverOrderResponse, SystemError> deliverOrder(DeliverOrderRequest request);
 

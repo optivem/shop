@@ -13,7 +13,9 @@ import com.mycompany.myshop.testkit.dsl.core.scenario.when.steps.WhenBrowseCoupo
 import com.mycompany.myshop.testkit.dsl.core.scenario.when.steps.WhenBrowseOrderHistoryImpl;
 import com.mycompany.myshop.testkit.dsl.core.scenario.when.steps.WhenBrowseCustomersImpl;
 import com.mycompany.myshop.testkit.dsl.core.scenario.when.steps.WhenCancelOrderImpl;
+import com.mycompany.myshop.testkit.dsl.core.scenario.when.steps.WhenCarrierReportsDeliveryImpl;
 import com.mycompany.myshop.testkit.dsl.core.scenario.when.steps.WhenDeliverOrderImpl;
+import com.mycompany.myshop.testkit.dsl.core.scenario.when.steps.WhenShipOrderImpl;
 import com.mycompany.myshop.testkit.dsl.core.scenario.when.steps.WhenPlaceOrderImpl;
 import com.mycompany.myshop.testkit.dsl.core.scenario.when.steps.WhenPublishCouponImpl;
 import com.mycompany.myshop.testkit.dsl.core.scenario.when.steps.WhenViewOrderImpl;
@@ -67,6 +69,16 @@ public class WhenImpl implements WhenStage {
     public WhenCancelOrderImpl cancelOrder() {
         ensureDefaults();
         return new WhenCancelOrderImpl(app, scenario);
+    }
+
+    public WhenShipOrderImpl shipOrder() {
+        ensureDefaults();
+        return new WhenShipOrderImpl(app, scenario);
+    }
+
+    public WhenCarrierReportsDeliveryImpl carrierReportsDelivery() {
+        ensureDefaults();
+        return new WhenCarrierReportsDeliveryImpl(app, scenario);
     }
 
     public WhenDeliverOrderImpl deliverOrder() {

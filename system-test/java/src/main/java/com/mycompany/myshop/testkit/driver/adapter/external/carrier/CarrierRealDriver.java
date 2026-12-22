@@ -17,6 +17,11 @@ public class CarrierRealDriver extends BaseCarrierDriver<CarrierRealClient> {
         return Result.success();
     }
 
+    @Override
+    public Result<Void, CarrierErrorResponse> returnsShipmentCreatedFor(String orderNumber, String trackingNumber) {
+        return Result.success();
+    }
+
     // A new shipment is IN_TRANSIT; only a delivery has to be reported to the simulator.
     @Override
     public Result<Void, CarrierErrorResponse> returnsShipmentStatus(String trackingNumber, String status) {

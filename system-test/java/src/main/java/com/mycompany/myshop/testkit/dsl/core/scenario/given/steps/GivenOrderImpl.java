@@ -108,6 +108,18 @@ public class GivenOrderImpl extends BaseGivenStep implements GivenOrder {
             app.actAs(UserIdentity.DEFAULT);
         }
 
+        if (status == OrderStatus.SHIPPED) {
+            app.carrier().returnsShipmentCreated()
+                    .orderNumber(orderNumber)
+                    .trackingNumber(DEFAULT_TRACKING_NUMBER + "-" + orderNumber)
+                    .execute()
+                    .shouldSucceed();
+            app.myShop().shipOrder()
+                    .orderNumber(orderNumber)
+                    .execute()
+                    .shouldSucceed();
+        }
+
         if (status == OrderStatus.DELIVERED) {
             app.myShop().deliverOrder()
                     .orderNumber(orderNumber)

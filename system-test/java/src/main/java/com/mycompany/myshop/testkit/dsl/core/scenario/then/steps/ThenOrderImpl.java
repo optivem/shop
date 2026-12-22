@@ -114,6 +114,15 @@ public class ThenOrderImpl<R, V extends ResponseVerification<R>>
     }
 
     @Override
+    public ThenOrderImpl<R, V> hasTrackingNumberFromCarrier() {
+        orderVerification.trackingNumberOfCarrierShipment(trackingNumber -> app.carrier().getShipment()
+                .trackingNumber(trackingNumber)
+                .execute()
+                .successResponse());
+        return this;
+    }
+
+    @Override
     public ThenOrderImpl<R, V> hasNoAppliedCoupon() {
         orderVerification.noAppliedCoupon();
         return this;

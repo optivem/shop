@@ -15,6 +15,7 @@ import com.mycompany.myshop.testkit.dsl.core.usecase.usecases.DeliverOrder;
 import com.mycompany.myshop.testkit.dsl.core.usecase.usecases.GoToMyShop;
 import com.mycompany.myshop.testkit.dsl.core.usecase.usecases.PlaceOrder;
 import com.mycompany.myshop.testkit.dsl.core.usecase.usecases.PublishCoupon;
+import com.mycompany.myshop.testkit.dsl.core.usecase.usecases.ShipOrder;
 import com.mycompany.myshop.testkit.dsl.core.usecase.usecases.RegisterCustomer;
 import com.mycompany.myshop.testkit.dsl.core.usecase.usecases.UpdateProfile;
 import com.mycompany.myshop.testkit.dsl.core.usecase.usecases.ViewOrder;
@@ -52,6 +53,10 @@ public class MyShopDsl implements Closeable {
 
     public CancelOrder cancelOrder() {
         return new CancelOrder(driver, context);
+    }
+
+    public ShipOrder shipOrder() {
+        return new ShipOrder(driver, context);
     }
 
     public DeliverOrder deliverOrder() {

@@ -25,6 +25,8 @@ import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
+import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
+import static com.github.tomakehurst.wiremock.client.WireMock.matchingJsonPath;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathMatching;
 
@@ -86,6 +88,15 @@ public class JsonWireMockClient {
 
     public <T> Result<Void, String> stubPost(String path, int statusCode, T response) {
         return runOnVirtualThread(() -> performStubRegistration(path, statusCode, response, WireMock::post, "POST"));
+    }
+
+    /**
+     * Like {@link #stubPost}, but only for requests whose JSON body has {@code value} at {@code jsonPath}, so scenarios
+     * running in parallel can each stage their own answer on one endpoint.
+     */
+    public <T> Result<Void, String> stubPostWithJsonField(String path, String jsonPath, String value, int statusCode, T response) {
+        return runOnVirtualThread(() -> performStubRegistration(path, statusCode, response,
+            url -> WireMock.post(url).withRequestBody(matchingJsonPath(jsonPath, equalTo(value))), "POST"));
     }
 
     public <T> Result<Void, String> stubPut(String path, int statusCode, T response) {

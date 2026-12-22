@@ -49,6 +49,20 @@ class CancelOrderNegativeTest extends BaseAcceptanceTest {
                     .errorMessage("Order cannot be cancelled in its current status");
     }
 
+    @Tag("UC-003.8")
+    @TestTemplate
+    @Channel({ChannelType.API})
+    void shouldNotCancelShippedOrder() {
+        scenario
+                .given().order()
+                    .withStatus(OrderStatus.SHIPPED)
+                .when().cancelOrder()
+                .then().shouldFail()
+                    .errorMessage("Order cannot be cancelled in its current status")
+                .and().order()
+                    .hasStatus(OrderStatus.SHIPPED);
+    }
+
     @Tag("UC-003.6")
     @TestTemplate
     @Channel({ChannelType.API})

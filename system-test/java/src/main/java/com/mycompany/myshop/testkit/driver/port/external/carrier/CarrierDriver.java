@@ -15,6 +15,12 @@ public interface CarrierDriver extends AutoCloseable {
     /** The next shipment created gets this tracking number. The real carrier numbers its own shipments, so it does nothing there. */
     Result<Void, CarrierErrorResponse> returnsShipmentCreated(String trackingNumber);
 
+    /**
+     * The shipment created for this order gets this tracking number and is IN_TRANSIT; other orders' shipments are not
+     * affected. The real carrier numbers its own shipments, so it does nothing there.
+     */
+    Result<Void, CarrierErrorResponse> returnsShipmentCreatedFor(String orderNumber, String trackingNumber);
+
     /** The shipment is reported with this status (IN_TRANSIT or DELIVERED). The real carrier starts IN_TRANSIT and is told when it is delivered. */
     Result<Void, CarrierErrorResponse> returnsShipmentStatus(String trackingNumber, String status);
 }
