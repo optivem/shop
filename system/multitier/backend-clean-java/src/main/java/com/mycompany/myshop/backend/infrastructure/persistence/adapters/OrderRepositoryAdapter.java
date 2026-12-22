@@ -7,10 +7,13 @@ import com.mycompany.myshop.backend.domain.values.Sku;
 import com.mycompany.myshop.backend.domain.repositories.OrderRepository;
 import com.mycompany.myshop.backend.infrastructure.persistence.mappers.OrderMapper;
 import com.mycompany.myshop.backend.infrastructure.persistence.repositories.OrderJpaRepository;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
+import javax.sql.DataSource;
 import java.time.Instant;
 import java.util.Optional;
 
@@ -18,9 +21,13 @@ import java.util.Optional;
 public class OrderRepositoryAdapter implements OrderRepository {
 
     private final OrderJpaRepository jpaRepository;
+    private final JdbcTemplate releaseJdbcTemplate;
+    private final TransactionTemplate releaseTransaction;
 
-    public OrderRepositoryAdapter(OrderJpaRepository jpaRepository) {
+    public OrderRepositoryAdapter(OrderJpaRepository jpaRepository, DataSource dataSource) {
         this.jpaRepository = jpaRepository;
+        this.releaseJdbcTemplate = new JdbcTemplate(dataSource);
+        this.releaseTransaction = new TransactionTemplate(new DataSourceTransactionManager(dataSource));
     }
 
     // A mapped entity carries no id, so Spring Data sees a new instance and persists it: one INSERT,
@@ -61,12 +68,19 @@ public class OrderRepositoryAdapter implements OrderRepository {
                 order.getTrackingNumber(), OrderStatus.PLACED.name(), shippingVersion) == 1;
     }
 
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    // Plain SQL in a transaction of its own, apart from JPA: the request keeps one connection from start
+    // to end (open-in-view), and the save that failed may have failed because that connection dropped.
     @Override
     public void releaseUnlessShippedWith(OrderNumber orderNumber, String trackingNumber, Runnable cancel) {
-        if (jpaRepository.moveVersionOnUnlessShippedWith(orderNumber.value(), trackingNumber) == 1) {
-            cancel.run();
-        }
+        releaseTransaction.executeWithoutResult(status -> {
+            // One statement locks the row until the commit, checks it and moves the version on.
+            var unshipped = releaseJdbcTemplate.update("UPDATE orders SET version = version + 1 "
+                    + "WHERE order_number = ? AND (tracking_number IS NULL OR tracking_number <> ?)",
+                    orderNumber.value(), trackingNumber);
+            if (unshipped == 1) {
+                cancel.run();
+            }
+        });
     }
 
     @Override

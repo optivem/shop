@@ -14,12 +14,21 @@ import com.mycompany.myshop.backend.domain.values.OrderStatus;
 import com.mycompany.myshop.backend.domain.values.Rate;
 import com.mycompany.myshop.backend.domain.values.Sku;
 import com.mycompany.myshop.backend.infrastructure.persistence.adapters.OrderRepositoryAdapter;
+import com.zaxxer.hikari.HikariDataSource;
 import jakarta.persistence.EntityManager;
 import java.time.Instant;
 import com.mycompany.myshop.backend.infrastructure.persistence.repositories.OrderJpaRepository;
 import java.util.ArrayList;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import jakarta.persistence.EntityManagerFactory;
+import java.sql.SQLException;
+import javax.sql.DataSource;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.orm.jpa.EntityManagerHolder;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
@@ -56,9 +65,47 @@ class OrderRepositoryIntegrationTest {
     private EntityManager entityManager;
 
     @Autowired
+    private EntityManagerFactory entityManagerFactory;
+
+    @Autowired
+    private PlatformTransactionManager transactionManager;
+
+    @Autowired
+    private DataSource dataSource;
+
+    @Autowired
     private OrderJpaRepository jpaRepository;
 
     // Outside the test's transaction: the release runs in one of its own and must see the order.
+    // The request keeps one connection from start to end (open-in-view), and a save can fail because
+    // that connection dropped. The release must not depend on it.
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void releasesAShipmentWhenTheRequestsConnectionHasDropped() throws SQLException {
+        var number = OrderNumber.of("ORD-DROPPED");
+        var pricing = OrderPricing.price(Money.of("10.00"), 1, Rate.ONE, Rate.ZERO, Rate.of("0.10"));
+        orderRepository.add(Order.place(number, Instant.parse("2026-01-01T00:00:00Z"), Country.of("US"),
+                Sku.of("BOOK-123"), pricing, null));
+        var requestEntityManager = entityManagerFactory.createEntityManager();
+        TransactionSynchronizationManager.bindResource(entityManagerFactory, new EntityManagerHolder(requestEntityManager));
+        try {
+            var requestConnection = new TransactionTemplate(transactionManager).execute(status ->
+                    requestEntityManager.createNativeQuery("SELECT pg_backend_pid()").getSingleResult());
+            new JdbcTemplate(dataSource).queryForObject("SELECT pg_terminate_backend(?)", Boolean.class, requestConnection);
+            var cancelled = new ArrayList<String>();
+
+            orderRepository.releaseUnlessShippedWith(number, "TRK-000001", () -> cancelled.add("TRK-000001"));
+
+            assertThat(cancelled).containsExactly("TRK-000001");
+        } finally {
+            TransactionSynchronizationManager.unbindResource(entityManagerFactory);
+            requestEntityManager.close();
+            // The pool must not hand the killed connection to the next caller.
+            dataSource.unwrap(HikariDataSource.class).getHikariPoolMXBean().softEvictConnections();
+            jpaRepository.deleteAll();
+        }
+    }
+
     @Test
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void releasingAShipmentKeepsTheStoredOneAndMakesAStaleStoreFailOtherwise() {

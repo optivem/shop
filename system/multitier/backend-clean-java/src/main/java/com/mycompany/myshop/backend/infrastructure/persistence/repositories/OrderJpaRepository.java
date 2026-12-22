@@ -15,7 +15,8 @@ import java.util.Optional;
 public interface OrderJpaRepository extends JpaRepository<OrderJpaEntity, Long> {
     Optional<OrderJpaEntity> findByOrderNumber(String orderNumber);
 
-    // The version column is written only by the three statements below, so the entity does not map it.
+    // The version column is read and written only for shipping (here and in the adapter's release), so
+    // the entity does not map it.
     @Query(value = "SELECT version FROM orders WHERE order_number = :orderNumber", nativeQuery = true)
     long findVersion(@Param("orderNumber") String orderNumber);
 
@@ -25,13 +26,6 @@ public interface OrderJpaRepository extends JpaRepository<OrderJpaEntity, Long> 
     int storeShipment(@Param("orderNumber") String orderNumber, @Param("status") String status,
                       @Param("trackingNumber") String trackingNumber, @Param("placed") String placed,
                       @Param("version") long version);
-
-    // One statement locks the row until the transaction ends, checks it and moves the version on.
-    @Modifying(clearAutomatically = true, flushAutomatically = true)
-    @Query(value = "UPDATE orders SET version = version + 1 WHERE order_number = :orderNumber "
-            + "AND (tracking_number IS NULL OR tracking_number <> :trackingNumber)", nativeQuery = true)
-    int moveVersionOnUnlessShippedWith(@Param("orderNumber") String orderNumber,
-                                       @Param("trackingNumber") String trackingNumber);
 
     Optional<OrderJpaEntity> findByOrderNumberAndStatus(String orderNumber, OrderStatus status);
 
