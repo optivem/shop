@@ -26,6 +26,11 @@ public class CarrierStubClient : BaseCarrierClient
         => _wireMockClient.StubPostWithJsonFieldAsync(WireMockShipmentsEndpoint, "$.orderNumber", orderNumber, HttpStatus.Created, response)
             .MapErrorAsync(ExtCarrierErrorResponse.From);
 
+    public Task<Result<VoidValue, ExtCarrierErrorResponse>> ConfigureCreateShipmentUnavailableAsync()
+        => _wireMockClient.StubPostAsync(WireMockShipmentsEndpoint, HttpStatus.ServiceUnavailable,
+                ExtCarrierErrorResponse.From("Carrier is temporarily unavailable"))
+            .MapErrorAsync(ExtCarrierErrorResponse.From);
+
     public Task<Result<VoidValue, ExtCarrierErrorResponse>> ConfigureGetShipmentAsync(ExtShipmentResponse response)
         => _wireMockClient.StubGetAsync($"{WireMockShipmentsEndpoint}/{response.TrackingNumber}", HttpStatus.Ok, response)
             .MapErrorAsync(ExtCarrierErrorResponse.From);

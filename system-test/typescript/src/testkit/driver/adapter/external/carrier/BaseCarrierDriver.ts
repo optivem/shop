@@ -22,6 +22,7 @@ export abstract class BaseCarrierDriver<TClient extends BaseCarrierClient> imple
 
   abstract returnsShipmentCreated(trackingNumber: string): Promise<Result<void, CarrierErrorResponse>>;
   abstract returnsShipmentCreatedFor(orderNumber: string, trackingNumber: string): Promise<Result<void, CarrierErrorResponse>>;
+  abstract returnsUnavailable(): Promise<Result<void, CarrierErrorResponse>>;
   abstract returnsShipmentStatus(trackingNumber: string, status: string): Promise<Result<void, CarrierErrorResponse>>;
   abstract close(): Promise<void>;
 }

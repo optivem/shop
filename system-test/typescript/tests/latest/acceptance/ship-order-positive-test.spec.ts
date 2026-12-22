@@ -19,4 +19,39 @@ forChannels(ChannelType.UI, ChannelType.API)(() => {
             .hasStatus(OrderStatus.SHIPPED)
             .hasTrackingNumberFromCarrier();
     });
+
+    test('adminShouldBeAbleToShipAnotherCustomersOrder', criteria('UC-012.10'), async ({ scenario }) => {
+        await scenario
+            .given()
+            .order()
+            .placedByCustomer('B')
+            .and()
+            .loggedInAsAdmin()
+            .when()
+            .shipOrder()
+            .then()
+            .shouldSucceed()
+            .and()
+            .order()
+            .hasStatus(OrderStatus.SHIPPED)
+            .hasTrackingNumberFromCarrier();
+    });
+});
+
+forChannels(ChannelType.UI)(() => {
+    test('shouldOfferToShipAPlacedOrder', criteria('UC-012.9'), async ({ scenario }) => {
+        await scenario
+            .given()
+            .order()
+            .placedByCustomer()
+            .and()
+            .loggedInAsAdmin()
+            .when()
+            .viewOrder()
+            .then()
+            .shouldSucceed()
+            .and()
+            .order()
+            .offersShipOrder();
+    });
 });

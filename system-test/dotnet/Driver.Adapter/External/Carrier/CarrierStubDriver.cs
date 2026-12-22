@@ -36,6 +36,10 @@ public class CarrierStubDriver : BaseCarrierDriver<CarrierStubClient>
         return created.IsSuccess ? await ReturnsShipmentStatusAsync(trackingNumber, InTransit) : created;
     }
 
+    public override Task<Result<VoidValue, CarrierErrorResponse>> ReturnsUnavailableAsync()
+        => _client.ConfigureCreateShipmentUnavailableAsync()
+            .MapErrorAsync(MapError);
+
     public override Task<Result<VoidValue, CarrierErrorResponse>> ReturnsShipmentStatusAsync(string trackingNumber, string status)
         => _client.ConfigureGetShipmentAsync(new ExtShipmentResponse
             {

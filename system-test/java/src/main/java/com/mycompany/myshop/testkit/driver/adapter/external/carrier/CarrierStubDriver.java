@@ -45,6 +45,12 @@ public class CarrierStubDriver extends BaseCarrierDriver<CarrierStubClient> {
     }
 
     @Override
+    public Result<Void, CarrierErrorResponse> returnsUnavailable() {
+        return client.configureCreateShipmentUnavailable()
+                .mapError(ext -> new CarrierErrorResponse(ext.getMessage()));
+    }
+
+    @Override
     public Result<Void, CarrierErrorResponse> returnsShipmentStatus(String trackingNumber, String status) {
         var response = ExtShipmentResponse.builder()
                 .trackingNumber(trackingNumber)

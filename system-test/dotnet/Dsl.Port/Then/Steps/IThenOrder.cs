@@ -53,6 +53,14 @@ public interface IThenOrder
     /// <summary>The order details do not offer Deliver Order (UI only).</summary>
     IThenOrder DoesNotOfferDeliverOrder();
 
+    /// <summary>The order details offer Ship Order (UI only).</summary>
+    IThenOrder OffersShipOrder();
+
+    /// <summary>The order details do not offer Ship Order (UI only).</summary>
+    IThenOrder DoesNotOfferShipOrder();
+
+    IThenOrder HasNoTrackingNumber();
+
     IThenOrder HasDiscountAmountGreaterThanOrEqualToZero();
 
     IThenOrder HasSubtotalPriceGreaterThanZero();

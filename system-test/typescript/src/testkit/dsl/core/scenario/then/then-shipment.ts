@@ -116,6 +116,13 @@ export class ThenShipmentOrder implements PromiseLike<void> {
     return this;
   }
 
+  hasNoTrackingNumber(): this {
+    this.stage._addOrderAssertion((order) => {
+      expect(order.trackingNumber, 'Tracking number (none)').toBeFalsy();
+    });
+    return this;
+  }
+
   /** The order shows the tracking number the carrier gave its shipment. */
   hasTrackingNumberFromCarrier(): this {
     this.stage._addTrackingNumberAssertion();

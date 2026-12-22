@@ -61,6 +61,14 @@ public interface ThenOrder extends ThenStep<ThenOrder> {
     /** The order details do not offer Deliver Order (UI only). */
     ThenOrder doesNotOfferDeliverOrder();
 
+    /** The order details offer Ship Order (UI only). */
+    ThenOrder offersShipOrder();
+
+    /** The order details do not offer Ship Order (UI only). */
+    ThenOrder doesNotOfferShipOrder();
+
+    ThenOrder hasNoTrackingNumber();
+
     ThenOrder hasTaxRate(String expectedTaxRate);
 
     ThenOrder hasTaxAmount(String expectedTaxAmount);

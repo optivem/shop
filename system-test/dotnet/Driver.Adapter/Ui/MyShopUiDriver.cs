@@ -288,6 +288,7 @@ public class MyShopUiDriver : IMyShopDriver
         var trackingNumber = await _orderDetailsPage.GetTrackingNumberAsync();
         var cancelOffered = !await _orderDetailsPage.IsCancelButtonHiddenAsync();
         var deliverOffered = !await _orderDetailsPage.IsDeliverButtonHiddenAsync();
+        var shipOffered = !await _orderDetailsPage.IsShipButtonHiddenAsync();
 
         var response = new ViewOrderResponse
         {
@@ -309,6 +310,7 @@ public class MyShopUiDriver : IMyShopDriver
             TrackingNumber = trackingNumber,
             CancelOffered = cancelOffered,
             DeliverOffered = deliverOffered,
+            ShipOffered = shipOffered,
         };
 
         return response;

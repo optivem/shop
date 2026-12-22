@@ -183,6 +183,7 @@ export class MyShopUiDriver implements MyShopDriver {
       status: await detailsPage.getStatus(),
       cancelOffered: !(await detailsPage.isCancelButtonHidden()),
       deliverOffered: !(await detailsPage.isDeliverButtonHidden()),
+      shipOffered: !(await detailsPage.isShipButtonHidden()),
     };
   }
 

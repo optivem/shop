@@ -317,6 +317,7 @@ public class MyShopUiDriver implements MyShopDriver {
                 .trackingNumber(trackingNumber)
                 .cancelOffered(!orderDetailsPage.isCancelButtonHidden())
                 .deliverOffered(!orderDetailsPage.isDeliverButtonHidden())
+                .shipOffered(!orderDetailsPage.isShipButtonHidden())
                 .build();
 
         return response;

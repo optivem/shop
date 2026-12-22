@@ -22,4 +22,33 @@ class ShipOrderPositiveTest extends BaseAcceptanceTest {
                     .hasStatus(OrderStatus.SHIPPED)
                     .hasTrackingNumberFromCarrier();
     }
+
+    @Tag("UC-012.9")
+    @TestTemplate
+    @Channel(ChannelType.UI)
+    void shouldOfferToShipAPlacedOrder() {
+        scenario
+                .given().order()
+                    .placedByCustomer()
+                .and().loggedInAsAdmin()
+                .when().viewOrder()
+                .then().shouldSucceed()
+                .and().order()
+                    .offersShipOrder();
+    }
+
+    @Tag("UC-012.10")
+    @TestTemplate
+    @Channel({ChannelType.UI, ChannelType.API})
+    void adminShouldBeAbleToShipAnotherCustomersOrder() {
+        scenario
+                .given().order()
+                    .placedByCustomer("B")
+                .and().loggedInAsAdmin()
+                .when().shipOrder()
+                .then().shouldSucceed()
+                .and().order()
+                    .hasStatus(OrderStatus.SHIPPED)
+                    .hasTrackingNumberFromCarrier();
+    }
 }

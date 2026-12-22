@@ -38,6 +38,7 @@ public class CarrierDsl : IDisposable, IAsyncDisposable
     }
 
     public ReturnsShipmentCreated ReturnsShipmentCreated() => new(_driver, _context);
+    public ReturnsUnavailable ReturnsUnavailable() => new(_driver, _context);
     public ReportsDelivered ReportsDelivered() => new(_driver, _context);
     public GetShipment GetShipment() => new(_driver, _context);
 }

@@ -33,4 +33,7 @@ public class ViewOrderResponse
 
     /// <summary>UI only: whether the order details offer Deliver Order; null on the API.</summary>
     public bool? DeliverOffered { get; set; }
+
+    /// <summary>UI only: whether the order details offer Ship Order; null on the API.</summary>
+    public bool? ShipOffered { get; set; }
 }

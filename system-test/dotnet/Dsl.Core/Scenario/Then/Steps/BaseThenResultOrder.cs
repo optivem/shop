@@ -174,6 +174,30 @@ public abstract class BaseThenResultOrder<TSuccessResponse, TSuccessVerification
 
     IThenOrder IThenOrder.DoesNotOfferDeliverOrder() => DoesNotOfferDeliverOrder();
 
+    public TDerived OffersShipOrder()
+    {
+        _verifications.Add(v => v.ShipOffered(true));
+        return Self;
+    }
+
+    IThenOrder IThenOrder.OffersShipOrder() => OffersShipOrder();
+
+    public TDerived DoesNotOfferShipOrder()
+    {
+        _verifications.Add(v => v.ShipOffered(false));
+        return Self;
+    }
+
+    IThenOrder IThenOrder.DoesNotOfferShipOrder() => DoesNotOfferShipOrder();
+
+    public TDerived HasNoTrackingNumber()
+    {
+        _verifications.Add(v => v.NoTrackingNumber());
+        return Self;
+    }
+
+    IThenOrder IThenOrder.HasNoTrackingNumber() => HasNoTrackingNumber();
+
     public TDerived HasOrderNumberPrefix(string expectedPrefix)
     {
         _verifications.Add(v => v.OrderNumberHasPrefix(expectedPrefix));

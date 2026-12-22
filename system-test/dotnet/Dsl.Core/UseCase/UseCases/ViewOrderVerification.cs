@@ -268,6 +268,19 @@ public class ViewOrderVerification : ResponseVerification<ViewOrderResponse>
         return this;
     }
 
+    /// <summary>UI only: whether the order details offer Ship Order.</summary>
+    public ViewOrderVerification ShipOffered(bool expected)
+    {
+        Response.ShipOffered.ShouldBe(expected, "Ship Order offered (UI only)");
+        return this;
+    }
+
+    public ViewOrderVerification NoTrackingNumber()
+    {
+        Response.TrackingNumber.ShouldBeNull("Tracking number (none)");
+        return this;
+    }
+
     public ViewOrderVerification ShippingAddress(string firstName, string lastName, string street, string postalCode, string city, string countryAlias)
     {
         var expectedCountry = Context.GetParamValueOrLiteral(countryAlias);

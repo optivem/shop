@@ -21,6 +21,9 @@ public interface ICarrierDriver : IDisposable, IAsyncDisposable
     /// </summary>
     Task<Result<VoidValue, CarrierErrorResponse>> ReturnsShipmentCreatedForAsync(string orderNumber, string trackingNumber);
 
+    /// <summary>Creating a shipment fails as the carrier being unavailable. The real carrier can't be made unavailable, so it does nothing there.</summary>
+    Task<Result<VoidValue, CarrierErrorResponse>> ReturnsUnavailableAsync();
+
     /// <summary>The shipment is reported with this status (IN_TRANSIT or DELIVERED). The real carrier starts IN_TRANSIT and is told when it is delivered.</summary>
     Task<Result<VoidValue, CarrierErrorResponse>> ReturnsShipmentStatusAsync(string trackingNumber, string status);
 }

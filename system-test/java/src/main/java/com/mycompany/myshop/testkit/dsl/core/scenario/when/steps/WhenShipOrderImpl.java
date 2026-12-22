@@ -13,6 +13,7 @@ import com.mycompany.myshop.testkit.dsl.port.when.steps.WhenShipOrder;
 
 public class WhenShipOrderImpl extends BaseWhenStep<Void, VoidVerification> implements WhenShipOrder {
     private String orderNumber;
+    private boolean carrierUnavailable;
 
     public WhenShipOrderImpl(UseCaseDsl app, ScenarioDslImpl scenario) {
         super(app, scenario);
@@ -25,12 +26,24 @@ public class WhenShipOrderImpl extends BaseWhenStep<Void, VoidVerification> impl
     }
 
     @Override
+    public WhenShipOrderImpl withCarrierUnavailable() {
+        this.carrierUnavailable = true;
+        return this;
+    }
+
+    @Override
     protected ExecutionResult<Void, VoidVerification> execute(UseCaseDsl app) {
-        app.carrier().returnsShipmentCreated()
-                .orderNumber(orderNumber)
-                .trackingNumber(DEFAULT_TRACKING_NUMBER + "-" + orderNumber)
-                .execute()
-                .shouldSucceed();
+        if (carrierUnavailable) {
+            app.carrier().returnsUnavailable()
+                    .execute()
+                    .shouldSucceed();
+        } else {
+            app.carrier().returnsShipmentCreated()
+                    .orderNumber(orderNumber)
+                    .trackingNumber(DEFAULT_TRACKING_NUMBER + "-" + orderNumber)
+                    .execute()
+                    .shouldSucceed();
+        }
         var result = app.myShop(ChannelMode.DYNAMIC).shipOrder()
                 .orderNumber(orderNumber)
                 .execute();

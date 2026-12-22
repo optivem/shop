@@ -209,6 +209,23 @@ export class ThenViewOrderOrder implements PromiseLike<void> {
     return this.deliverOffered(false);
   }
 
+  /** The order details offer Ship Order (UI only). */
+  offersShipOrder(): this {
+    return this.shipOffered(true);
+  }
+
+  /** The order details do not offer Ship Order (UI only). */
+  doesNotOfferShipOrder(): this {
+    return this.shipOffered(false);
+  }
+
+  private shipOffered(expected: boolean): this {
+    this.stage._addOrderAssertion((order) => {
+      expect(order.shipOffered, 'Ship Order offered (UI only)').toBe(expected);
+    });
+    return this;
+  }
+
   private cancelOffered(expected: boolean): this {
     this.stage._addOrderAssertion((order) => {
       expect(order.cancelOffered, 'Cancel Order offered (UI only)').toBe(expected);

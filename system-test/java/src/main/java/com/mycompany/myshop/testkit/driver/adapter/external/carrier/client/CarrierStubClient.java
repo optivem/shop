@@ -27,6 +27,12 @@ public class CarrierStubClient extends BaseCarrierClient {
                 .mapError(ExtCarrierErrorResponse::new);
     }
 
+    public Result<Void, ExtCarrierErrorResponse> configureCreateShipmentUnavailable() {
+        return wireMockClient.stubPost(WIREMOCK_SHIPMENTS_ENDPOINT, HttpStatus.SERVICE_UNAVAILABLE,
+                        new ExtCarrierErrorResponse("Carrier is temporarily unavailable"))
+                .mapError(ExtCarrierErrorResponse::new);
+    }
+
     public Result<Void, ExtCarrierErrorResponse> configureGetShipment(ExtShipmentResponse response) {
         return wireMockClient.stubGet(WIREMOCK_SHIPMENTS_ENDPOINT + "/" + response.getTrackingNumber(), HttpStatus.OK, response)
                 .mapError(ExtCarrierErrorResponse::new);

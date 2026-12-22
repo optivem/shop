@@ -19,6 +19,10 @@ public class CarrierRealDriver : BaseCarrierDriver<CarrierRealClient>
     public override Task<Result<VoidValue, CarrierErrorResponse>> ReturnsShipmentCreatedForAsync(string orderNumber, string trackingNumber)
         => Task.FromResult(Result.Success<CarrierErrorResponse>());
 
+    // The simulator can't be made unavailable, so there is nothing to stage.
+    public override Task<Result<VoidValue, CarrierErrorResponse>> ReturnsUnavailableAsync()
+        => Task.FromResult(Result.Success<CarrierErrorResponse>());
+
     // A new shipment is IN_TRANSIT; only a delivery has to be reported to the simulator.
     public override Task<Result<VoidValue, CarrierErrorResponse>> ReturnsShipmentStatusAsync(string trackingNumber, string status)
         => status == Delivered

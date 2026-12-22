@@ -21,6 +21,9 @@ public interface CarrierDriver extends AutoCloseable {
      */
     Result<Void, CarrierErrorResponse> returnsShipmentCreatedFor(String orderNumber, String trackingNumber);
 
+    /** Creating a shipment fails as the carrier being unavailable. The real carrier can't be made unavailable, so it does nothing there. */
+    Result<Void, CarrierErrorResponse> returnsUnavailable();
+
     /** The shipment is reported with this status (IN_TRANSIT or DELIVERED). The real carrier starts IN_TRANSIT and is told when it is delivered. */
     Result<Void, CarrierErrorResponse> returnsShipmentStatus(String trackingNumber, String status);
 }

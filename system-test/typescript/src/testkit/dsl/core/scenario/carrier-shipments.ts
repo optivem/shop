@@ -15,6 +15,14 @@ export async function stageShipment(app: AppContext, useCaseContext: UseCaseCont
   }
 }
 
+/** Creating a shipment fails as the carrier being unavailable. */
+export async function stageCarrierUnavailable(app: AppContext): Promise<void> {
+  const staged = await app.carrier().returnsUnavailable();
+  if (!staged.success) {
+    throw new Error(`Failed to stage the carrier as unavailable: ${staged.error.message}`);
+  }
+}
+
 /** The carrier delivers the order's shipment and says so when it is next asked. */
 export async function reportDelivery(app: AppContext, orderNumber: string): Promise<Result<void, SystemError>> {
   // The admin's view: it can read any customer's order, with its tracking number.

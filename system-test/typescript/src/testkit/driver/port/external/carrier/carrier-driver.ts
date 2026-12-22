@@ -14,6 +14,8 @@ export interface CarrierDriver {
    * affected. The real carrier numbers its own shipments, so it does nothing there.
    */
   returnsShipmentCreatedFor(orderNumber: string, trackingNumber: string): Promise<Result<void, CarrierErrorResponse>>;
+  /** Creating a shipment fails as the carrier being unavailable. The real carrier can't be made unavailable, so it does nothing there. */
+  returnsUnavailable(): Promise<Result<void, CarrierErrorResponse>>;
   /** The shipment is reported with this status (IN_TRANSIT or DELIVERED). The real carrier starts IN_TRANSIT and is told when it is delivered. */
   returnsShipmentStatus(trackingNumber: string, status: string): Promise<Result<void, CarrierErrorResponse>>;
   close(): Promise<void>;

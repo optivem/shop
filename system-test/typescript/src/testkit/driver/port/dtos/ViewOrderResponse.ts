@@ -26,4 +26,6 @@ export interface ViewOrderResponse {
   cancelOffered?: boolean | null;
   /** UI only: whether the order details offer Deliver Order; unset on the API. */
   deliverOffered?: boolean | null;
+  /** UI only: whether the order details offer Ship Order; unset on the API. */
+  shipOffered?: boolean | null;
 }

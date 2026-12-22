@@ -222,6 +222,21 @@ public class ViewOrderVerification extends ResponseVerification<ViewOrderRespons
         return this;
     }
 
+    /** UI only: whether the order details offer Ship Order. */
+    public ViewOrderVerification shipOffered(boolean expected) {
+        assertThat(getResponse().getShipOffered())
+                .as("Ship Order offered (UI only)")
+                .isEqualTo(expected);
+        return this;
+    }
+
+    public ViewOrderVerification noTrackingNumber() {
+        assertThat(getResponse().getTrackingNumber())
+                .as("Tracking number (none)")
+                .isNull();
+        return this;
+    }
+
     /** The order's shipping address; the country is an alias, resolved like {@link #country(String)}. */
     public ViewOrderVerification shippingAddress(String firstName, String lastName, String street, String postalCode,
                                                  String city, String countryAlias) {

@@ -25,6 +25,11 @@ export class CarrierStubClient extends BaseCarrierClient {
     return success(undefined);
   }
 
+  async configureCreateShipmentUnavailable(): Promise<Result<void, CarrierErrorResponse>> {
+    await this.wireMock.stubPost(SHIPMENTS_ENDPOINT, { message: 'Carrier is temporarily unavailable' }, 503);
+    return success(undefined);
+  }
+
   async configureGetShipment(response: ExtShipmentResponse): Promise<Result<void, CarrierErrorResponse>> {
     await this.wireMock.stubGet(`${SHIPMENTS_ENDPOINT}/${response.trackingNumber}`, response);
     return success(undefined);

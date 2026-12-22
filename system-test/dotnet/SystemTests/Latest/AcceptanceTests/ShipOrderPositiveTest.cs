@@ -21,4 +21,33 @@ public class ShipOrderPositiveTest : BaseAcceptanceTest
             .HasStatus(OrderStatus.Shipped)
             .HasTrackingNumberFromCarrier();
     }
+
+    [Theory]
+    [ChannelData(ChannelType.UI)]
+    [Trait("tag", "UC-012.9")]
+    public async Task ShouldOfferToShipAPlacedOrder(Channel channel)
+    {
+        await Scenario(channel)
+            .Given().Order().PlacedByCustomer()
+            .And().LoggedInAsAdmin()
+            .When().ViewOrder()
+            .Then().ShouldSucceed()
+            .And().Order()
+            .OffersShipOrder();
+    }
+
+    [Theory]
+    [ChannelData(ChannelType.UI, ChannelType.API)]
+    [Trait("tag", "UC-012.10")]
+    public async Task AdminShouldBeAbleToShipAnotherCustomersOrder(Channel channel)
+    {
+        await Scenario(channel)
+            .Given().Order().PlacedByCustomer("B")
+            .And().LoggedInAsAdmin()
+            .When().ShipOrder()
+            .Then().ShouldSucceed()
+            .And().Order()
+            .HasStatus(OrderStatus.Shipped)
+            .HasTrackingNumberFromCarrier();
+    }
 }

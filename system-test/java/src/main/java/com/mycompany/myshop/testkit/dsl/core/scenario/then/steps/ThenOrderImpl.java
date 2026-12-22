@@ -152,6 +152,24 @@ public class ThenOrderImpl<R, V extends ResponseVerification<R>>
         return this;
     }
 
+    @Override
+    public ThenOrderImpl<R, V> offersShipOrder() {
+        orderVerification.shipOffered(true);
+        return this;
+    }
+
+    @Override
+    public ThenOrderImpl<R, V> doesNotOfferShipOrder() {
+        orderVerification.shipOffered(false);
+        return this;
+    }
+
+    @Override
+    public ThenOrderImpl<R, V> hasNoTrackingNumber() {
+        orderVerification.noTrackingNumber();
+        return this;
+    }
+
     public ThenOrderImpl<R, V> hasTaxRate(String expectedTaxRate) {
         orderVerification.taxRate(expectedTaxRate);
         return this;

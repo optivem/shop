@@ -40,4 +40,6 @@ public class ViewOrderResponse {
     private Boolean cancelOffered;
     /** UI only: whether the order details offer Deliver Order; null on the API. */
     private Boolean deliverOffered;
+    /** UI only: whether the order details offer Ship Order; null on the API. */
+    private Boolean shipOffered;
 }

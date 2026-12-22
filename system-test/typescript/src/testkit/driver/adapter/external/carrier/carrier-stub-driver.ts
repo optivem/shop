@@ -23,6 +23,10 @@ export class CarrierStubDriver extends BaseCarrierDriver<CarrierStubClient> {
     return created.success ? this.returnsShipmentStatus(trackingNumber, IN_TRANSIT) : created;
   }
 
+  async returnsUnavailable(): Promise<Result<void, CarrierErrorResponse>> {
+    return this.client.configureCreateShipmentUnavailable();
+  }
+
   async returnsShipmentStatus(trackingNumber: string, status: string): Promise<Result<void, CarrierErrorResponse>> {
     return this.client.configureGetShipment({ trackingNumber, orderNumber: this.orderNumbers.get(trackingNumber), status });
   }
