@@ -1,5 +1,6 @@
 using Dsl.Core.Shared;
 using Driver.Port.Dtos;
+using Driver.Port.External.Carrier.Dtos;
 using Common.Domain;
 using Shouldly;
 using System.Globalization;
@@ -234,6 +235,16 @@ public class ViewOrderVerification : ResponseVerification<ViewOrderResponse>
     {
         Response.PaymentReference.ShouldBe(expectedPaymentReference,
             $"Expected payment reference to be '{expectedPaymentReference}', but was '{Response.PaymentReference}'");
+        return this;
+    }
+
+    /// <summary>The order shows the tracking number of this shipment, which the carrier made for this very order.</summary>
+    public ViewOrderVerification CarrierShipment(ShipmentResponse shipment)
+    {
+        Response.TrackingNumber.ShouldBe(shipment.TrackingNumber,
+            $"Expected tracking number to be '{shipment.TrackingNumber}', but was '{Response.TrackingNumber}'");
+        shipment.OrderNumber.ShouldBe(Response.OrderNumber,
+            $"Expected the carrier to ship order '{Response.OrderNumber}' under tracking number '{shipment.TrackingNumber}', but it ships '{shipment.OrderNumber}'");
         return this;
     }
 

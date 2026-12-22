@@ -7,6 +7,7 @@ using Driver.Adapter;
 using Driver.Port.Dtos;
 using Common.Domain;
 using Dsl.Core.UseCase.UseCases;
+using Shouldly;
 
 namespace Dsl.Core.Scenario.Then;
 
@@ -22,6 +23,8 @@ public abstract class BaseThenResultOrder<TSuccessResponse, TSuccessVerification
     // The order details page shows no shipping address, so an order whose shipping address is checked is read through
     // the API even when the scenario runs on the UI channel in dynamic mode.
     private bool _checksShippingAddress;
+
+    private bool _checksTrackingNumber;
 
     protected BaseThenResultOrder(
         ThenStage<TSuccessResponse, TSuccessVerification> thenClause,
@@ -122,6 +125,14 @@ public abstract class BaseThenResultOrder<TSuccessResponse, TSuccessVerification
     }
 
     IThenOrder IThenOrder.HasPaymentReference(string expectedPaymentReference) => HasPaymentReference(expectedPaymentReference);
+
+    public TDerived HasTrackingNumberFromCarrier()
+    {
+        _checksTrackingNumber = true;
+        return Self;
+    }
+
+    IThenOrder IThenOrder.HasTrackingNumberFromCarrier() => HasTrackingNumberFromCarrier();
 
     public TDerived HasNoAppliedCoupon()
     {
@@ -314,9 +325,11 @@ public abstract class BaseThenResultOrder<TSuccessResponse, TSuccessVerification
         var orderNumber = await _orderNumberFactory();
 
         ViewOrderVerification verification;
+        ViewOrderResponse? order;
         if (cachedVerification != null)
         {
             verification = cachedVerification;
+            order = result.Result.SuccessResponse() as ViewOrderResponse;
         }
         else
         {
@@ -325,11 +338,20 @@ public abstract class BaseThenResultOrder<TSuccessResponse, TSuccessVerification
                 : await _thenClause.App.MyShop(_thenClause.Channel!);
             var viewOrderResult = await shop.ViewOrder().OrderNumber(orderNumber).Execute();
             verification = viewOrderResult.ShouldSucceed();
+            order = viewOrderResult.SuccessResponse();
         }
 
         foreach (var v in _verifications)
         {
             v(verification);
+        }
+
+        if (_checksTrackingNumber)
+        {
+            var trackingNumber = order?.TrackingNumber;
+            trackingNumber.ShouldNotBeNullOrWhiteSpace("Tracking number (API only)");
+            var shipment = await _thenClause.App.Carrier().GetShipment().TrackingNumber(trackingNumber).Execute();
+            verification.CarrierShipment(shipment.SuccessResponse());
         }
     }
 }

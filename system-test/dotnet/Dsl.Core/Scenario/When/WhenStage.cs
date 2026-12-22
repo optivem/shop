@@ -74,6 +74,20 @@ namespace Dsl.Core.Scenario.When
 
         IWhenCancelOrder IWhenStage.CancelOrder() => CancelOrder();
 
+        public ShipOrder ShipOrder()
+        {
+            return new ShipOrder(_app, _scenario, () => EnsureGiven());
+        }
+
+        IWhenShipOrder IWhenStage.ShipOrder() => ShipOrder();
+
+        public WhenCarrierReportsDelivery CarrierReportsDelivery()
+        {
+            return new WhenCarrierReportsDelivery(_app, _scenario, () => EnsureGiven());
+        }
+
+        IWhenCarrierReportsDelivery IWhenStage.CarrierReportsDelivery() => CarrierReportsDelivery();
+
         public DeliverOrder DeliverOrder()
         {
             return new DeliverOrder(_app, _scenario, () => EnsureGiven());

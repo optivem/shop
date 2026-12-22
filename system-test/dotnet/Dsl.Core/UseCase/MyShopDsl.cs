@@ -36,6 +36,8 @@ public class MyShopDsl : IAsyncDisposable
 
     public CancelOrder CancelOrder() => new(_driver, _context);
 
+    public ShipOrder ShipOrder() => new(_driver, _context);
+
     public DeliverOrder DeliverOrder() => new(_driver, _context);
 
     public ViewOrder ViewOrder() => new(_driver, _context);

@@ -15,6 +15,12 @@ public interface ICarrierDriver : IDisposable, IAsyncDisposable
     /// <summary>The next shipment created gets this tracking number. The real carrier numbers its own shipments, so it does nothing there.</summary>
     Task<Result<VoidValue, CarrierErrorResponse>> ReturnsShipmentCreatedAsync(string trackingNumber);
 
+    /// <summary>
+    /// The shipment created for this order gets this tracking number and is IN_TRANSIT; other orders' shipments are not
+    /// affected. The real carrier numbers its own shipments, so it does nothing there.
+    /// </summary>
+    Task<Result<VoidValue, CarrierErrorResponse>> ReturnsShipmentCreatedForAsync(string orderNumber, string trackingNumber);
+
     /// <summary>The shipment is reported with this status (IN_TRANSIT or DELIVERED). The real carrier starts IN_TRANSIT and is told when it is delivered.</summary>
     Task<Result<VoidValue, CarrierErrorResponse>> ReturnsShipmentStatusAsync(string trackingNumber, string status);
 }

@@ -55,6 +55,8 @@ public abstract class BaseCarrierDriver<TClient> : ICarrierDriver where TClient 
 
     public abstract Task<Result<VoidValue, CarrierErrorResponse>> ReturnsShipmentCreatedAsync(string trackingNumber);
 
+    public abstract Task<Result<VoidValue, CarrierErrorResponse>> ReturnsShipmentCreatedForAsync(string orderNumber, string trackingNumber);
+
     public abstract Task<Result<VoidValue, CarrierErrorResponse>> ReturnsShipmentStatusAsync(string trackingNumber, string status);
 
     private static ShipmentResponse ToShipment(ExtShipmentResponse ext)

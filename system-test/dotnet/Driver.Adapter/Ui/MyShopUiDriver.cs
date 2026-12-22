@@ -158,6 +158,9 @@ public class MyShopUiDriver : IMyShopDriver
         return Success(new CancelOrderResponse());
     }
 
+    public Task<Result<ShipOrderResponse, SystemError>> ShipOrderAsync(ShipOrderRequest request)
+        => throw new NotSupportedException("The UI has no Ship Order; run this scenario on the API channel only");
+
     public async Task<Result<DeliverOrderResponse, SystemError>> DeliverOrderAsync(DeliverOrderRequest request)
     {
         if (_anonymous)

@@ -25,6 +25,9 @@ using Driver.Port.Shared;
 using Driver.Adapter.External.Payment;
 using Driver.Port.External.Payment;
 using Dsl.Core.External.Payment;
+using Driver.Adapter.External.Carrier;
+using Driver.Port.External.Carrier;
+using Dsl.Core.External.Carrier;
 
 namespace Dsl.Core;
 
@@ -42,6 +45,7 @@ public class UseCaseDsl : IAsyncDisposable
     private TaxDsl? _tax;
     private ClockDsl? _clock;
     private PaymentDsl? _payment;
+    private CarrierDsl? _carrier;
     private IIdentityProviderDriver? _identityProvider;
     private IdentityProviderDsl? _identityProviderDsl;
     private IOrderPlacedEventsDriver? _orderPlacedEvents;
@@ -188,6 +192,8 @@ public class UseCaseDsl : IAsyncDisposable
 
     public PaymentDsl Payment() => GetOrCreate(ref _payment, () => new PaymentDsl(CreatePaymentDriver(), _context));
 
+    public CarrierDsl Carrier() => GetOrCreate(ref _carrier, () => new CarrierDsl(CreateCarrierDriver(), _context));
+
     public ClockDsl Clock() => GetOrCreate(ref _clock, () => new ClockDsl(CreateClockDriver(), _context));
 
     public IdentityProviderDsl IdentityProvider() => GetOrCreate(ref _identityProviderDsl, () => new IdentityProviderDsl(
@@ -251,6 +257,16 @@ public class UseCaseDsl : IAsyncDisposable
         };
     }
 
+    private ICarrierDriver CreateCarrierDriver()
+    {
+        return _context.ExternalSystemMode switch
+        {
+            ExternalSystemMode.Real => new CarrierRealDriver(_configuration.CarrierBaseUrl),
+            ExternalSystemMode.Stub => new CarrierStubDriver(_configuration.CarrierBaseUrl),
+            _ => throw new InvalidOperationException($"Unknown external system mode: {_context.ExternalSystemMode}")
+        };
+    }
+
     private IClockDriver CreateClockDriver()
     {
         return _context.ExternalSystemMode switch
@@ -277,6 +293,9 @@ public class UseCaseDsl : IAsyncDisposable
 
         if (_payment != null)
             await _payment.DisposeAsync();
+
+        if (_carrier != null)
+            await _carrier.DisposeAsync();
 
         if (_orderPlacedEvents != null)
             await _orderPlacedEvents.DisposeAsync();

@@ -93,6 +93,22 @@ public class ViewOrderPositiveTest : BaseAcceptanceTest
     }
 
     [Theory]
+    [ChannelData(ChannelType.API)]
+    [Trait("tag", "UC-002.4")]
+    [Trait("tag", "UC-002.5")]
+    public async Task ShouldShowTheTrackingNumberAndStatusOfAShippedOrder(Channel channel)
+    {
+        await Scenario(channel)
+            .Given().Order().PlacedByCustomer().WithStatus(OrderStatus.Shipped)
+            .And().LoggedInAsCustomer()
+            .When().ViewOrder()
+            .Then().ShouldSucceed()
+            .And().Order()
+            .HasStatus(OrderStatus.Shipped)
+            .HasTrackingNumberFromCarrier();
+    }
+
+    [Theory]
     [ChannelData(ChannelType.UI, ChannelType.API)]
     [Trait("tag", "UC-002.4")]
     public async Task ShouldShowNoAppliedCouponWhenTheOrderUsedNone(Channel channel)

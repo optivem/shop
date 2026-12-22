@@ -88,6 +88,14 @@ public class JsonWireMockClient : IDisposable
     public async Task<Result<VoidValue, string>> StubPostAsync(string path, int statusCode)
         => await RegisterStubAsync<object>("POST", path, statusCode, null);
 
+    /// <summary>
+    /// Like <see cref="StubPostAsync{T}"/>, but only for requests whose JSON body has <paramref name="value"/> at
+    /// <paramref name="jsonPath"/>, so scenarios running in parallel can each stage their own answer on one endpoint.
+    /// </summary>
+    public async Task<Result<VoidValue, string>> StubPostWithJsonFieldAsync<T>(string path, string jsonPath, string value, int statusCode, T response)
+        => await RegisterStubAsync("POST", path, statusCode, response,
+            [new { matchesJsonPath = new { expression = jsonPath, equalTo = value } }]);
+
     public async Task<Result<VoidValue, string>> StubPutAsync<T>(string path, int statusCode, T response)
         => await RegisterStubAsync("PUT", path, statusCode, response);
 
@@ -297,7 +305,7 @@ public class JsonWireMockClient : IDisposable
     private static bool IsTransient(Exception ex)
         => ex is HttpRequestException or TaskCanceledException or IOException;
 
-    private async Task<Result<VoidValue, string>> RegisterStubAsync<T>(string method, string path, int statusCode, T? responseBody)
+    private async Task<Result<VoidValue, string>> RegisterStubAsync<T>(string method, string path, int statusCode, T? responseBody, object[]? bodyPatterns = null)
     {
         try
         {
@@ -328,7 +336,8 @@ public class JsonWireMockClient : IDisposable
                 request = new
                 {
                     method = method,
-                    urlPath = path
+                    urlPath = path,
+                    bodyPatterns
                 },
                 response = response
             };

@@ -21,6 +21,11 @@ public class CarrierStubClient : BaseCarrierClient
         => _wireMockClient.StubPostAsync(WireMockShipmentsEndpoint, HttpStatus.Created, response)
             .MapErrorAsync(ExtCarrierErrorResponse.From);
 
+    /// <summary>Answers only the create request for this order, so shipments created in parallel keep their own answers.</summary>
+    public Task<Result<VoidValue, ExtCarrierErrorResponse>> ConfigureCreateShipmentForAsync(string orderNumber, ExtShipmentResponse response)
+        => _wireMockClient.StubPostWithJsonFieldAsync(WireMockShipmentsEndpoint, "$.orderNumber", orderNumber, HttpStatus.Created, response)
+            .MapErrorAsync(ExtCarrierErrorResponse.From);
+
     public Task<Result<VoidValue, ExtCarrierErrorResponse>> ConfigureGetShipmentAsync(ExtShipmentResponse response)
         => _wireMockClient.StubGetAsync($"{WireMockShipmentsEndpoint}/{response.TrackingNumber}", HttpStatus.Ok, response)
             .MapErrorAsync(ExtCarrierErrorResponse.From);

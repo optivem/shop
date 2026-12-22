@@ -50,7 +50,7 @@ public class Configuration
     public string PaymentBaseUrl => paymentBaseUrl
         ?? throw new InvalidOperationException("Payment base URL is not configured. Set Payment:ApiBaseUrl in the appsettings file or PAYMENT_API_BASE_URL_<MODE>.");
 
-    /// <summary>Only the Carrier contract tests need it; fail fast if it is missing.</summary>
+    /// <summary>Only the Carrier contract tests and the scenarios that ship an order need it; fail fast if it is missing.</summary>
     public string CarrierBaseUrl => carrierBaseUrl
         ?? throw new InvalidOperationException("Carrier base URL is not configured. Set Carrier:ApiBaseUrl in the appsettings file or CARRIER_API_BASE_URL_<MODE>.");
 

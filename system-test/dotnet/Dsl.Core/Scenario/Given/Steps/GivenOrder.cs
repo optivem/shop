@@ -136,6 +136,21 @@ public class GivenOrder : BaseGiven, IGivenOrder
             app.ActAs(UserIdentity.Default);
         }
 
+        if (_status == OrderStatus.Shipped)
+        {
+            (await app.Carrier().ReturnsShipmentCreated()
+                .OrderNumber(_orderNumber)
+                .TrackingNumber($"{DefaultTrackingNumber}-{_orderNumber}")
+                .Execute())
+                .ShouldSucceed();
+
+            var shop = await app.MyShop(Channel!);
+            (await shop.ShipOrder()
+                .OrderNumber(_orderNumber)
+                .Execute())
+                .ShouldSucceed();
+        }
+
         if (_status == OrderStatus.Delivered)
         {
             var shop = await app.MyShop(Channel!);

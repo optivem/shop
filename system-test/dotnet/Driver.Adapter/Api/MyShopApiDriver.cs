@@ -83,6 +83,11 @@ public class MyShopApiDriver : IMyShopDriver
             .MapErrorAsync(MapError)
             .MapAsync(_ => new CancelOrderResponse());
 
+    public async Task<Result<ShipOrderResponse, SystemError>> ShipOrderAsync(ShipOrderRequest request)
+        => await (await RunAsAdminAsync()).Orders().ShipOrderAsync(request.OrderNumber)
+            .MapErrorAsync(MapError)
+            .MapAsync(_ => new ShipOrderResponse());
+
     public async Task<Result<DeliverOrderResponse, SystemError>> DeliverOrderAsync(DeliverOrderRequest request)
         => await (await RunAsAdminAsync()).Orders().DeliverOrderAsync(request.OrderNumber)
             .MapErrorAsync(MapError)

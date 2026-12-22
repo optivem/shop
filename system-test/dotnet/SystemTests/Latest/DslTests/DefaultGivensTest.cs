@@ -177,6 +177,9 @@ public class DefaultGivensTest
         public Task<Result<CancelOrderResponse, SystemError>> CancelOrderAsync(CancelOrderRequest request) =>
             throw new NotSupportedException();
 
+        public Task<Result<ShipOrderResponse, SystemError>> ShipOrderAsync(ShipOrderRequest request) =>
+            throw new NotSupportedException();
+
         public Task<Result<DeliverOrderResponse, SystemError>> DeliverOrderAsync(DeliverOrderRequest request) =>
             throw new NotSupportedException();
 

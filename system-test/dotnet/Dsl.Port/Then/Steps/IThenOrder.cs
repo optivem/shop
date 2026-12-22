@@ -35,6 +35,9 @@ public interface IThenOrder
     /// <summary>The order keeps the Payment provider's reference for its payment.</summary>
     IThenOrder HasPaymentReference(string expectedPaymentReference);
 
+    /// <summary>The order shows the tracking number the carrier gave its shipment (API only).</summary>
+    IThenOrder HasTrackingNumberFromCarrier();
+
     /// <summary>The order used no coupon: the UI shows "None".</summary>
     IThenOrder HasNoAppliedCoupon();
 

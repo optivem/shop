@@ -16,6 +16,7 @@ public static class ScenarioDefaults
     // Order defaults
     public const string DefaultOrderNumber = "DEFAULT-ORDER";
     public const string DefaultQuantity = "1";
+    public const string DefaultTrackingNumber = "DEFAULT-TRACKING";
     public const string DefaultCountry = "US";
     public const OrderStatus DefaultOrderStatus = OrderStatus.Placed;
 

@@ -23,6 +23,9 @@ public class ViewOrderResponse
     /// <summary>The Payment provider's reference for the order's payment; null for a free order. API only: null on the UI.</summary>
     public string? PaymentReference { get; set; }
 
+    /// <summary>The carrier's tracking number; null until the order is shipped. API only: null on the UI.</summary>
+    public string? TrackingNumber { get; set; }
+
     public ShippingAddress? ShippingAddress { get; set; }
 
     /// <summary>UI only: whether the order details offer Cancel Order; null on the API.</summary>

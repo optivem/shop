@@ -10,6 +10,8 @@ public interface IMyShopDriver : IAsyncDisposable, IActingUserSelector
     Task<Result<GoToMyShopResponse, SystemError>> GoToMyShopAsync(GoToMyShopRequest request);
     Task<Result<PlaceOrderResponse, SystemError>> PlaceOrderAsync(PlaceOrderRequest request);
     Task<Result<CancelOrderResponse, SystemError>> CancelOrderAsync(CancelOrderRequest request);
+    /// <summary>An admin hands a placed order to the carrier (UC-012); the UI has no Ship Order yet.</summary>
+    Task<Result<ShipOrderResponse, SystemError>> ShipOrderAsync(ShipOrderRequest request);
     Task<Result<DeliverOrderResponse, SystemError>> DeliverOrderAsync(DeliverOrderRequest request);
     Task<Result<ViewOrderResponse, SystemError>> ViewOrderAsync(ViewOrderRequest request);
     Task<Result<BrowseOrderHistoryResponse, SystemError>> BrowseOrderHistoryAsync(BrowseOrderHistoryRequest request);
