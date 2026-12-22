@@ -203,6 +203,27 @@ describe('db adapter [integration]', () => {
     expect(await db.findByOrderNumber('ORD-SHIP-1')).toMatchObject({ status: 'SHIPPED', tracking_number: 'TRK-000001' });
   });
 
+  it('records a delivery once, only for a shipped order, and moves the version on', async () => {
+    await db.insertOrder(pagedOrder('ORD-DELIVERY-1', new Date('2027-04-01T00:00:00Z'), 'sub-ship'));
+    const placed = await db.findByOrderNumber('ORD-DELIVERY-1');
+    if (!placed) throw new Error('seed order missing');
+
+    await db.markOrderDelivered('ORD-DELIVERY-1');
+    expect((await db.findByOrderNumber('ORD-DELIVERY-1'))?.status).toBe('PLACED');
+
+    await db.markOrderShipped(placed, 'TRK-000001');
+    const shipped = await db.findByOrderNumber('ORD-DELIVERY-1');
+    if (!shipped) throw new Error('shipped order missing');
+    await Promise.all([db.markOrderDelivered('ORD-DELIVERY-1'), db.markOrderDelivered('ORD-DELIVERY-1')]);
+
+    expect(await db.findByOrderNumber('ORD-DELIVERY-1')).toMatchObject({
+      status: 'DELIVERED',
+      tracking_number: 'TRK-000001',
+      version: String(Number(shipped.version) + 1),
+    });
+    expect(await db.updateOrderStatus(shipped, 'CANCELLED')).toBe(false);
+  });
+
   it('never lets concurrent claims exceed a coupon usage limit', async () => {
     await db.insertCoupon({ code: 'RACE-2', discountRate: new Decimal('0.1'), usageLimit: 2 });
 

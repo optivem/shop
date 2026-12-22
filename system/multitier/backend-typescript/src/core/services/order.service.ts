@@ -12,6 +12,7 @@ import {
   BrowseOrderHistoryItemResponse,
 } from '../dtos/browse-order-history-response.dto';
 import { ViewOrderDetailsResponse } from '../dtos/view-order-details-response.dto';
+import { TrackOrderResponse } from '../dtos/track-order-response.dto';
 import { RecallSkuResponse } from '../dtos/recall-sku-response.dto';
 import { ValidationException } from '../exceptions/validation.exception';
 import { NotExistValidationException } from '../exceptions/not-exist-validation.exception';
@@ -23,6 +24,7 @@ import { TaxGateway } from './external/tax.gateway';
 import { PaymentGateway } from './external/payment.gateway';
 import { CarrierGateway } from './external/carrier.gateway';
 import { PAYMENT_APPROVED } from '../dtos/external/payment-pay-response.dto';
+import { ShipmentTracker } from './shipment-tracker';
 import { CouponService } from './coupon.service';
 import {
   IdempotencyKeyStore,
@@ -52,6 +54,7 @@ export class OrderService {
     private readonly orderPlacedOutbox: OrderPlacedOutbox,
     private readonly paymentGateway: PaymentGateway,
     private readonly carrierGateway: CarrierGateway,
+    private readonly shipmentTracker: ShipmentTracker,
   ) {}
 
   private static readonly CREATED = 201;
@@ -471,6 +474,8 @@ export class OrderService {
   ): Promise<ViewOrderDetailsResponse> {
     const order = await this.findAccessibleOrder(orderNumber, user);
 
+    const status = await this.shipmentTracker.currentStatus(order);
+
     const response = new ViewOrderDetailsResponse();
     response.orderNumber = order.orderNumber;
     response.orderTimestamp = new Date(order.orderTimestamp).toISOString();
@@ -484,13 +489,23 @@ export class OrderService {
     response.taxRate = order.taxRate;
     response.taxAmount = order.taxAmount;
     response.totalPrice = order.totalPrice;
-    response.status = order.status;
+    response.status = status;
     response.country = order.country;
     response.appliedCouponCode = order.appliedCouponCode;
     response.shippingAddress = order.shippingAddress ?? null;
     response.paymentReference = order.paymentReference ?? null;
     response.trackingNumber = order.trackingNumber ?? null;
     return response;
+  }
+
+  /** Where the order's shipment is now, as the carrier reports it (UC-015). */
+  async trackOrder(
+    orderNumber: string,
+    user: CurrentUser,
+  ): Promise<TrackOrderResponse> {
+    return this.shipmentTracker.track(
+      await this.findAccessibleOrder(orderNumber, user),
+    );
   }
 
   // Optimistic locking: applies only if the row still has the version that was read.

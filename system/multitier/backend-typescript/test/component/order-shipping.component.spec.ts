@@ -1,7 +1,7 @@
 import type { Response } from 'supertest';
 import { ComponentHarness } from '../support/component-harness';
 
-/** Shipping an order through the real app and a real database, with the carrier stubbed. */
+/** Shipping and tracking an order through the real app and a real database, with the carrier stubbed. */
 describe('Order Shipping (component)', () => {
   const harness = new ComponentHarness();
 
@@ -56,6 +56,7 @@ describe('Order Shipping (component)', () => {
       trackingNumber: null,
     });
     harness.createsShipment('TRK-000001');
+    harness.returnsShipment('TRK-000001', 'IN_TRANSIT');
 
     expect((await ship(orderNumber)).status).toBe(204);
 
@@ -106,5 +107,79 @@ describe('Order Shipping (component)', () => {
 
   it('shipping an order that does not exist is Not Found', async () => {
     expect((await ship('ORD-MISSING')).status).toBe(404);
+  });
+
+  const shippedOrder = async (): Promise<string> => {
+    const orderNumber = await placeOrder();
+    harness.createsShipment('TRK-000001');
+    expect((await ship(orderNumber)).status).toBe(204);
+    return orderNumber;
+  };
+
+  it('the owner tracks the shipment until the carrier reports the delivery', async () => {
+    const orderNumber = await shippedOrder();
+    const customer = await harness.customerApi();
+    const track = () => customer.get(`/api/orders/${orderNumber}/tracking`);
+    harness.returnsShipment('TRK-000001', 'IN_TRANSIT');
+
+    const inTransit = await track();
+    expect(inTransit.status).toBe(200);
+    expect(inTransit.body).toEqual({
+      trackingNumber: 'TRK-000001',
+      status: 'IN_TRANSIT',
+    });
+
+    harness.returnsShipment('TRK-000001', 'DELIVERED');
+    expect((await track()).body).toMatchObject({ status: 'DELIVERED' });
+    const order = await harness.orderRepo.findOneByOrFail({ orderNumber });
+    expect(order.status).toBe('DELIVERED');
+  });
+
+  it('two views of a delivered shipment at once both show it, and it is recorded once', async () => {
+    const orderNumber = await shippedOrder();
+    const shipped = await harness.orderRepo.findOneByOrFail({ orderNumber });
+    harness.returnsShipment('TRK-000001', 'DELIVERED');
+
+    const views = await Promise.all(
+      [1, 2].map(() => harness.adminApi().get(`/api/orders/${orderNumber}`)),
+    );
+
+    for (const view of views) {
+      expect(view.status).toBe(200);
+      expect(view.body).toMatchObject({ status: 'DELIVERED' });
+    }
+    const delivered = await harness.orderRepo.findOneByOrFail({ orderNumber });
+    expect(delivered.status).toBe('DELIVERED');
+    expect(Number(delivered.version)).toBe(Number(shipped.version) + 1);
+  });
+
+  it('without the carrier the details still show, and tracking is unavailable', async () => {
+    const orderNumber = await shippedOrder();
+    harness.returnsNoShipment('TRK-000001');
+
+    const details = await harness.adminApi().get(`/api/orders/${orderNumber}`);
+    expect(details.status).toBe(200);
+    expect(details.body).toMatchObject({
+      status: 'SHIPPED',
+      trackingNumber: 'TRK-000001',
+    });
+    expectProblem(
+      await harness.adminApi().get(`/api/orders/${orderNumber}/tracking`),
+      503,
+      'Tracking is temporarily unavailable',
+    );
+  });
+
+  it('an order that is not shipped has nothing to track, and is hidden from other customers', async () => {
+    const orderNumber = await placeOrder();
+    const path = `/api/orders/${orderNumber}/tracking`;
+
+    expectProblem(
+      await harness.adminApi().get(path),
+      422,
+      'Order has no shipment to track',
+    );
+    const other = await harness.customerApi('customer-b');
+    expect((await other.get(path)).status).toBe(404);
   });
 });

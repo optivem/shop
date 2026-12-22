@@ -1,6 +1,7 @@
 import type Decimal from 'decimal.js';
 import { z } from 'zod';
 import { envOrDefault } from './env';
+import { CARRIER_SHIPMENT_STATUSES } from './order-status';
 import { HttpStatusError, callIdempotent, callNonIdempotent } from './resilience';
 
 const ERP_API_URL = () => envOrDefault('ERP_API_URL', 'http://localhost:9001/erp');
@@ -44,8 +45,7 @@ const paymentResultSchema = z.object({
   reason: z.string().nullish(),
 });
 
-// Where a shipment is, as the carrier reports it. Any other status is a malformed response.
-export const CARRIER_SHIPMENT_STATUSES = ['IN_TRANSIT', 'DELIVERED'] as const;
+// Any other status is a malformed response.
 const carrierShipmentStatusSchema = z.enum(CARRIER_SHIPMENT_STATUSES);
 
 // The column that stores the tracking number holds no more.

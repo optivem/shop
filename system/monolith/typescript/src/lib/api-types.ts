@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ORDER_STATUSES } from './order-status';
+import { CARRIER_SHIPMENT_STATUSES, ORDER_STATUSES } from './order-status';
 
 // Response shapes of the monolith's own API, as read by the pages. Responses are parsed, not cast,
 // so a malformed body fails with a clear message instead of a TypeError while rendering.
@@ -45,6 +45,11 @@ export const orderDetailSchema = z.object({
   paymentReference: z.string().nullish(),
   // Null until the order is shipped.
   trackingNumber: z.string().nullish(),
+});
+
+export const trackOrderResponseSchema = z.object({
+  trackingNumber: z.string(),
+  status: z.enum(CARRIER_SHIPMENT_STATUSES),
 });
 
 export const ordersResponseSchema = z.object({

@@ -29,6 +29,7 @@ describe('decide', () => {
     ['GET', '/order-details/ORD-1'],
     ['GET', '/api/orders'],
     ['GET', '/api/orders/ORD-1'],
+    ['GET', '/api/orders/ORD-1/tracking'],
     ['POST', '/api/orders/ORD-1/cancel'],
     ['GET', '/api/unknown-route'],
     ['POST', '/api/products'],

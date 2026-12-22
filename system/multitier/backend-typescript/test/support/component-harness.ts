@@ -254,6 +254,20 @@ export class ComponentHarness {
     });
   }
 
+  returnsShipment(
+    trackingNumber: string,
+    status: 'IN_TRANSIT' | 'DELIVERED',
+  ): void {
+    this.carrier.stub('GET', `/api/shipments/${trackingNumber}`, 200, {
+      trackingNumber,
+      status,
+    });
+  }
+
+  returnsNoShipment(trackingNumber: string): void {
+    this.carrier.stub('GET', `/api/shipments/${trackingNumber}`, 404);
+  }
+
   failsToCreateShipment(): void {
     this.carrier.stub('POST', '/api/shipments', 503);
   }

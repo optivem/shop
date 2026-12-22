@@ -13,6 +13,7 @@ import { ProfileController } from './api/controller/profile.controller';
 import { StatusController } from './api/controller/status.controller';
 import { OpenApiController } from './api/controller/openapi.controller';
 import { OrderService } from './core/services/order.service';
+import { ShipmentTracker } from './core/services/shipment-tracker';
 import { ProductService } from './core/services/product.service';
 import { CouponService } from './core/services/coupon.service';
 import { StatusService } from './core/services/status.service';
@@ -93,6 +94,7 @@ function parsePort(value: string): number {
   providers: [
     AppService,
     OrderService,
+    ShipmentTracker,
     CouponService,
     ProductService,
     ProfileService,

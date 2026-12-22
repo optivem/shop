@@ -4,6 +4,7 @@ import { findAccessibleOrder } from '@/lib/db';
 import { resolveCaller } from '@/lib/auth/caller';
 import { notFoundResponse, internalErrorResponse, unauthorizedResponse } from '@/lib/errors';
 import { jsonResponseWithDecimals } from '@/lib/decimal-format';
+import { currentOrderStatus } from '@/lib/shipment-tracker';
 
 export async function GET(
   request: NextRequest,
@@ -21,6 +22,8 @@ export async function GET(
       return notFoundResponse(`Order ${orderNumber} does not exist.`);
     }
 
+    const status = await currentOrderStatus(order);
+
     return jsonResponseWithDecimals({
       orderNumber: order.order_number,
       orderTimestamp: order.order_timestamp.toISOString(),
@@ -36,7 +39,7 @@ export async function GET(
       taxAmount: new Decimal(order.tax_amount),
       totalPrice: new Decimal(order.total_price),
       appliedCouponCode: order.applied_coupon_code,
-      status: order.status,
+      status,
       shippingAddress: order.shipping_address ?? null,
       paymentReference: order.payment_reference ?? null,
       trackingNumber: order.tracking_number ?? null,

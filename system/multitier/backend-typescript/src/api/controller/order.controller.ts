@@ -61,6 +61,14 @@ export class OrderController {
     return this.orderService.getOrder(orderNumber, user);
   }
 
+  @Get(':orderNumber/tracking')
+  async trackOrder(
+    @Param('orderNumber') orderNumber: string,
+    @Caller() user: CurrentUser,
+  ) {
+    return this.orderService.trackOrder(orderNumber, user);
+  }
+
   @Post(':orderNumber/cancel')
   @HttpCode(204)
   async cancelOrder(

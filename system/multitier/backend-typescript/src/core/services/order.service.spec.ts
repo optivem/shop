@@ -15,6 +15,8 @@ import type { ClockGateway } from './external/clock.gateway';
 import type { PaymentGateway } from './external/payment.gateway';
 import type { CarrierGateway } from './external/carrier.gateway';
 import { CarrierUnavailableException } from '../exceptions/carrier-unavailable.exception';
+import { ShipmentTracker } from './shipment-tracker';
+import { CarrierShipmentStatus } from '../dtos/external/carrier-shipment-response.dto';
 import type { CouponService } from './coupon.service';
 import { IdempotencyKeyStore } from './idempotency-key.store';
 import { IdempotencyKey } from '../entities/idempotency-key.entity';
@@ -71,7 +73,9 @@ describe('OrderService', () => {
   let clockGateway: jest.Mocked<Pick<ClockGateway, 'getCurrentTime'>>;
   let taxGateway: jest.Mocked<Pick<TaxGateway, 'getTaxDetails'>>;
   let paymentGateway: jest.Mocked<Pick<PaymentGateway, 'pay'>>;
-  let carrierGateway: jest.Mocked<Pick<CarrierGateway, 'createShipment'>>;
+  let carrierGateway: jest.Mocked<
+    Pick<CarrierGateway, 'createShipment' | 'getShipment'>
+  >;
   let couponService: jest.Mocked<Pick<CouponService, 'getDiscount'>>;
   let idempotencyKeys: jest.Mocked<
     Pick<IdempotencyKeyStore, 'find' | 'findLive' | 'claim'>
@@ -106,7 +110,7 @@ describe('OrderService', () => {
         paymentReference: 'PAY-1',
       }),
     };
-    carrierGateway = { createShipment: jest.fn() };
+    carrierGateway = { createShipment: jest.fn(), getShipment: jest.fn() };
     couponService = { getDiscount: jest.fn() };
     idempotencyKeys = {
       find: jest.fn().mockResolvedValue(null),
@@ -126,6 +130,10 @@ describe('OrderService', () => {
       orderPlacedOutbox,
       paymentGateway as unknown as PaymentGateway,
       carrierGateway as unknown as CarrierGateway,
+      new ShipmentTracker(
+        orderRepository as unknown as Repository<Order>,
+        carrierGateway as unknown as CarrierGateway,
+      ),
     );
   });
 
@@ -461,6 +469,128 @@ describe('OrderService', () => {
         NotExistValidationException,
       );
       expect(carrierGateway.createShipment).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('viewing and tracking a shipment', () => {
+    const NOT_SHIPPED = [
+      OrderStatus.PLACED,
+      OrderStatus.CANCELLED,
+      OrderStatus.DELIVERED,
+    ];
+
+    function givenOrder(status: OrderStatus, trackingNumber: string | null) {
+      const order = placedOrder('ORD-001');
+      order.id = 7;
+      order.status = status;
+      order.trackingNumber = trackingNumber;
+      orderRepository.findOne.mockResolvedValue(order);
+    }
+
+    const givenCarrierReports = (status: CarrierShipmentStatus) =>
+      carrierGateway.getShipment.mockResolvedValue({ status });
+
+    const givenCarrierUnavailable = () =>
+      carrierGateway.getShipment.mockRejectedValue(
+        new CarrierUnavailableException('tracking', 'down'),
+      );
+
+    it('shows a shipped order in transit as shipped, with its tracking number', async () => {
+      givenOrder(OrderStatus.SHIPPED, 'TRK-000001');
+      givenCarrierReports(CarrierShipmentStatus.IN_TRANSIT);
+
+      await expect(service.getOrder('ORD-001', CUSTOMER)).resolves.toEqual(
+        expect.objectContaining({
+          status: OrderStatus.SHIPPED,
+          trackingNumber: 'TRK-000001',
+        }),
+      );
+      expect(orderRepository.update).not.toHaveBeenCalled();
+    });
+
+    it('moves the order to delivered once the carrier reports the delivery', async () => {
+      givenOrder(OrderStatus.SHIPPED, 'TRK-000001');
+      givenCarrierReports(CarrierShipmentStatus.DELIVERED);
+
+      const details = await service.getOrder('ORD-001', CUSTOMER);
+
+      expect(details.status).toBe(OrderStatus.DELIVERED);
+      expect(orderRepository.update).toHaveBeenCalledWith(
+        { id: 7, status: OrderStatus.SHIPPED },
+        expect.objectContaining({ status: OrderStatus.DELIVERED }),
+      );
+    });
+
+    it('shows the stored status when the carrier is unavailable', async () => {
+      givenOrder(OrderStatus.SHIPPED, 'TRK-000001');
+      givenCarrierUnavailable();
+
+      const details = await service.getOrder('ORD-001', CUSTOMER);
+
+      expect(details.status).toBe(OrderStatus.SHIPPED);
+    });
+
+    it.each(NOT_SHIPPED)(
+      'does not ask the carrier about an order that is %s',
+      async (status) => {
+        givenOrder(status, null);
+
+        const details = await service.getOrder('ORD-001', CUSTOMER);
+
+        expect(details.status).toBe(status);
+        expect(carrierGateway.getShipment).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each([CUSTOMER, ADMIN])(
+      'tells $username where the shipment is',
+      async (user) => {
+        givenOrder(OrderStatus.SHIPPED, 'TRK-000001');
+        givenCarrierReports(CarrierShipmentStatus.IN_TRANSIT);
+
+        await expect(service.trackOrder('ORD-001', user)).resolves.toEqual({
+          trackingNumber: 'TRK-000001',
+          status: 'IN_TRANSIT',
+        });
+      },
+    );
+
+    it("reports another customer's shipment as a non-existent order", async () => {
+      givenOrder(OrderStatus.SHIPPED, 'TRK-000001');
+
+      await expect(
+        service.trackOrder('ORD-001', OTHER_CUSTOMER),
+      ).rejects.toBeInstanceOf(NotExistValidationException);
+      expect(carrierGateway.getShipment).not.toHaveBeenCalled();
+    });
+
+    it('knows a delivered shipment without asking the carrier', async () => {
+      givenOrder(OrderStatus.DELIVERED, 'TRK-000001');
+
+      await expect(
+        service.trackOrder('ORD-001', CUSTOMER),
+      ).resolves.toMatchObject({ status: 'DELIVERED' });
+      expect(carrierGateway.getShipment).not.toHaveBeenCalled();
+    });
+
+    it.each(NOT_SHIPPED)(
+      'refuses to track an order that is %s without a shipment',
+      async (status) => {
+        givenOrder(status, null);
+
+        await expect(service.trackOrder('ORD-001', CUSTOMER)).rejects.toThrow(
+          new ValidationException('Order has no shipment to track'),
+        );
+      },
+    );
+
+    it('reports an unavailable carrier when tracking', async () => {
+      givenOrder(OrderStatus.SHIPPED, 'TRK-000001');
+      givenCarrierUnavailable();
+
+      await expect(
+        service.trackOrder('ORD-001', CUSTOMER),
+      ).rejects.toBeInstanceOf(CarrierUnavailableException);
     });
   });
 

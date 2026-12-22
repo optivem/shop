@@ -8,6 +8,7 @@ import {
   productSchema,
   productsResponseSchema,
   profileResponseSchema,
+  trackOrderResponseSchema,
 } from './api-types';
 import { placeOrderSchema, publishCouponSchema, updateProfileSchema } from './validation';
 import { IDEMPOTENCY_KEY_HEADER } from './idempotency';
@@ -129,6 +130,18 @@ export const API_OPERATIONS: Record<string, Partial<Record<'get' | 'post' | 'put
       summary: 'View an order',
       parameters: [pathParam('orderNumber')],
       responses: { '200': { description: 'The order', ...json(responseSchema(orderDetailSchema)) }, '404': problem('No such order') },
+    },
+  },
+  '/api/orders/{orderNumber}/tracking': {
+    get: {
+      summary: 'Track an order: where its shipment is, as the carrier reports it',
+      parameters: [pathParam('orderNumber')],
+      responses: {
+        '200': { description: 'The shipment', ...json(responseSchema(trackOrderResponseSchema)) },
+        '404': problem('No such order'),
+        '422': problem('The order has no shipment to track'),
+        '503': CARRIER_UNAVAILABLE,
+      },
     },
   },
   '/api/orders/{orderNumber}/cancel': {

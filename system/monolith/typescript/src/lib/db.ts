@@ -252,6 +252,16 @@ export async function markOrderShipped(
   return result.rowCount === 1;
 }
 
+// One conditional UPDATE instead of a version check: two views of the same order can both learn of the delivery,
+// and neither may fail on it. No row updated means the other view recorded it first. It still moves the version
+// on, so a write that read the order before the delivery conflicts as usual.
+export async function markOrderDelivered(orderNumber: string): Promise<void> {
+  await pool.query(
+    "UPDATE orders SET status = 'DELIVERED', version = version + 1 WHERE order_number = $1 AND status = 'SHIPPED'",
+    [orderNumber]
+  );
+}
+
 export async function insertCoupon(coupon: {
   code: string;
   discountRate: Decimal;
