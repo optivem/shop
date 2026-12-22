@@ -48,6 +48,12 @@ public class OrderRepositoryAdapter implements OrderRepository {
         return jpaRepository.findByOrderNumber(orderNumber.value()).map(OrderMapper::toDomain);
     }
 
+    // A tracking number is only ever stored by shipping, so a delivered order still counts.
+    @Override
+    public boolean isShippedWith(OrderNumber orderNumber, String trackingNumber) {
+        return jpaRepository.existsByOrderNumberAndTrackingNumber(orderNumber.value(), trackingNumber);
+    }
+
     @Override
     public Optional<Order> findShippedByOrderNumber(OrderNumber orderNumber) {
         return jpaRepository.findByOrderNumberAndStatus(orderNumber.value(), OrderStatus.SHIPPED)

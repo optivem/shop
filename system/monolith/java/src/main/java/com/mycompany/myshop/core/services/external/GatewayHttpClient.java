@@ -19,6 +19,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.Map;
 
 // The one place that knows how to call a system we do not control: a tight connect/read timeout, a
 // retry with exponential backoff and jitter, and a circuit breaker (Resilience4j), one instance per
@@ -135,15 +136,22 @@ public final class GatewayHttpClient {
     // goes through the circuit breaker, so an outage is counted and stops further calls.
     public HttpResponse<String> post(String url, String jsonBody, ObservationRegistry observationRegistry)
             throws IOException, InterruptedException {
+        return post(url, jsonBody, Map.of(), observationRegistry);
+    }
+
+    // The same guarded POST with headers of the caller's own, such as an idempotency key.
+    public HttpResponse<String> post(String url, String jsonBody, Map<String, String> headers,
+            ObservationRegistry observationRegistry) throws IOException, InterruptedException {
         var client = MicrometerHttpClient.instrumentationBuilder(httpClient, Metrics.globalRegistry)
                 .observationRegistry(observationRegistry)
                 .build();
-        var request = HttpRequest.newBuilder()
+        var builder = HttpRequest.newBuilder()
                 .uri(URI.create(url))
                 .timeout(readTimeout)
                 .header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(jsonBody))
-                .build();
+                .POST(HttpRequest.BodyPublishers.ofString(jsonBody));
+        headers.forEach(builder::header);
+        var request = builder.build();
 
         CheckedSupplier<HttpResponse<String>> attempt = () -> {
             var response = client.send(request, HttpResponse.BodyHandlers.ofString());

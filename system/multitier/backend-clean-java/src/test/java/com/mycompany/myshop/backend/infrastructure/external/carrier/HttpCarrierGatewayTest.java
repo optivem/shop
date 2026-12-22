@@ -30,6 +30,9 @@ class HttpCarrierGatewayTest {
     private final List<String> requests = new CopyOnWriteArrayList<>();
     private volatile int status;
     private volatile String responseBody;
+    private final List<String> idempotencyKeys = new CopyOnWriteArrayList<>();
+    // How many of the next requests the carrier leaves unanswered, so the client times out.
+    private volatile int unanswered;
     private HttpCarrierGateway carrierGateway;
 
     @BeforeEach
@@ -38,6 +41,11 @@ class HttpCarrierGatewayTest {
         carrier.createContext("/", exchange -> {
             var requestBody = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
             requests.add((exchange.getRequestMethod() + " " + exchange.getRequestURI() + " " + requestBody).trim());
+            idempotencyKeys.add(exchange.getRequestHeaders().getFirst("Idempotency-Key"));
+            if (unanswered > 0) {
+                unanswered--;
+                return;
+            }
             var body = responseBody.getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().set("Content-Type", "application/json");
             exchange.sendResponseHeaders(status, body.length == 0 ? -1 : body.length);
@@ -72,6 +80,54 @@ class HttpCarrierGatewayTest {
 
         assertThat(trackingNumber).isEqualTo("TRK-000001");
         assertThat(requests).containsExactly("POST /carrier/api/shipments {\"orderNumber\":\"ORD-1\"}");
+    }
+
+    @Test
+    void createShipmentSendsTheOrderNumberAsTheIdempotencyKey() {
+        carrierAnswers(201, "{\"trackingNumber\":\"TRK-000001\"}");
+
+        carrierGateway.createShipment(OrderNumber.of("ORD-1"));
+
+        assertThat(idempotencyKeys).containsExactly("ORD-1");
+    }
+
+    @Test
+    void createShipmentThatTimedOutIsAskedAgainWithTheSameKey() {
+        carrierAnswers(201, "{\"trackingNumber\":\"TRK-000001\"}");
+        unanswered = 1;
+
+        assertThat(carrierGateway.createShipment(OrderNumber.of("ORD-1"))).isEqualTo("TRK-000001");
+
+        assertThat(idempotencyKeys).containsExactly("ORD-1", "ORD-1");
+    }
+
+    @Test
+    void createShipmentThatTimesOutTwiceIsUnavailable() {
+        carrierAnswers(201, "{}");
+        unanswered = 2;
+
+        var thrown = catchThrowableOfType(CarrierGatewayException.class, () -> carrierGateway.createShipment(OrderNumber.of("ORD-1")));
+
+        assertThat(thrown.getOperation()).isEqualTo(Operation.SHIPPING);
+        assertThat(requests).hasSize(2);
+    }
+
+    @Test
+    void cancelShipmentAsksTheCarrierToCancelIt() {
+        carrierAnswers(200, "{\"trackingNumber\":\"TRK-000001\",\"status\":\"CANCELLED\"}");
+
+        carrierGateway.cancelShipment("TRK-000001");
+
+        assertThat(requests).containsExactly("POST /carrier/api/shipments/TRK-000001/cancel");
+    }
+
+    @Test
+    void cancelShipmentTheCarrierRefusesIsUnavailable() {
+        carrierAnswers(409, "{\"message\":\"Shipment is already delivered\"}");
+
+        var thrown = catchThrowableOfType(CarrierGatewayException.class, () -> carrierGateway.cancelShipment("TRK-000001"));
+
+        assertThat(thrown.getOperation()).isEqualTo(Operation.SHIPPING);
     }
 
     @Test

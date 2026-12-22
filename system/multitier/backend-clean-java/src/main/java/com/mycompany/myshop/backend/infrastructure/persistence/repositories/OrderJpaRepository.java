@@ -15,6 +15,9 @@ import java.util.Optional;
 public interface OrderJpaRepository extends JpaRepository<OrderJpaEntity, Long> {
     Optional<OrderJpaEntity> findByOrderNumber(String orderNumber);
 
+    // Asks the database, not the entities already loaded.
+    boolean existsByOrderNumberAndTrackingNumber(String orderNumber, String trackingNumber);
+
     Optional<OrderJpaEntity> findByOrderNumberAndStatus(String orderNumber, OrderStatus status);
 
     // An existing Order can differ from the stored row in exactly two columns, because status and

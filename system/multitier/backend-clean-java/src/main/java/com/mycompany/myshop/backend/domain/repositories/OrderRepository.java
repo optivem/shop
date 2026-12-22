@@ -26,6 +26,9 @@ public interface OrderRepository {
 
     Optional<Order> findByOrderNumber(OrderNumber orderNumber);
 
+    // Whether the order is stored with this shipment, as the store has it now.
+    boolean isShippedWith(OrderNumber orderNumber, String trackingNumber);
+
     Optional<Order> findShippedByOrderNumber(OrderNumber orderNumber);
 
     int cancelOutstandingForSku(Sku sku);

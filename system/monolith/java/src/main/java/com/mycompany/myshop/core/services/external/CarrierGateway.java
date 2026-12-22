@@ -17,7 +17,10 @@ import org.springframework.stereotype.Service;
 
 import java.io.IOException;
 import java.net.URLEncoder;
+import java.net.http.HttpResponse;
+import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;
+import java.util.Map;
 
 @Service
 public class CarrierGateway {
@@ -61,7 +64,7 @@ public class CarrierGateway {
 
         try {
             var body = OBJECT_MAPPER.writeValueAsString(new CarrierShipmentRequest(orderNumber));
-            var response = http.post(url, body, observationRegistry);
+            var response = requestShipment(url, body, orderNumber);
 
             log.info("createShipment - status code was: {}", response.statusCode());
 
@@ -85,6 +88,42 @@ public class CarrierGateway {
                     "Interrupted while creating a shipment at URL: " + url, e);
         } catch (IOException | JacksonException e) {
             throw new CarrierUnavailableException(Operation.SHIPPING, "Failed to create a shipment at URL: " + url +
+                    ". Error: " + e.getClass().getSimpleName() + ": " + e.getMessage(), e);
+        }
+    }
+
+    // A timeout does not say whether the carrier booked the shipment. Asking once more under the same
+    // Idempotency-Key answers with that shipment, so its tracking number is not lost.
+    private HttpResponse<String> requestShipment(String url, String body, String idempotencyKey)
+            throws IOException, InterruptedException {
+        var headers = Map.of("Idempotency-Key", idempotencyKey);
+        try {
+            return http.post(url, body, headers, observationRegistry);
+        } catch (HttpTimeoutException e) {
+            log.warn("createShipment timed out for order {}; asking again with the same key", idempotencyKey);
+            return http.post(url, body, headers, observationRegistry);
+        }
+    }
+
+    // Cancels a shipment that no shipped order points to. Only the status code of the answer is read.
+    public void cancelShipment(String trackingNumber) {
+        var url = carrierUrl + "/api/shipments/" + URLEncoder.encode(trackingNumber, StandardCharsets.UTF_8)
+                + "/cancel";
+
+        try {
+            var response = http.post(url, "", observationRegistry);
+
+            log.info("cancelShipment - status code was: {}", response.statusCode());
+
+            if (response.statusCode() != 200) {
+                throw unexpectedStatus(Operation.SHIPPING, url, response.statusCode(), response.body());
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new CarrierUnavailableException(Operation.SHIPPING,
+                    "Interrupted while cancelling a shipment at URL: " + url, e);
+        } catch (IOException e) {
+            throw new CarrierUnavailableException(Operation.SHIPPING, "Failed to cancel a shipment at URL: " + url +
                     ". Error: " + e.getClass().getSimpleName() + ": " + e.getMessage(), e);
         }
     }

@@ -28,6 +28,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verify;
@@ -72,7 +73,7 @@ class ShipOrderTest {
     }
 
     @Test
-    void refusesAnOrderThatStoppedBeingPlacedWhileTheCarrierWasAsked() {
+    void cancelsTheShipmentOfAnOrderThatStoppedBeingPlacedWhileTheCarrierWasAsked() {
         var order = givenOrder(OrderStatus.PLACED);
         when(carrierGateway.createShipment(ORDER_NUMBER)).thenReturn("TRK-000001");
         when(orderRepository.update(order)).thenReturn(false);
@@ -80,6 +81,42 @@ class ShipOrderTest {
         assertThatThrownBy(() -> shipOrder.execute(new ShipOrderRequest("ORD-001")))
                 .isInstanceOf(ValidationException.class)
                 .hasMessageContaining("Order cannot be shipped in its current status");
+        verify(carrierGateway).cancelShipment("TRK-000001");
+    }
+
+    @Test
+    void keepsTheShipmentAnotherRequestAlreadyStoredOnTheOrder() {
+        var order = givenOrder(OrderStatus.PLACED);
+        when(carrierGateway.createShipment(ORDER_NUMBER)).thenReturn("TRK-000001");
+        when(orderRepository.update(order)).thenReturn(false);
+        when(orderRepository.isShippedWith(ORDER_NUMBER, "TRK-000001")).thenReturn(true);
+
+        assertThatThrownBy(() -> shipOrder.execute(new ShipOrderRequest("ORD-001")))
+                .isInstanceOf(ValidationException.class);
+        verify(carrierGateway, never()).cancelShipment(any());
+    }
+
+    @Test
+    void cancelsTheShipmentWhenTheOrderCannotBeSaved() {
+        var order = givenOrder(OrderStatus.PLACED);
+        var failure = new IllegalStateException("database is down");
+        when(carrierGateway.createShipment(ORDER_NUMBER)).thenReturn("TRK-000001");
+        when(orderRepository.update(order)).thenThrow(failure);
+
+        assertThatThrownBy(() -> shipOrder.execute(new ShipOrderRequest("ORD-001"))).isSameAs(failure);
+        verify(carrierGateway).cancelShipment("TRK-000001");
+    }
+
+    @Test
+    void reportsTheSaveFailureWhenTheShipmentCannotBeCancelled() {
+        var order = givenOrder(OrderStatus.PLACED);
+        var failure = new IllegalStateException("database is down");
+        when(carrierGateway.createShipment(ORDER_NUMBER)).thenReturn("TRK-000001");
+        when(orderRepository.update(order)).thenThrow(failure);
+        doThrow(new CarrierGatewayException(Operation.SHIPPING, "down"))
+                .when(carrierGateway).cancelShipment("TRK-000001");
+
+        assertThatThrownBy(() -> shipOrder.execute(new ShipOrderRequest("ORD-001"))).isSameAs(failure);
     }
 
     @Test

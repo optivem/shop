@@ -3,6 +3,7 @@ package com.mycompany.myshop.core.services;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -29,6 +30,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 
 /** Shipping an order through the carrier (UC-012). */
 @ExtendWith(MockitoExtension.class)
@@ -90,6 +92,53 @@ class OrderServiceShippingTest {
     }
 
     @Test
+    void shipOrderCancelsTheShipmentWhenTheOrderCannotBeSaved() {
+        givenShipmentBooked();
+        var failure = givenSaveFails();
+
+        var thrown = catchThrowable(() -> orderService.shipOrder("ORD-001"));
+
+        assertThat(thrown).isSameAs(failure);
+        verify(carrierGateway).cancelShipment("TRK-000001");
+    }
+
+    @Test
+    void shipOrderCancelsTheShipmentOfAnOrderCancelledWhileTheCarrierWasAsked() {
+        var order = givenShipmentBooked();
+        // The version check refuses the save of an order another request has changed.
+        when(orderRepository.save(order))
+                .thenThrow(new ObjectOptimisticLockingFailureException(Order.class, "ORD-001"));
+
+        var thrown = catchThrowable(() -> orderService.shipOrder("ORD-001"));
+
+        assertThat(thrown).isInstanceOf(ObjectOptimisticLockingFailureException.class);
+        verify(carrierGateway).cancelShipment("TRK-000001");
+    }
+
+    @Test
+    void shipOrderKeepsTheShipmentAnotherRequestAlreadyStoredOnTheOrder() {
+        givenShipmentBooked();
+        givenSaveFails();
+        when(orderRepository.existsByOrderNumberAndTrackingNumber("ORD-001", "TRK-000001")).thenReturn(true);
+
+        catchThrowable(() -> orderService.shipOrder("ORD-001"));
+
+        verify(carrierGateway, never()).cancelShipment(any());
+    }
+
+    @Test
+    void shipOrderReportsTheSaveFailureWhenTheShipmentCannotBeCancelled() {
+        givenShipmentBooked();
+        var failure = givenSaveFails();
+        doThrow(new CarrierUnavailableException(Operation.SHIPPING, "down"))
+                .when(carrierGateway).cancelShipment("TRK-000001");
+
+        var thrown = catchThrowable(() -> orderService.shipOrder("ORD-001"));
+
+        assertThat(thrown).isSameAs(failure);
+    }
+
+    @Test
     void shipOrderReportsAnOrderThatDoesNotExist() {
         when(orderRepository.findByOrderNumber("ORD-999")).thenReturn(Optional.empty());
 
@@ -117,6 +166,20 @@ class OrderServiceShippingTest {
         givenOrder(OrderStatus.DELIVERED, "TRK-000001");
 
         assertThat(orderService.getOrder("ORD-001", CUSTOMER).getTrackingNumber()).isEqualTo("TRK-000001");
+    }
+
+    private Order givenShipmentBooked() {
+        var order = givenOrder(OrderStatus.PLACED, null);
+        var shipment = new CarrierShipmentResponse();
+        shipment.setTrackingNumber("TRK-000001");
+        when(carrierGateway.createShipment("ORD-001")).thenReturn(shipment);
+        return order;
+    }
+
+    private RuntimeException givenSaveFails() {
+        var failure = new IllegalStateException("database is down");
+        when(orderRepository.save(any())).thenThrow(failure);
+        return failure;
     }
 
     private Order givenOrder(OrderStatus status, String trackingNumber) {

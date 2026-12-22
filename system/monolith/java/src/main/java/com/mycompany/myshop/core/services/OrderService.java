@@ -21,6 +21,8 @@ import com.mycompany.myshop.core.services.external.ClockGateway;
 import com.mycompany.myshop.core.services.external.ErpGateway;
 import com.mycompany.myshop.core.services.external.PaymentGateway;
 import com.mycompany.myshop.core.services.external.TaxGateway;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,6 +39,8 @@ import java.util.UUID;
 
 @Service
 public class OrderService {
+
+    private static final Logger log = LoggerFactory.getLogger(OrderService.class);
 
     /** The status a successful place-order answers with (201 Created); stored with an idempotency key. */
     public static final int PLACE_ORDER_STATUS = 201;
@@ -229,7 +233,8 @@ public class OrderService {
     /**
      * Hands a placed order to the carrier and keeps the shipment's tracking number (UC-012). The carrier
      * is asked before the order changes, so when it cannot answer the order stays PLACED and the admin
-     * can try again.
+     * can try again. An order that cannot be stored as shipped -- it was cancelled or shipped while the
+     * carrier was asked (the version check), or the save failed -- leaves no shipment behind.
      */
     public void shipOrder(String orderNumber) {
         var order = findOrder(orderNumber);
@@ -240,9 +245,30 @@ public class OrderService {
 
         var shipment = carrierGateway.createShipment(orderNumber);
 
-        order.setTrackingNumber(shipment.getTrackingNumber());
+        var trackingNumber = shipment.getTrackingNumber();
+
+        order.setTrackingNumber(trackingNumber);
         order.setStatus(OrderStatus.SHIPPED);
-        orderRepository.save(order);
+        try {
+            orderRepository.save(order);
+        } catch (RuntimeException e) {
+            releaseShipment(orderNumber, trackingNumber);
+            throw e;
+        }
+    }
+
+    // A shipment that no shipped order points to is cancelled at the carrier. A concurrent ship of the
+    // same order gets the same shipment under the same Idempotency-Key, so one that was stored is kept.
+    // Never throws: the caller reports why the order was not stored.
+    private void releaseShipment(String orderNumber, String trackingNumber) {
+        try {
+            if (!orderRepository.existsByOrderNumberAndTrackingNumber(orderNumber, trackingNumber)) {
+                carrierGateway.cancelShipment(trackingNumber);
+            }
+        } catch (RuntimeException e) {
+            log.error("Could not cancel the carrier shipment {} of order {}; it may still be active",
+                    trackingNumber, orderNumber, e);
+        }
     }
 
     public void deliverOrder(String orderNumber) {
