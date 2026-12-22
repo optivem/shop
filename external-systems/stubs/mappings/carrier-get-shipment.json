@@ -1,0 +1,19 @@
+{
+  "priority": 10,
+  "request": {
+    "method": "GET",
+    "urlPathPattern": "/carrier/api/shipments/[^/]+"
+  },
+  "response": {
+    "status": 200,
+    "jsonBody": {
+      "trackingNumber": "{{request.pathSegments.[3]}}",
+      "orderNumber": null,
+      "status": "IN_TRANSIT"
+    },
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "transformers": ["response-template"]
+  }
+}

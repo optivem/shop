@@ -77,6 +77,7 @@ spec:
             - { name: CLOCK_API_URL, value: "{{ include "shop-common.externalUrl" . }}/clock" }
             - { name: TAX_API_URL, value: "{{ include "shop-common.externalUrl" . }}/tax" }
             - { name: PAYMENT_API_URL, value: "{{ include "shop-common.externalUrl" . }}/payment" }
+            - { name: CARRIER_API_URL, value: "{{ include "shop-common.externalUrl" . }}/carrier" }
             - { name: EXTERNAL_SYSTEM_MODE, value: {{ .Values.mode | quote }} }
             {{- if eq .Values.mode "stub" }}
             # Stub only: a short breaker open time, and a breaker that opens only when every recent

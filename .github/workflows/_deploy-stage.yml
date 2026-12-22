@@ -365,7 +365,7 @@ jobs:
             --argjson auth "$HAS_KEYCLOAK" \
             '(if $host == "" then {} else {POSTGRES_DB_HOST:$host, POSTGRES_DB_PORT:$port, POSTGRES_DB_NAME:$name,
               POSTGRES_DB_USER:$user, POSTGRES_DB_PASSWORD:$pass, PGSSLMODE:"require"} end)
-             + {ERP_API_URL:($ext + "/erp"), CLOCK_API_URL:($ext + "/clock"), TAX_API_URL:($ext + "/tax"), PAYMENT_API_URL:($ext + "/payment"),
+             + {ERP_API_URL:($ext + "/erp"), CLOCK_API_URL:($ext + "/clock"), TAX_API_URL:($ext + "/tax"), PAYMENT_API_URL:($ext + "/payment"), CARRIER_API_URL:($ext + "/carrier"),
               EXTERNAL_SYSTEM_MODE:"real",
               SERVER_FORWARDHEADERSSTRATEGY:"native", ASPNETCORE_FORWARDEDHEADERS_ENABLED:"true"}
              + (if $auth then {AUTH_ISSUER_URI:$issuer,
@@ -402,7 +402,7 @@ jobs:
             --argjson auth "$HAS_KEYCLOAK" \
             '(if $host == "" then {} else {POSTGRES_DB_HOST:$host, POSTGRES_DB_PORT:$port, POSTGRES_DB_NAME:$name,
               POSTGRES_DB_USER:$user, POSTGRES_DB_PASSWORD:$pass, PGSSLMODE:"require"} end)
-             + {ERP_API_URL:($ext + "/erp"), CLOCK_API_URL:($ext + "/clock"), TAX_API_URL:($ext + "/tax"), PAYMENT_API_URL:($ext + "/payment"),
+             + {ERP_API_URL:($ext + "/erp"), CLOCK_API_URL:($ext + "/clock"), TAX_API_URL:($ext + "/tax"), PAYMENT_API_URL:($ext + "/payment"), CARRIER_API_URL:($ext + "/carrier"),
               EXTERNAL_SYSTEM_MODE:"real", ALLOWED_ORIGINS:$origin}
              + (if $auth then {AUTH_ISSUER_URI:$issuer,
               AUTH_JWK_SET_URI:($issuer + "/protocol/openid-connect/certs"),

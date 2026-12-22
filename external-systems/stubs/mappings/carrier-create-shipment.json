@@ -1,0 +1,19 @@
+{
+  "priority": 10,
+  "request": {
+    "method": "POST",
+    "url": "/carrier/api/shipments"
+  },
+  "response": {
+    "status": 201,
+    "jsonBody": {
+      "trackingNumber": "TRK-STUB-000001",
+      "orderNumber": "{{jsonPath request.body '$.orderNumber'}}",
+      "status": "IN_TRANSIT"
+    },
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "transformers": ["response-template"]
+  }
+}

@@ -100,9 +100,11 @@ tax:
   url: ${TAX_API_URL:http://localhost:9001/tax}
 payment:
   url: ${PAYMENT_API_URL:http://localhost:9001/payment}
+carrier:
+  url: ${CARRIER_API_URL:http://localhost:9001/carrier}
 
-# Outbound calls to the ERP, Clock, Tax and Payment (GatewayHttpClient, Resilience4j). One circuit breaker per
-# external system; these settings are shared. Only GETs are retried (a payment POST never is); only timeouts,
+# Outbound calls to the ERP, Clock, Tax, Payment and Carrier (GatewayHttpClient, Resilience4j). One circuit breaker per
+# external system; these settings are shared. Only GETs are retried (a payment or shipment POST never is); only timeouts,
 # connection failures and 5xx are retried or counted as failures -- a 4xx (e.g. the ERP's 404 for an
 # unknown SKU) is neither. An ERP failure surfaces as 503 with Retry-After = wait-in-open-state.
 resilience:
