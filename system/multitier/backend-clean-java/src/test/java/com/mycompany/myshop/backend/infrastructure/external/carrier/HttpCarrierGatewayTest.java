@@ -103,6 +103,23 @@ class HttpCarrierGatewayTest {
         assertThat(thrown.getOperation()).isEqualTo(Operation.SHIPPING);
     }
 
+    @Test
+    void createShipmentKeepsATrackingNumberAsLongAsTheColumn() {
+        carrierAnswers(201, "{\"trackingNumber\":\"" + "T".repeat(255) + "\"}");
+
+        assertThat(carrierGateway.createShipment(OrderNumber.of("ORD-1"))).isEqualTo("T".repeat(255));
+    }
+
+    @Test
+    void createShipmentWithATrackingNumberTooLongToStoreIsUnavailable() {
+        carrierAnswers(201, "{\"trackingNumber\":\"" + "T".repeat(256) + "\"}");
+
+        var thrown = catchThrowableOfType(CarrierGatewayException.class, () -> carrierGateway.createShipment(OrderNumber.of("ORD-1")));
+
+        assertThat(thrown).isNotNull();
+        assertThat(thrown.getOperation()).isEqualTo(Operation.SHIPPING);
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"IN_TRANSIT", "DELIVERED"})
     void getShipmentStatusReturnsTheStatusTheCarrierReports(String reported) {
@@ -133,7 +150,7 @@ class HttpCarrierGatewayTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"{}", "{\"status\":\"LOST\"}", "null", "not json", ""})
+    @ValueSource(strings = {"{}", "{\"status\":\"LOST\"}", "{\"status\":1}", "{\"status\":\"1\"}", "null", "not json", ""})
     void getShipmentStatusWithoutAKnownStatusIsUnavailable(String body) {
         carrierAnswers(200, body);
 

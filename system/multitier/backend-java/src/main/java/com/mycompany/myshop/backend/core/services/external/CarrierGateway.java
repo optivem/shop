@@ -3,6 +3,7 @@ package com.mycompany.myshop.backend.core.services.external;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.cfg.EnumFeature;
 import tools.jackson.databind.json.JsonMapper;
 import com.mycompany.myshop.backend.core.dtos.external.CarrierShipmentRequest;
 import com.mycompany.myshop.backend.core.dtos.external.CarrierShipmentResponse;
@@ -22,7 +23,16 @@ import java.nio.charset.StandardCharsets;
 public class CarrierGateway {
 
     private static final Logger log = LoggerFactory.getLogger(CarrierGateway.class);
-    private static final ObjectMapper OBJECT_MAPPER = JsonMapper.builder().enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES).build();
+
+    // A status must be one of the names. By default a number would be read as a position in the enum, so a
+    // nonsense answer could pass for a delivery.
+    private static final ObjectMapper OBJECT_MAPPER = JsonMapper.builder()
+            .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+            .enable(EnumFeature.FAIL_ON_NUMBERS_FOR_ENUMS)
+            .build();
+
+    // The length of the orders.tracking_number column.
+    private static final int MAX_TRACKING_NUMBER_LENGTH = 255;
 
     private final String carrierUrl;
 
@@ -63,6 +73,10 @@ public class CarrierGateway {
             if (shipment == null || shipment.getTrackingNumber() == null || shipment.getTrackingNumber().isBlank()) {
                 throw new CarrierUnavailableException(Operation.SHIPPING,
                         "Carrier API returned no tracking number. URL: " + url + ". Response: " + response.body());
+            }
+            if (shipment.getTrackingNumber().length() > MAX_TRACKING_NUMBER_LENGTH) {
+                throw new CarrierUnavailableException(Operation.SHIPPING, "Carrier API returned a tracking number of "
+                        + shipment.getTrackingNumber().length() + " characters, too long to store. URL: " + url);
             }
             return shipment;
         } catch (InterruptedException e) {
