@@ -295,6 +295,7 @@ class CheckOutNegativeIsolatedTest extends BaseCheckOutTest {
                         .confirmsNoOrder()
                         .showsMessage(NO_ORDER_WAS_PLACED)
                         .saysRejected(HP_15, PAYMENT_IS_TEMPORARILY_UNAVAILABLE)
-                        .hasCartLines(HP_15);
+                        .hasCartLines(HP_15)
+                        .hasCartLineQuantity(HP_15, 1);
     }
 }
