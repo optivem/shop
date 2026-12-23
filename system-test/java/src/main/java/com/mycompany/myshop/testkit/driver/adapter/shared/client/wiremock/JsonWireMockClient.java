@@ -306,7 +306,7 @@ public class JsonWireMockClient {
                 .filter(m -> stubIds.contains(m.getUuid()) && pathRegex.equals(m.getRequest().getUrlPathPattern()))
                 .toList();
             for (var mapping : matching) {
-                wireMock.removeStubMapping(mapping.getUuid());
+                remove(mapping.getUuid());
                 stubIds.remove(mapping.getUuid());
             }
             return Result.success();
@@ -315,9 +315,22 @@ public class JsonWireMockClient {
 
     public void removeStubs() {
         for (var id : stubIds) {
-            wireMock.removeStubMapping(id);
+            remove(id);
         }
         stubIds.clear();
+    }
+
+    /**
+     * Removes the mapping, retrying transient admin failures. Before each retry it checks whether the
+     * failed attempt reached the server after all, since removing a mapping that is gone is an error.
+     */
+    private void remove(UUID id) {
+        withRetry("remove stub " + id, attempt -> {
+            if (attempt == 1 || isRegistered(id)) {
+                wireMock.removeStubMapping(id);
+            }
+            return null;
+        });
     }
 
     private String serialize(Object object) {

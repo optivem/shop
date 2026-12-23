@@ -76,10 +76,7 @@ export class JsonWireMockClient {
   async removeStubsMatching(urlPathPattern: string): Promise<void> {
     const ids = this.matchingStubIds.get(urlPathPattern) ?? [];
     for (const id of ids) {
-      const response = await fetch(`${this.adminUrl}/${id}`, { method: 'DELETE' });
-      if (!response.ok) {
-        throw new Error(`Failed to remove stub GET ${urlPathPattern}: ${response.status} ${response.statusText} ${await response.text()}`);
-      }
+      await this.removeMapping(id);
     }
     this.stubIds = this.stubIds.filter((id) => !ids.includes(id));
     this.matchingStubIds.delete(urlPathPattern);
@@ -87,10 +84,23 @@ export class JsonWireMockClient {
 
   async removeStubs(): Promise<void> {
     for (const id of this.stubIds) {
-      await fetch(`${this.adminUrl}/${id}`, { method: 'DELETE' });
+      await this.removeMapping(id);
     }
     this.stubIds = [];
     this.matchingStubIds.clear();
+  }
+
+  /**
+   * Removes the mapping, retrying transient admin failures. A 404 counts as removed: the stub is gone,
+   * for example because an earlier attempt reached the server and only its response was lost.
+   */
+  private async removeMapping(id: string): Promise<void> {
+    const mappingUrl = `${this.adminUrl}/${id}`;
+    const response = await this.sendWithRetry(`remove stub ${id}`, mappingUrl, () => this.adminFetch(mappingUrl, { method: 'DELETE' }));
+    if (!response.ok && response.status !== 404) {
+      throw new Error(`Failed to remove stub ${id} at ${mappingUrl}: ${response.status} ${response.statusText} ${await response.text()}`);
+    }
+    await response.body?.cancel();
   }
 
   private async createStub<T>(method: string, urlPath: string, responseBody: T, statusCode: number): Promise<void> {

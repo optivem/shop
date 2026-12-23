@@ -187,12 +187,7 @@ public class JsonWireMockClient : IDisposable
         {
             foreach (var id in ids.ToList())
             {
-                var apiResponse = await _httpClient.DeleteAsync($"{MappingsUrl}/{id}");
-                if (!apiResponse.IsSuccessStatusCode)
-                {
-                    var errorContent = await apiResponse.Content.ReadAsStringAsync();
-                    return Result<VoidValue, string>.Failure($"Failed to remove stub {id} for GET {pathPattern}: {errorContent}");
-                }
+                await RemoveMappingAsync(id);
                 ids.Remove(id);
                 _stubIds.Remove(id);
             }
@@ -209,10 +204,25 @@ public class JsonWireMockClient : IDisposable
     {
         foreach (var id in _stubIds)
         {
-            await _httpClient.DeleteAsync($"{MappingsUrl}/{id}");
+            await RemoveMappingAsync(id);
         }
         _stubIds.Clear();
         _matchingStubIds.Clear();
+    }
+
+    /// <summary>
+    /// Removes the mapping, retrying transient admin failures. A 404 counts as removed: the stub is gone,
+    /// for example because an earlier attempt reached the server and only its response was lost.
+    /// </summary>
+    private async Task RemoveMappingAsync(string id)
+    {
+        var mappingUrl = $"{MappingsUrl}/{id}";
+        using var response = await SendWithRetryAsync($"remove stub {id}", mappingUrl, () => _httpClient.DeleteAsync(mappingUrl));
+        if (!response.IsSuccessStatusCode && response.StatusCode != HttpStatusCode.NotFound)
+        {
+            var errorContent = await response.Content.ReadAsStringAsync();
+            throw new InvalidOperationException($"Failed to remove stub {id} at {mappingUrl} ({(int)response.StatusCode} {response.ReasonPhrase}): {errorContent}");
+        }
     }
 
     /// <summary>
